@@ -35,8 +35,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     const p = await c.newPage();
     p.on("pageerror", (e) => ok(`no script error on ${file} at ${w}`, false, e.message));
     p.on("console", (m) => m.type() === "error" && ok(`no console error on ${file} at ${w}`, false, m.text()));
-    /* Moving to another page cancels background preloads; that is not a failure */
-    p.on("requestfailed", (r) => { if (!(r.failure()?.errorText === "net::ERR_ABORTED" && r.url().includes("_rsc="))) ok(`request ${r.url()}`, false, r.failure()?.errorText); });
+    /* The store itself cancels page preloads and search suggestions it no longer needs */
+    p.on("requestfailed", (r) => { if (!(r.failure()?.errorText === "net::ERR_ABORTED" && /_rsc=|\/api\/search\?/.test(r.url()))) ok(`request ${r.url()}`, false, r.failure()?.errorText); });
     const r = await go(p, file);
     ok(`${file} loads`, r.status() === 200, r.status());
     await p.evaluate(() => document.fonts.ready);
