@@ -19,7 +19,7 @@ export function StockTables({ products }: { products: StockProduct[] }) {
   const [open, setOpen] = useState<{ v: Variant; name: string } | null>(null);
   return (
     <>
-      <div className="stock">{products.map((p) => {
+      <div className="stock-list">{products.map((p) => {
         const sizes = [...new Set(p.variants.map((v) => v.size))], colours = [...new Set(p.variants.map((v) => v.colour))];
         return (
           <section key={p.id} aria-labelledby={`s-${p.id}`}>

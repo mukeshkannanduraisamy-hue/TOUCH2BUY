@@ -1,13 +1,13 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useActionState, useRef, useState } from "react";
 import { addMyOrders, removeMyAddress, saveMyAddress, saveMyDetails } from "@/app/actions/account";
 import type { SavedAddress } from "@/lib/accounts";
 import type { AddressErrors } from "@/lib/address";
 import { AddressForm, AddressText } from "./AddressForm";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
-import { useStore } from "./StoreProvider";
+import { useDo } from "./useDo";
 
 /** Orders placed with this email before signing in. Only their number is shown until the mobile number is right. */
 export function AddOrders({ count }: { count: number }) {
@@ -35,37 +35,33 @@ export function DetailsForm({ name, mobile, email }: { name: string; mobile: str
 }
 
 export function AddressBook({ addresses }: { addresses: SavedAddress[] }) {
-  const { say } = useStore();
+  const { pending, problem, setProblem, run } = useDo();
   const [open, setOpen] = useState<SavedAddress | "new" | null>(null);
   const [removing, setRemoving] = useState<SavedAddress | null>(null);
   const [found, setFound] = useState<AddressErrors>();
-  const [message, setMessage] = useState<string>();
-  const [pending, start] = useTransition();
   const heading = useRef<HTMLParagraphElement>(null);
-  const edit = (a: SavedAddress | "new") => { setFound(undefined); setMessage(undefined); setOpen(a); };
+  const edit = (a: SavedAddress | "new") => { setFound(undefined); setProblem(null); setOpen(a); };
   const id = open !== null && open !== "new" ? open.id : undefined;
   return (
     <>
       <p className="count" ref={heading} tabIndex={-1}>{addresses.length ? "The one you used last comes first at checkout." : "You have no saved addresses. The address of your next order is kept here, or add one now."}</p>
       {addresses.length > 0 && <ul className="address-book">{addresses.map((a) => (
-        <li key={a.id}><p><AddressText of={a} /></p><div className="actions"><button className="link" type="button" onClick={() => edit(a)}>Edit<span className="sr"> address of {a.name}, {a.city}</span></button><button className="link" type="button" onClick={() => setRemoving(a)}>Remove<span className="sr"> address of {a.name}, {a.city}</span></button></div></li>
+        <li key={a.id}><p><AddressText of={a} /></p><div className="actions"><button className="link" type="button" onClick={() => edit(a)}>Edit<span className="sr"> address of {a.name}, {a.city}</span></button><button className="link" type="button" onClick={() => { setProblem(null); setRemoving(a); }}>Remove<span className="sr"> address of {a.name}, {a.city}</span></button></div></li>
       ))}</ul>}
       <p><button className="btn btn-line" type="button" onClick={() => edit("new")}>Add an address</button></p>
 
       {open && (
         <Sheet title={open === "new" ? "Add an address" : "Edit address"} titleId="address-title" className="sheet sheet-wide" onClose={() => setOpen(null)}>
-          <AddressForm id="address" email={false} start={open === "new" ? null : open} found={found} disabled={pending} onDone={(a) => start(async () => {
-            const r = await saveMyAddress(a, id).catch(() => ({ ok: false as const, message: "We could not reach the store. Try again.", errors: undefined }));
-            if (r.ok) { setOpen(null); say("Address saved"); } else { setFound(r.errors); setMessage(r.message); }
-          })} />
-          {message && <p className="error" role="alert"><Icon name="circle-alert" />{message}</p>}
+          <AddressForm id="address" email={false} start={open === "new" ? null : open} found={found} disabled={pending} onDone={(a) => run(async () => { const r = await saveMyAddress(a, id); if (!r.ok) setFound(r.errors); return r; }, "Address saved", () => setOpen(null))} />
+          {problem && <p className="error" role="alert"><Icon name="circle-alert" />{problem}</p>}
           <button className="btn btn-full mt-3" type="submit" form="address" aria-busy={pending}>Save address</button>
         </Sheet>
       )}
       {removing && (
         <Sheet title="Remove this address?" titleId="remove-title" onClose={() => setRemoving(null)}>
           <p className="py-2"><AddressText of={removing} /></p>
-          <div className="actions"><button className="btn" type="button" aria-busy={pending} onClick={() => start(async () => { await removeMyAddress(removing.id); setRemoving(null); say("Address removed"); heading.current?.focus(); })}>Remove</button><button className="btn btn-line" type="button" onClick={() => setRemoving(null)}>Keep it</button></div>
+          {problem && <p className="error pb-2" role="alert"><Icon name="circle-alert" />{problem}</p>}
+          <div className="actions"><button className="btn" type="button" aria-busy={pending} onClick={() => run(async () => { await removeMyAddress(removing.id); return { ok: true }; }, "Address removed", () => { setRemoving(null); heading.current?.focus(); })}>Remove</button><button className="btn btn-line" type="button" onClick={() => setRemoving(null)}>Keep it</button></div>
         </Sheet>
       )}
     </>

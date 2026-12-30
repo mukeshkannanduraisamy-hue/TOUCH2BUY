@@ -82,8 +82,10 @@ function Line({ line: l, asked, after }: { line: QuoteLine; asked: number; after
           {l.qty > 0 && (
             <Qty value={Math.min(asked, most)} most={most} label={l.name} onChange={(n) => setQty(l, n)} />
           )}
-          <button className="link" type="button" onClick={keep}>Move to wishlist<span className="sr">: {l.name}</span></button>
-          <button className="link" type="button" data-remove onClick={() => remove("Removed from bag")}>Remove<span className="sr"> {l.name}</span></button>
+          <div className="line-links">
+            <button className="link" type="button" onClick={keep}>Move to wishlist<span className="sr">: {l.name}</span></button>
+            <button className="link" type="button" data-remove onClick={() => remove("Removed from bag")}>Remove<span className="sr"> {l.name}</span></button>
+          </div>
         </div>
       </div>
       {l.qty > 1 && <p className="line-total">{inr(l.price * l.qty)} for {l.qty}</p>}

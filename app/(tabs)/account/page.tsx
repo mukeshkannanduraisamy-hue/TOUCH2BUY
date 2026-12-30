@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { AccountBones, AccountFrame, OrderList } from "@/components/Account";
 import { AccountView } from "@/components/AccountView";
 import { AddOrders } from "@/components/AccountForms";
+import { Icon } from "@/components/Icon";
+import type { IconName } from "@/components/icons";
 import { SignIn } from "@/components/SignIn";
 import { countLoose, listAddresses, listOrders } from "@/lib/accounts";
 import { accountsReady, me } from "@/lib/auth";
@@ -29,12 +31,12 @@ async function Account() {
       </section>
       <section><h2>Saved for you</h2>
         <ul className="rows">
-          <Row href="/account/addresses" title="Addresses" note={addresses.length ? `${plural(addresses.length, "address", "addresses")}. The last used is in ${addresses[0].city}.` : "None yet. The address of your next order is kept here."} />
-          <Row href="/wishlist" title="Wishlist" note="Kept on this device" />
-          <Row href="/help" title="Help" note="Delivery, payment, sizes and contact" />
+          <Row icon="house" href="/account/addresses" title="Addresses" note={addresses.length ? `${plural(addresses.length, "address", "addresses")}. The last used is in ${addresses[0].city}.` : "None yet. The address of your next order is kept here."} />
+          <Row icon="heart" href="/wishlist" title="Wishlist" note="Kept on this device" />
+          <Row icon="circle-help" href="/help" title="Help" note="Delivery, payment, sizes and contact" />
         </ul>
       </section>
     </AccountFrame>
   );
 }
-const Row = ({ href, title, note }: { href: string; title: string; note: string }) => <li><Link className="row-plain" href={href}><span><b>{title}</b><span className="note">{note}</span></span></Link></li>;
+const Row = ({ icon, href, title, note }: { icon: IconName; href: string; title: string; note: string }) => <li><Link href={href}><Icon name={icon} /><span><b>{title}</b><span className="note">{note}</span></span><Icon name="chevron-right" /></Link></li>;

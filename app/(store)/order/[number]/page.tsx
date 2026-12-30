@@ -120,7 +120,7 @@ function Heading({ order: o, items, events, held, canReturn, until }: FullOrder 
     <div className="order-head">
       <h1>{title}</h1>
       <p>{text}</p>
-      {o.status === "placed" && <p className="note">Test store: nothing will be sent. To see this order on another phone or computer, use <Link className="link" href="/track">Track an order</Link> with the number <b className="whitespace-nowrap">{o.number}</b> and your mobile number.</p>}
+      {o.status === "placed" && <p className="note">Test store: nothing will be sent. {o.customerId ? <>This order is kept in <Link className="link" href="/account/orders">your account</Link>, so you can open it on any phone or computer.</> : <>To see this order on another phone or computer, use <Link className="link" href="/track">Track an order</Link> with the number <b className="whitespace-nowrap">{o.number}</b> and your mobile number.</>}</p>}
       <div className="actions">
         {canReturn && <Link className="btn" href={`/order/${o.number}/return`}>Return or exchange</Link>}
         {o.status === "delivered" ? <BackToBag className="btn btn-line" items={items.map((i) => ({ id: i.productId, colour: i.colour, size: i.size, qty: i.qty }))}>Buy again</BackToBag> : <Link className="btn btn-line" href="/shop">Continue shopping</Link>}

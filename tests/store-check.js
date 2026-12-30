@@ -27,6 +27,11 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   /* Scripts may use the word "white" as a name, but not a colour value */
   const value = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(|gradient/i;
   const bad = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]).filter(([, , l]) => (f.startsWith("scripts") ? value : colour).test(l)));
+  /* The office's styles stay loaded when someone goes from the office to the shop, so they may not touch the shop's names */
+  const rulesOf = (f) => [...fs.readFileSync(f, "utf8").replace(/\/\*[^]*?\*\//g, "").matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(/,(?![^(]*\))/)).map((x) => x.trim());
+  const shopNames = new Set(["base", "home", "list", "product", "shop"].flatMap((f) => rulesOf(`styles/${f}.css`)).flatMap((r) => r.match(/\.[a-z][\w-]*/g) ?? []));
+  const clash = rulesOf("styles/office.css").filter((r) => r.startsWith(".") && r.match(/\.[a-z][\w-]*/g).every((c) => shopNames.has(c)) && r !== ".toast" && r !== ".field .note");
+  ok("office styles leave the shop's names alone", !clash.length, JSON.stringify(clash));
   ok("no colours, gradients or shadows outside tokens.css", !bad.length, JSON.stringify(bad));
 
   const b = await chromium.launch();
@@ -61,7 +66,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
       const low = text.filter((e) => !e.matches(":disabled") && !e.closest(":disabled")).map((e) => { const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), c = lum(back(e).slice(0, 3)); return [(Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05), e.textContent.trim().slice(0, 40)]; }).filter(([n]) => n < 4.5);
       const sale = lum(rgb("179 38 30"));
       return {
-        overflow: document.documentElement.scrollWidth - innerWidth,
+        /* Phones widen the page to fit what sticks out, so innerWidth alone hides the problem. */
+        overflow: Math.max(document.documentElement.scrollWidth, innerWidth) - Math.min(innerWidth, screen.width),
         low, small: text.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.textContent),
         red: text.filter((e) => getComputedStyle(e).color === "rgb(179, 38, 30)" && !e.classList.contains("is-sale")).length,
         broken: [...document.images].filter((e) => e.complete && !e.naturalWidth && e.checkVisibility()).map((e) => e.src),
@@ -99,6 +105,21 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   /* Home */
   if (part("home")) {
   p = await open(PAGES.home);
+  /* Between the usual sizes, where things break without making the page too wide */
+  for (const w of [360, 390, 430, 768, 1024, 1100, 1200, 1280, 1366, 1440, 1920]) {
+    const q = await open(PAGES.home, w);
+    const seen = await q.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), text = document.createRange(); text.selectNodeContents(document.querySelector(".banner h1")); const t = text.getBoundingClientRect();
+      const cloth = [...document.querySelectorAll(".saree-rail img")].map(box), rail = box(document.querySelector(".saree-rail"));
+      const rows = {}; for (const li of document.querySelectorAll(".tiles > li")) (rows[Math.round(box(li).top)] ??= []).push(li);
+      const big = box(document.querySelector(".card-big"));
+      return { over: cloth.filter((c) => c.left < t.right && c.right > t.left && c.bottom > t.top + 8 && c.top < t.bottom).length, gap: Math.max(...cloth.map((c) => c.top - rail.top)) > -20, rows: new Set(Object.values(rows).map((r) => r.length)).size, tall: innerWidth < 1024 && big.height > innerHeight };
+    });
+    eq(`home at ${w}: headline clear of the sarees, no gap above them, full rows, best seller not taller than a phone or tablet`, seen, { over: 0, gap: false, rows: 1, tall: false });
+    await go(q, PAGES.product);
+    eq(`product at ${w}: every button and size on one line`, await q.evaluate(() => [...document.querySelectorAll(".details .btn, .buy .btn")].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height > 52).map((e) => e.textContent).concat(new Set([...document.querySelectorAll(".details .sizes .size")].map((e) => Math.round(e.getBoundingClientRect().top))).size > 1 ? ["sizes"] : [])), []);
+    await q.context().close();
+  }
   eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["banner", "categories", "arrivals", "occasions", "featured", "best", "reviews", "trust"]);
   ok("banner button on first screen, desktop", await p.$eval(".banner .btn", (e) => e.getBoundingClientRect().bottom <= innerHeight));
   await p.click('[data-move="1"]'); await p.waitForTimeout(600);

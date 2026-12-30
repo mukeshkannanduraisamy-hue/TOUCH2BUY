@@ -3,6 +3,7 @@
 .page { padding-top: var(--s3); display: grid; gap: var(--s2); align-content: start; min-height: calc(100svh - 120px); }
 .page > [role="status"]:empty { display: none; }
 .page > .empty { padding-block: 0 var(--s8); }
+:is(.account, .account section) > .empty { padding-block: 0 var(--s2); }
 .search-box { position: relative; }
 .suggest { position: absolute; inset: calc(100% + 4px) 0 auto; z-index: 25; background: var(--white); border: 1px solid var(--ink-secondary); border-radius: var(--radius); }
 .suggest li + li { border-top: 1px solid var(--line); }
@@ -26,9 +27,11 @@
 .line .photo span { left: var(--s1); bottom: var(--s1); }
 .line .only-left { color: var(--ink); }
 .line-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); margin-top: var(--s1); }
+/* The two links stay together, on the next line when there is no room beside the number. */
+.line-links { display: flex; gap: var(--s3); }
 .qty { display: inline-flex; align-items: center; border: 1px solid var(--ink-secondary); border-radius: var(--radius); }
 .qty button { width: 44px; height: 44px; display: grid; place-items: center; }
-.qty button:hover { color: var(--emerald); }
+@media (hover: hover) { .qty button:hover { color: var(--emerald); } }
 .qty button:disabled { color: var(--line); cursor: not-allowed; }
 .qty .icon { width: 20px; height: 20px; }
 .qty output { min-width: 24px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -155,9 +158,10 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 .rows b, .rows .note { display: block; }
 .rows a:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 
-.row-plain { grid-template-columns: 1fr !important; }
 .account, .account section { display: grid; gap: var(--s3); align-content: start; }
-.account { gap: var(--s5); padding-top: var(--s2); max-width: 880px; }
+.account { gap: var(--s5); padding-top: var(--s3); max-width: 880px; }
+/* A long email address or name breaks instead of making the page wider. */
+:is(.account, .account-out, .order-facts, .order-head, .tracked) { overflow-wrap: anywhere; }
 .account h2, .account-out h2 { font-size: 24px; line-height: 32px; }
 .account-out { display: grid; gap: var(--s6); }
 .account-out section { display: grid; gap: var(--s2); align-content: start; }
@@ -207,7 +211,9 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 .info-nav ul { display: flex; gap: var(--s3); overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--margin)); padding-inline: var(--margin); border-bottom: 1px solid var(--line); }
 .info-nav a { display: flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; border-bottom: 2px solid var(--white); }
 .info-nav [aria-current] { border-color: var(--emerald); color: var(--emerald); font-weight: 600; }
-.info-text { display: grid; gap: var(--s4); max-width: 720px; padding-top: var(--s2); }
+.info { display: grid; grid-template-columns: minmax(0, 1fr); }
+.info > * { min-width: 0; }
+.info-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); max-width: 720px; padding-top: var(--s2); }
 .info-text section { display: grid; gap: var(--s2); scroll-margin-top: calc(var(--header) + var(--s3)); }
 .info-text section > h2 { font-size: 24px; line-height: 32px; }
 .info-text section:has(.fgroup) { gap: 0; }

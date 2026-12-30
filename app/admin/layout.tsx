@@ -4,6 +4,7 @@ import { OfficeNav } from "@/components/office/OfficeNav";
 import { accountsReady, officeEntry } from "@/lib/auth";
 import { store } from "@/lib/config";
 import { toDo } from "@/lib/office";
+import "./office.css";
 
 export const metadata: Metadata = { title: { default: "Store office", template: `%s | ${store.name} office` }, robots: { index: false, follow: false } };
 

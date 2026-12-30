@@ -10,7 +10,7 @@ import type { Db } from "@/lib/orders";
 import { Photo } from "./bits";
 import { BackToBag } from "./OrderActions";
 
-const PAGES = [["/account", "Overview"], ["/account/orders", "Orders"], ["/account/addresses", "Addresses"], ["/account/details", "Your details"]] as const;
+const PAGES = [["/account", "Overview"], ["/account/orders", "Orders"], ["/account/addresses", "Addresses"], ["/account/details", "Details"]] as const;
 
 /** The signed-in shopper, or the sign-in page. */
 export async function mustSignIn(here: string): Promise<{ db: Db; customer: Customer }> {

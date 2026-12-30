@@ -207,7 +207,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       /* Other parts of this test place orders at the same time, so ask again until nothing changed in between. */
       const week = async () => (await sql("select count(*)::int n, coalesce(sum(total),0)::int s from orders where status not in ('awaiting_payment','expired','cancelled') and (created_at at time zone 'Asia/Kolkata')::date > (now() at time zone 'Asia/Kolkata')::date - 7"))[0];
       let sum; for (let i = 0; i < 6; i++) { sum = await week(); await go(p, "/admin?days=7"); const then = await week(); if (then.n === sum.n && then.s === sum.s) break; }
-      eq("dashboard sales and orders", [(await text(p, ".tiles div:nth-child(1) b")).replace(/[₹,]/g, ""), await text(p, ".tiles div:nth-child(2) b")], [String(sum.s), String(sum.n)]);
+      eq("dashboard sales and orders", [(await text(p, ".key-figures div:nth-child(1) b")).replace(/[₹,]/g, ""), await text(p, ".key-figures div:nth-child(2) b")], [String(sum.s), String(sum.n)]);
       if (await p.$(".chart-plot")) { await p.focus(".chart-plot"); await p.keyboard.press("End"); await p.waitForSelector(".chart-tip"); ok("chart reads out with the keyboard", /₹[\d,]+, \d+ orders?/.test(await text(p, ".chart-plot [aria-live]"))); await p.click("text=See the numbers as a table"); eq("chart table has a row for each day", (await p.$$(".chart-table tbody tr")).length, 7); }
       ok("numbers in the chart add up to the tile", (await p.$$eval(".chart-table tbody td:last-child", (l) => l.reduce((x, y) => x + Number(y.textContent.replace(/[₹,]/g, "")), 0))) === sum.s);
       /* Every page at every width: nothing wider than the screen, nothing too small to touch, one h1 */

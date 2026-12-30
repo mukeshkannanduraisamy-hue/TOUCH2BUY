@@ -22,12 +22,12 @@ export function ReturnForm({ number, cod, itemsTotal, discount, before, items }:
   const set = (id: number, next: { qty: number; size?: string } | null) => setChosen((old) => { const all = { ...old }; if (next) all[id] = next; else delete all[id]; return all; });
 
   return (
-    <form className="return-form" noValidate onSubmit={(e) => {
+    <form className="return-form" noValidate onChange={() => setMessage(null)} onSubmit={(e) => {
       e.preventDefault();
       const form = new FormData(e.currentTarget);
       setMessage(null);
       if (!picked.length) return setMessage("Choose what you want to send back.");
-      if (!form.get("reason")) return setMessage("Choose the reason.");
+      if (!form.get("reason")) { e.currentTarget.querySelector("select")?.focus(); return setMessage("Choose the reason."); }
       if (kind === "exchange" && picked.some((i) => !chosen[i.id].size)) return setMessage("Choose the new size for each piece.");
       start(async () => {
         const r = await requestReturn(number, { kind, reason: form.get("reason"), comment: form.get("comment"), upi: form.get("upi"), items: picked.map((i) => ({ id: i.id, ...chosen[i.id] })) }).catch((e) => { if (e?.digest?.startsWith?.("NEXT_REDIRECT")) throw e; return { message: "We could not reach the store. Check your connection and try again." }; });
@@ -45,7 +45,7 @@ export function ReturnForm({ number, cod, itemsTotal, discount, before, items }:
             <li key={i.id}>
               <label><input type="checkbox" checked={Boolean(c)} onChange={(e) => set(i.id, e.target.checked ? { qty: 1 } : null)} /><Photo alt="" photo={i.photo && { ...i.photo, alt: "" }} sizes="56px" /><span><b>{i.name}</b><span className="note block">{i.colour}, {sizeText(i.size)}. You paid {inr(i.paid)}{i.left > 1 && " each"}</span></span></label>
               {c && i.left > 1 && <div className="return-more"><span>How many?</span><Qty value={c.qty} most={i.left} label={i.name} onChange={(qty) => set(i.id, { ...c, qty })} /></div>}
-              {c && kind === "exchange" && (i.sizes.length ? <div className="return-more"><span id={`new-${i.id}`}>New size</span><div className="sizes" role="group" aria-labelledby={`new-${i.id}`}>{i.sizes.map(([s, n]) => <button key={s} type="button" className="size" data-size={s} aria-pressed={c.size === s} disabled={n < c.qty} onClick={() => set(i.id, { ...c, size: s })}>{s}</button>)}</div></div> : <p className="error"><Icon name="circle-alert" />This comes in one size only. Choose a refund instead.</p>)}
+              {c && kind === "exchange" && (i.sizes.length ? <div className="return-more"><span id={`new-${i.id}`}>New size</span><div className="sizes" role="group" aria-labelledby={`new-${i.id}`}>{i.sizes.map(([s, n]) => <button key={s} type="button" className="size" data-size={s} aria-pressed={c.size === s} disabled={n < c.qty} onClick={() => { setMessage(null); set(i.id, { ...c, size: s }); }}>{s}</button>)}</div></div> : <p className="error"><Icon name="circle-alert" />This comes in one size only. Choose a refund instead.</p>)}
             </li>
           );
         })}</ul>

@@ -36,7 +36,7 @@ async function Dashboard({ db, days }: { db: Db; days: number }) {
 
       <section className="office-part" aria-labelledby="sales">
         <div className="head-row m-0"><h2 id="sales">Sales</h2><Tabs label="Period" now={String(days)} tabs={["7", "30", "90"].map((k) => ({ key: k, name: `${k} days`, href: hrefWith("/admin", { days: k === "30" ? "" : k }) }))} /></div>
-        <dl className="tiles">
+        <dl className="key-figures">
           <Tile name="Sales" value={inr(now.sales)} now={now.sales} past={past.sales} show={inr} span={span} />
           <Tile name="Orders" value={String(now.orders)} now={now.orders} past={past.orders} show={String} span={span} />
           <Tile name="Average order" value={now.orders ? inr(average(now)) : "None yet"} now={average(now)} past={average(past)} show={inr} span={span} />

@@ -30,15 +30,16 @@ main:focus, h1:focus { outline: none; }
 .note, .sample, .count { font-size: var(--text-s); line-height: 24px; color: var(--ink-secondary); }
 .head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s3); margin-bottom: var(--s3); }
 .link { color: var(--emerald); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.link:hover { color: var(--ink); }
+/* Only where there is a mouse: on a phone a tapped button would stay dark. */
+@media (hover: hover) { .link:hover { color: var(--ink); } }
 button.link, .head-row > .link { min-height: 44px; display: inline-flex; align-items: center; gap: var(--s1); }
 p > button.link { display: inline; min-height: 0; }
 .tap { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; position: relative; flex: none; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--s4); border: 1px solid var(--emerald); border-radius: var(--radius); background: var(--emerald); color: var(--white); font-weight: 600; text-align: center; transition: background-color var(--ease), border-color var(--ease); }
-.btn:hover { background: var(--ink); border-color: var(--ink); }
+@media (hover: hover) { .btn:hover { background: var(--ink); border-color: var(--ink); } }
 .btn-line { background: var(--white); color: var(--emerald); }
-.btn-line:hover { background: var(--white); color: var(--ink); }
+@media (hover: hover) { .btn-line:hover { background: var(--white); color: var(--ink); } }
 .btn:disabled { background: var(--line); border-color: var(--line); color: var(--ink); }
 
 /* Placeholder for a photo, always 3:4 unless it is a banner or the featured photo */
@@ -59,6 +60,7 @@ p > button.link { display: inline; min-height: 0; }
 .search input { width: 100%; height: 44px; border: 1px solid var(--ink-secondary); border-radius: var(--radius); background: var(--white); padding: 0 var(--s2) 0 var(--s6); }
 /* The browser draws this button blue */
 .search input::-webkit-search-cancel-button { filter: grayscale(1); }
+.search input:placeholder-shown { text-overflow: ellipsis; }
 .search input::placeholder, .pin input::placeholder { color: var(--ink-secondary); opacity: 1; }
 .search-row { padding: var(--s1) var(--margin); }
 
@@ -93,7 +95,7 @@ p > button.link { display: inline; min-height: 0; }
 .card-rate .icon { width: 12px; height: 12px; }
 .dots-one { column-gap: var(--s1); min-height: 24px; }
 /* Each colour is 44px to touch, but only the dot shows. The first one lines up with the text above. */
-.dots:not(.dots-one) { margin: -10px 0 -10px -14px; position: relative; z-index: 2; width: fit-content; }
+.dots:not(.dots-one) { margin: -10px -14px; position: relative; z-index: 2; width: fit-content; }
 .dots label { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
 .dots input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .dots label .dot { pointer-events: none; }
@@ -117,7 +119,7 @@ p > button.link { display: inline; min-height: 0; }
 /* Sizes */
 .sizes, .units { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: var(--s1); }
 .size { min-height: 48px; padding: 0 var(--s1); border: 1px solid var(--ink-secondary); border-radius: var(--radius); background: var(--white); }
-.size:hover:not(:disabled) { border-color: var(--ink); }
+@media (hover: hover) { .size:hover:not(:disabled) { border-color: var(--ink); } }
 .size[aria-pressed="true"] { background: var(--emerald); border-color: var(--emerald); color: var(--white); font-weight: 600; }
 .size.is-mine { border-bottom-width: 4px; }
 .size:disabled { border-color: var(--line); color: var(--ink-secondary); text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -227,12 +229,12 @@ tbody .note { font-weight: 400; }
   .toast { right: auto; margin-inline: 0; }
   /* Under the bag it went into */
   .toast.has-item { inset: calc(var(--header) + var(--s1)) max(var(--margin), (100vw - 1440px) / 2 + var(--margin)) auto auto; width: 336px; }
-  .foot-grid { grid-template-columns: 4fr 2fr 3fr 3fr; }
+  .foot-grid { grid-template-columns: 3fr 2fr 2fr 4fr; }
   .foot-id { grid-column: auto; }
   .foot-end .logo { flex-basis: auto; margin: 0 auto 0 0; }
   .footer li :is(a, button) { min-height: 32px; }
 }
-@media (min-width: 1280px) { .header-in { gap: var(--s5); } .nav { gap: var(--s3); } }
+@media (min-width: 1280px) { .header-in { gap: var(--s5); } .nav { gap: var(--s3); } .foot-grid { grid-template-columns: 4fr 2fr 3fr 4fr; } }
 @media (hover: hover) and (min-width: 1024px) {
   .card-media .photo-alt { display: block; position: absolute; inset: 0; background: var(--soft); opacity: 0; transition: opacity var(--ease); }
   .card:hover .photo-alt { opacity: 1; }

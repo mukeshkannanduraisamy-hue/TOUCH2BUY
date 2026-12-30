@@ -1,7 +1,7 @@
 /* The store office. Same colours, type and spacing as the shop, set closer together because people work in it all day. */
 .office { min-height: 100svh; }
 /* Nothing inside may push a column wider than the screen: wide tables scroll in their own box. */
-:is(.office main, .office-part, .office-two > *, .office-main-side > *, .stock, .stock > section, .product-form, .product-cols > div, .choices, .chart, .ask) { grid-template-columns: minmax(0, 1fr); }
+:is(.office main, .office-part, .office-two > *, .office-main-side > *, .stock-list, .stock-list > section, .product-form, .product-cols > div, .choices, .chart, .ask) { grid-template-columns: minmax(0, 1fr); }
 .office main { display: grid; gap: var(--s3); align-content: start; padding: var(--s3) var(--margin) var(--s8); min-width: 0; max-width: 1240px; }
 .office h1 { font-size: 32px; line-height: 40px; }
 .office h2 { font-size: 24px; line-height: 32px; }
@@ -96,9 +96,9 @@
 .todo a { display: grid; grid-template-columns: 24px 1fr 16px; gap: var(--s2); align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); }
 .todo a:hover { color: var(--emerald); }
 .todo .icon:last-child { width: 16px; height: 16px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--s2); }
-.tiles b { display: block; font: 400 28px/40px var(--font-heading); }
-.tiles .note { display: block; line-height: 20px; }
+.key-figures { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--s2); }
+.key-figures b { display: block; font: 400 28px/40px var(--font-heading); }
+.key-figures .note { display: block; line-height: 20px; }
 
 /* Sales chart: one colour, thin bars, quiet lines */
 .chart { display: grid; gap: var(--s1); padding-top: var(--s2); }
@@ -171,11 +171,11 @@
 .photo-add:has(:disabled) { cursor: progress; color: var(--ink-secondary); }
 
 /* Stock: colours down, sizes across */
-.stock { display: grid; gap: var(--s4); }
-.stock > section { align-content: start; display: grid; }
+.stock-list { display: grid; gap: var(--s4); }
+.stock-list > section { align-content: start; display: grid; }
 .stock-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s3); }
-.stock h2 { font: 600 var(--text-m)/32px var(--font-body); }
-.stock h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.stock-list h2 { font: 600 var(--text-m)/32px var(--font-body); }
+.stock-list h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .office .matrix { width: auto; min-width: min(100%, 480px); }
 .office .matrix :is(th, td) { padding: 2px; vertical-align: middle; }
 .office .matrix th[scope="row"] { font-weight: 400; padding-right: var(--s2); position: sticky; left: 0; background: var(--white); z-index: 1; }
@@ -219,7 +219,7 @@
 @media (min-width: 768px) {
   .wide { display: table-cell; }
   .narrow, .note.narrow { display: none; }
-  .tiles { grid-template-columns: repeat(4, 1fr); gap: var(--s3); }
+  .key-figures { grid-template-columns: repeat(4, 1fr); gap: var(--s3); }
   .todo, .files { grid-template-columns: 1fr 1fr; }
   .trio { grid-template-columns: repeat(3, 1fr); }
   .office-filters { display: flex; flex-wrap: wrap; }
@@ -251,7 +251,7 @@
 @media (min-width: 1280px) {
   .wider { display: table-cell; }
   .todo { grid-template-columns: repeat(3, 1fr); }
-  .stock { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s6); }
+  .stock-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s6); }
   .office .matrix { min-width: 100%; }
 }
 

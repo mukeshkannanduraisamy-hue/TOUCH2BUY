@@ -57,8 +57,8 @@
 .card-big { grid-column: 1 / -1; }
 .card-big .card-text { display: grid; justify-items: start; }
 .card-big h3 { font: 400 24px/32px var(--font-heading); }
-/* Phones: the best seller beside its picture, so the block is no taller than one screen */
-@media (max-width: 767px) { .card-big { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: center; } }
+/* Phones and tablets: the best seller beside its picture, so the block is no taller than one screen */
+@media (max-width: 1023.98px) { .card-big { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: center; } }
 .card-big .btn { position: relative; z-index: 2; margin-top: var(--s2); }
 .card-sizes { color: var(--ink-secondary); }
 
@@ -78,14 +78,13 @@
 @media (min-width: 768px) { .rail { grid-auto-columns: 30vw; } .featured-photo { aspect-ratio: 4 / 3; } .saree-rail { --u: calc(100vw / 1100); --v: 0.62px; } }
 @media (min-width: 1024px) {
   .banner { position: relative; }
-  .saree-rail { --u: calc(100vw / 1440); --v: max(0.85px, min(100vw / 1440, 1.15px)); --drop: 32px; height: calc(620 * var(--v)); }
+  .saree-rail { --u: calc(100vw / 1440); --v: max(0.75px, min(100vw / 1440, 1.15px)); --drop: 24px; height: calc(620 * var(--v)); }
   .saree-rail ul { overflow: hidden; }
   .saree-rail li { height: calc(var(--long) * var(--v)); }
   /* The text lies over the sarees behind it, so only its button takes the pointer. */
   .banner-over { position: absolute; inset: auto 0 0; pointer-events: none; }
   .banner-over .btn { pointer-events: auto; }
-  .banner-text { width: 44%; padding: 0 0 var(--s5); }
-  .banner h1 { font-size: 48px; line-height: 56px; }
+  .banner-text { width: 44%; padding: 0 0 var(--s4); }
   .tiles { grid-template-columns: repeat(6, 1fr); gap: var(--gutter); }
 
   .arrivals { display: grid; grid-template-columns: calc((100% - 120px) / 4 - 2px) 1fr; gap: var(--gutter); padding-left: max(var(--margin), (100vw - 1440px) / 2 + var(--margin)); }
@@ -126,7 +125,9 @@
   .trust { grid-template-columns: repeat(4, 1fr); padding-block: var(--s5) 0; }
 }
 
-@media (min-width: 1280px) { .banner h1 { font-size: 64px; line-height: 72px; } .banner-text { padding-bottom: var(--s8); } }
+@media (min-width: 1200px) { .banner h1 { font-size: 48px; line-height: 56px; } }
+@media (min-width: 1280px) { .banner h1 { font-size: 56px; line-height: 64px; } .banner-text { padding-bottom: var(--s5); } .saree-rail { --drop: 32px; } }
+@media (min-width: 1440px) { .banner h1 { font-size: 64px; line-height: 72px; } .banner-text { padding-bottom: var(--s8); } }
 @media (hover: hover) {
   .saree-rail li:hover { z-index: 3; }
   .saree-rail a:hover { transform: translateY(var(--drop)); }

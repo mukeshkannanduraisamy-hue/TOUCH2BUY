@@ -41,7 +41,8 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
       const done = await pay(id, p.act === "authorized" ? "authorized" : "captured");
       return { razorpay_order_id: id, razorpay_payment_id: done.id, razorpay_signature: sign(`${id}|${done.id}`, "fake_secret") };
     });
-    await p.goto(BASE + "/bag");
+    /* Not from the bag page: it would correct the bag, and say so, before the test is looking */
+    await p.goto(BASE + "/terms");
     await p.evaluate(([l, s]) => { localStorage.setItem("bag", JSON.stringify(l)); localStorage.setItem("wishlist", JSON.stringify(s)); }, [bag, wish]);
     await p.goto(BASE + path);
     return p;
