@@ -1,0 +1,58 @@
+/* All colours used by the store live in this file. Nothing else may define a colour. */
+
+
+:root {
+  /* Palette */
+  --white: #FFFFFF;
+  --ink: #1A1A1A;
+  --emerald: #0F5B4A;
+
+  /* Tints of near-black */
+  --ink-secondary: #6B6B6B;
+  --line: #E5E5E5;
+  --soft: #F7F7F7;
+  --scrim: rgb(26 26 26 / 0.5);
+
+  /* The single exception: sale prices only */
+  --sale: #B3261E;
+
+  /* Product colour dots (exempt: they show the colour of the garment) */
+  --dot-black: #1A1A1A;
+  --dot-white: #FFFFFF;
+  --dot-ivory: #F1E9D6;
+  --dot-beige: #CDB594;
+  --dot-mustard: #C8912B;
+  --dot-rust: #A8492A;
+  --dot-rose: #C97B84;
+  --dot-maroon: #6E1F2B;
+  --dot-olive: #6B6B3A;
+  --dot-sage: #9BAA8B;
+  --dot-teal: #1F6F78;
+  --dot-indigo: #33447A;
+
+  /* Type */
+  --font-heading: var(--font-marcellus), "Times New Roman", serif;
+  --font-body: var(--font-figtree), "Helvetica Neue", Arial, sans-serif;
+  --text-s: 13px;
+  --text-m: 16px;
+  --text-l: 20px;
+
+  /* Spacing: multiples of 8 */
+  --s1: 8px;  --s2: 16px; --s3: 24px; --s4: 32px;  --s5: 40px;
+  --s6: 48px; --s8: 64px; --s10: 80px; --s12: 96px;
+
+  /* Grid */
+  --margin: 16px;
+  --gutter: 16px;
+  --section: 64px;
+
+  --radius: 4px;
+  --ease: 200ms ease-out;
+  --header: 56px;
+  --bar: 56px;
+}
+
+@media (min-width: 1024px) {
+  :root { --margin: 48px; --gutter: 24px; --section: 96px; --header: 80px; --bar: 0px; }
+}
+@media (prefers-reduced-motion: reduce) { :root { --ease: 0ms; } }
