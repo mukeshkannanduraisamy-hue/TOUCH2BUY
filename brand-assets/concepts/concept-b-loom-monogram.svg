@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Concept B: The Tactile Loom Monogram">
+  <title>Concept B: The Tactile Loom Monogram</title>
+  
+  
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 60 11 L 109 60 L 60 109 L 11 60 Z" stroke="#0F5B4A" stroke-width="2.1" opacity="0.30"/>
+    <path d="M 60 20 L 100 60 L 60 100 L 20 60 Z" stroke="#C2A66E" stroke-width="1.3" opacity="0.72"/>
+    <!-- T crossbar cleanly integrated above geometric 2 -->
+    <path d="M 40 39 L 80 39" stroke="#0F5B4A" stroke-width="3.6"/>
+    <path d="M 60 39 L 60 47" stroke="#C2A66E" stroke-width="2.4"/>
+    <!-- Geometric 2 centered inside diamond -->
+    <path d="M 46 58 C 46 47, 74 47, 74 58 C 74 68, 56 72, 45 82 L 75 82" stroke="#0F5B4A" stroke-width="5.2"/>
+    <circle cx="60" cy="30" r="2.6" fill="#C2A66E" stroke="none"/>
+  </g>
+</svg>
