@@ -24,6 +24,8 @@
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
+**On the live site**, the browsing sets (layout to states in the table) ran again on 31 December: 1,578 checks, none failed. In the first seconds after the new version went up, one picture and one new page answered "not found". They were there on the next try, and the whole set was run again.
+
 **Office changes reaching the shop.** Under load, an edited product sometimes kept its old page for a few seconds. That is fixed: the office now says "Saved" only when the shop has the change. Afterwards, 76 quick changes in a row, with other people browsing and editing, left no old page.
 
 ## Speed
