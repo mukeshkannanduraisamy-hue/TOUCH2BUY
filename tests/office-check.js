@@ -1,6 +1,6 @@
 /* Tests the store office in a real browser: who may enter, a day's work on orders, returns, products, photos, stock, reports and downloads.
-   Needs what account-check.js needs, with owner@, packer@ and books@example.com in ADMIN_EMAILS. Never point it at a real store.
-   TEST_DATABASE_URL=postgres://... node tests/office-check.js http://localhost:3000 [orders|goods|money] */
+   Needs what account-check.js needs, with owner@, packer@, books@ and phone@example.com in ADMIN_EMAILS. Never point it at a real store.
+   TEST_DATABASE_URL=postgres://... node tests/office-check.js http://localhost:3000 [orders|goods|money|phone] */
 const { chromium } = require("playwright");
 const pg = require("pg");
 const fs = require("fs");
@@ -9,7 +9,7 @@ const path = require("path");
 const { randomUUID } = require("crypto");
 const BASE = (process.argv[2] || "http://localhost:3000").replace(/\/$/, ""), PART = process.argv[3];
 if (!process.env.TEST_DATABASE_URL || !/^http:\/\/localhost/.test(BASE)) throw new Error("Needs TEST_DATABASE_URL and a store on localhost");
-const FAKE = "http://localhost:4191", MAIL = "http://localhost:4193", OWNER = { goods: "packer@example.com", money: "books@example.com" }[PART] ?? "owner@example.com";
+const FAKE = "http://localhost:4191", MAIL = "http://localhost:4193", OWNER = { goods: "packer@example.com", money: "books@example.com", phone: "phone@example.com" }[PART] ?? "owner@example.com";
 const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 3 });
 const sql = async (q, v) => (await pool.query(q, v)).rows;
 let pass = 0, now, visitor = 0; const fails = [];
@@ -216,9 +216,29 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       await Promise.all([[360, 390, 430], [768, 1024], [1280, 1440]].map(async (widths) => { for (const w of widths) {
         const q = await open(pages[0], { state: owner, w });
         for (const at2 of pages) { await go(q, at2); await q.waitForFunction(() => [...document.querySelectorAll(".office-side nav, .bottom-bar")].some((e) => e.checkVisibility())); const seen = await q.evaluate((w) => { const small = [...document.querySelectorAll("main :is(a, button, select), main input:not([type=hidden]), .office-side :is(a, button), .bottom-bar :is(a, button)")].filter((e) => { const r = (e.closest("label") ?? e).getBoundingClientRect(); return e.checkVisibility() && r.width > 0 && !e.closest("p, li:has(> p), .note, .sr, .crumbs, td, th, .stock-head, .plain-rows, .say") && !e.classList.contains("sr") && (r.height < 43.5 || r.width < 24); }).map((e) => (e.textContent || e.name || e.className).trim().slice(0, 30)); const wide = [...document.querySelectorAll("main *")].find((e) => e.getBoundingClientRect().right > w + 1 && !e.closest(".table-wrap, .office-tabs, .sr") && e.checkVisibility()); return { wide: Math.max(document.documentElement.scrollWidth, innerWidth) > w ? "page" : wide && wide.className, cut: [...document.querySelectorAll("main .table-wrap")].some((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1), h1: document.querySelectorAll("h1").length, small, bars: [...document.querySelectorAll(".bottom-bar")].filter((e) => e.checkVisibility()).length }; }, w);
-          ok(`${at2} at ${w}: fits`, !seen.wide, String(seen.wide)); ok(`${at2} at ${w}: no table is cut off`, !seen.cut); ok(`${at2} at ${w}: one h1`, seen.h1 === 1); ok(`${at2} at ${w}: easy to touch`, w >= 1024 || !seen.small.length, seen.small.join(" | ")); ok(`${at2} at ${w}: right bars`, seen.bars === (w < 1024 ? 1 : 0)); }
+          ok(`${at2} at ${w}: fits`, !seen.wide, String(seen.wide)); ok(`${at2} at ${w}: no table is cut off`, !seen.cut); ok(`${at2} at ${w}: one h1`, seen.h1 === 1); ok(`${at2} at ${w}: no status broken inside a word`, await q.evaluate(() => [...document.querySelectorAll(".list .status > span")].filter((e) => e.checkVisibility()).every((e) => e.getClientRects().length <= 1 && e.getBoundingClientRect().height <= 24 * e.textContent.split(" ").length + 1))); ok(`${at2} at ${w}: easy to touch`, w >= 1024 || !seen.small.length, seen.small.join(" | ")); ok(`${at2} at ${w}: right bars`, seen.bars === (w < 1024 ? 1 : 0)); }
         await q.context().close(); } }));
       const m = await open("/admin", { state: owner, w: 390 }); await ready(m); await m.click("text=More"); await m.click("dialog >> text=Reports"); await m.waitForURL(/reports/); await ready(m); ok("the More menu opens a page and closes", !(await m.$("dialog[open]")));
+    },
+    /* The same day's work with a finger, on a phone and a tablet */
+    async phone() {
+      for (const w of [390, 768]) {
+        const o = await order({ product: "p17", colour: "White" }), at = (t) => `${t} at ${w}`;
+        p = await open("/admin", { state: owner, w }); await ready(p);
+        await p.tap(".todo a:has-text('to pack')"); await p.waitForURL(/tab=pack/); await p.waitForSelector(".list"); await p.fill(".office-search input", o.number); await p.tap(".office-search .btn"); await p.waitForURL((u) => u.search.includes(o.number)); await p.tap(`.list .row-link:text("${o.number}")`); await p.waitForURL(/orders\/\w{4}-/); await ready(p);
+        await p.tap("main .office-head >> text=Mark as packed"); ok(at("packed"), await said(p, "Marked as packed"));
+        await p.tap("main .office-head >> text=Send parcel"); await p.fill("#courier", "Test Courier"); await p.fill("#tracking", "TC99"); await p.tap("dialog .btn"); ok(at("sent"), await said(p, "Marked as sent"));
+        await p.tap("main .office-head >> text=Mark as out for delivery"); await said(p, "out for delivery"); await p.tap("main .office-head >> text=Mark as delivered"); await p.tap("dialog .btn"); await said(p, "Marked as delivered");
+        eq(at("the order is delivered and paid"), await row(o.id).then((x) => [x.status, x.payment_status, x.tracking_number]), ["delivered", "paid", "TC99"]);
+        /* Stock, from the bottom bar */
+        await p.tap(".bottom-bar >> text=Stock"); await p.waitForURL(/stock/); await ready(p); await p.fill(".office-search input", "pintucks"); await p.tap(".office-search .btn"); await p.waitForURL(/pintucks/); await p.waitForFunction(() => document.querySelectorAll(".stock-list > section").length === 1);
+        const had = await stock(o.variant); await p.tap('button[aria-label^="White, size M"]'); await p.check("dialog [value=received]"); await p.fill("#number", "3"); await p.tap("dialog .btn"); ok(at("stock saved"), await said(p, "Saved")); eq(at("three more pieces"), (await stock(o.variant)) - had, 3);
+        /* A product */
+        await p.tap(".bottom-bar >> text=Products"); await p.waitForURL(/products/); await ready(p); await p.tap(".list .row-link"); await p.waitForURL(/products\/\w+/); await ready(p); await p.fill("#p-name", ""); await p.tap("text=Save changes"); await p.waitForSelector(".product-form .error"); ok(at("a missing name is pointed out, in view"), await p.waitForFunction(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return e.id === "p-name" && r.top > 0 && r.bottom < innerHeight; }).then(() => true, () => false));
+        /* An expense, from the More menu */
+        const note = `phone ${w} ${Date.now()}`; await p.tap(".bottom-bar >> text=More"); await p.tap("dialog >> text=Expenses"); await p.waitForURL(/expenses/); await ready(p); await p.tap("text=Add an expense"); await p.fill("#e-amount", "120"); await p.selectOption("#e-kind", "Packaging"); await p.fill("#e-note", note); await p.tap("dialog .btn"); ok(at("expense saved"), await said(p, "Expense saved")); eq(at("one expense"), (await sql("delete from expenses where note=$1 returning amount", [note])).map((x) => Number(x.amount)), [120]);
+        await p.context().close();
+      }
     },
   };
   /* Other tests set some stock directly, so only what changes here counts. */

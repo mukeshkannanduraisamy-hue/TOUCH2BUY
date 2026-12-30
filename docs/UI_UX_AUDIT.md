@@ -62,4 +62,22 @@ Browsing was in good shape. Buying, and everything after buying, was the weak ha
 - **Social media links.** There are no accounts to link to yet. A link that goes nowhere is worse than none.
 - **Ratings and reviews that are not real.** The ones on the site are marked as samples. Real ones need customers first.
 
-Progress on each number is in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+## After
+
+All 17 points are built. Progress on each is in [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md), and what was tested is in [TEST_REPORT.md](TEST_REPORT.md).
+
+The walk at the end found more, mostly at widths between a phone and a wide screen. These are fixed too: six categories broke into four and two, long emails pushed the account page sideways, the search list was squeezed on tablets, "Continue to payment" took two lines, "Recently viewed" floated in the middle, and buttons stayed dark after a tap.
+
+Before is on the left, after is on the right.
+
+![Home on a phone](screens/home-phone.jpg)
+![Product on a phone](screens/product-phone.jpg)
+![Bag on a phone](screens/bag-phone.jpg)
+![Checkout on a phone](screens/checkout-phone.jpg)
+![Checkout on a computer](screens/checkout-computer.jpg)
+![Account on a phone](screens/account-phone.jpg)
+
+The store office is new, so it has no "before". The orders in these pictures are test orders.
+
+![The office on a computer](screens/office-computer.jpg)
+![The office on a phone](screens/office-phone.jpg)
