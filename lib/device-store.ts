@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
+import type { BagLine } from "./types";
 
-/* Bag and wishlist, kept on this device for now. Step 2 moves them to the database. */
-export type BagLine = { id: string; size: string; qty: number };
+/* Bag, wishlist and pincode, kept on this device so shopping needs no login.
+   Only choices are kept here. Prices and stock always come from the server. */
 
 function deviceStore<T>(key: string, empty: T, valid: (v: unknown) => v is T) {
   let cache: { raw: string | null; value: T } = { raw: null, value: empty };
@@ -34,10 +35,20 @@ function deviceStore<T>(key: string, empty: T, valid: (v: unknown) => v is T) {
 }
 type DeviceStore<T> = ReturnType<typeof deviceStore<T>>;
 
-const isLine = (v: unknown): v is BagLine => typeof v === "object" && v !== null && typeof (v as BagLine).id === "string" && typeof (v as BagLine).size === "string" && Number.isInteger((v as BagLine).qty) && (v as BagLine).qty > 0;
+const isLine = (v: unknown): v is BagLine => typeof v === "object" && v !== null && typeof (v as BagLine).id === "string" && typeof (v as BagLine).colour === "string" && typeof (v as BagLine).size === "string" && Number.isInteger((v as BagLine).qty) && (v as BagLine).qty > 0;
 
 export const bagStore = deviceStore<BagLine[]>("bag", [], (v): v is BagLine[] => Array.isArray(v) && v.every(isLine));
 export const wishStore = deviceStore<string[]>("wishlist", [], (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"));
+export const codeStore = deviceStore<string>("coupon", "", (v): v is string => typeof v === "string" && v.length <= 30);
+/** The last order placed here, so it can be found again if the page is closed before paying. */
+export const orderStore = deviceStore<string>("order", "", (v): v is string => typeof v === "string" && /^[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(v));
 export const pinStore = deviceStore<string>("pincode", "", (v): v is string => typeof v === "string" && /^\d{6}$/.test(v));
 
 export const useDeviceStore = <T,>(s: DeviceStore<T>) => useSyncExternalStore(s.subscribe, s.get, () => s.empty);
+
+/** False on the server and for the first moment in the browser, when saved things have not been read yet. */
+export const useHydrated = () => useSyncExternalStore(() => () => {}, () => true, () => false);
+
+export const sameLine = (a: Omit<BagLine, "qty">, b: Omit<BagLine, "qty">) => a.id === b.id && a.colour === b.colour && a.size === b.size;
+/** Changes the quantity of one line. 0 takes it out. */
+export const setQty = (line: Omit<BagLine, "qty">, qty: number) => bagStore.set(bagStore.get().flatMap((l) => (!sameLine(l, line) ? [l] : qty > 0 ? [{ ...l, qty }] : [])));

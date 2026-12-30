@@ -1,0 +1,222 @@
+import { createHash, randomBytes, randomInt } from "node:crypto";
+import { and, eq, gt, inArray, isNotNull, lt, notInArray, or, sql } from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import type { Address } from "./address.ts";
+import { store } from "./config.ts";
+import * as t from "./db/schema.ts";
+import { checkPincode } from "./delivery.ts";
+import { plural } from "./format.ts";
+import { priceBag, type Quote } from "./pricing.ts";
+import type { BagLine, Product } from "./types.ts";
+
+export type Db = NodePgDatabase<typeof t>;
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Order = typeof t.orders.$inferSelect;
+type Status = Order["status"];
+
+export const hashKey = (key: string) => createHash("sha256").update(key).digest("hex");
+
+/* No 0/O, 1/I/L or U, so a number read over the phone is not misheard. */
+const LETTERS = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+const newNumber = () => Array.from({ length: 8 }, () => LETTERS[randomInt(LETTERS.length)]).join("").replace(/^(.{4})/, "$1-");
+
+/* ---------- Reading products ---------- */
+
+export async function loadProducts(db: Db | Tx, only?: { ids?: string[]; slug?: string }): Promise<Product[]> {
+  const where = and(eq(t.products.active, true), only?.ids && inArray(t.products.id, only.ids), only?.slug ? eq(t.products.slug, only.slug) : undefined);
+  const rows = await db.select().from(t.products).innerJoin(t.variants, eq(t.variants.productId, t.products.id)).where(where).orderBy(t.products.createdAt, t.products.id, t.variants.colourOrder, t.variants.sizeOrder);
+  const found = new Map<string, Product>();
+  for (const { products: p, variants: v } of rows) {
+    let product = found.get(p.id);
+    if (!product) found.set(p.id, (product = { id: p.id, slug: p.slug, name: p.name, category: p.category, fabric: p.fabric, occasions: p.occasions, price: p.price, mrp: p.mrp ?? undefined, newRank: p.newRank ?? undefined, bestRank: p.bestRank ?? undefined, colours: [], stock: {} }));
+    if (!product.stock[v.colour]) { product.colours.push(v.colour); product.stock[v.colour] = {}; }
+    product.stock[v.colour][v.size] = v.stock;
+  }
+  return [...found.values()];
+}
+
+export const findCoupon = async (db: Db | Tx, code: string) => (await db.select().from(t.coupons).where(eq(t.coupons.code, code)))[0] ?? null;
+
+/* ---------- Placing an order ---------- */
+
+export type NewOrder = { attempt: string; lines: BagLine[]; address: Address; method: "online" | "cod"; couponCode: string; expectedTotal: number };
+export type Placed =
+  | { ok: true; order: Order; key: string }
+  | { ok: false; reason: "changed"; message: string }
+  | { ok: false; reason: "refused"; message: string };
+
+const refuse = (message: string) => ({ ok: false, reason: "refused", message }) as const;
+const changed = (message: string) => ({ ok: false, reason: "changed", message }) as const;
+
+export async function placeOrder(db: Db, input: NewOrder, now = Date.now()): Promise<Placed> {
+  await releaseExpired(db, now);
+  const { address } = input;
+  const key = randomBytes(32).toString("base64url");
+
+  return db.transaction(async (tx): Promise<Placed> => {
+    /* One order at a time for each mobile number. This makes the repeat check and the daily limit reliable. */
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${address.mobile}))`);
+
+    const [repeat] = await tx.update(t.orders).set({ keyHash: hashKey(key) }).where(and(eq(t.orders.attempt, input.attempt), eq(t.orders.mobile, address.mobile))).returning();
+    if (repeat) return { ok: true, order: repeat, key };
+
+    const today = await tx.$count(t.orders, and(eq(t.orders.mobile, address.mobile), gt(t.orders.createdAt, new Date(now - 86_400_000)), notInArray(t.orders.status, ["expired", "cancelled"])));
+    if (today >= store.ordersPerDay) return refuse(`This mobile number has placed ${store.ordersPerDay} orders today. Call us to place another.`);
+
+    /* Lock the exact stock being bought, always in the same order so two shoppers cannot block each other. */
+    const wanted = or(...input.lines.map((l) => and(eq(t.variants.productId, l.id), eq(t.variants.colour, l.colour), eq(t.variants.size, l.size))));
+    const locked = await tx.select().from(t.variants).where(wanted).orderBy(t.variants.id).for("update");
+    const products = await loadProducts(tx, { ids: [...new Set(input.lines.map((l) => l.id))] });
+    const [coupon] = input.couponCode ? await tx.select().from(t.coupons).where(eq(t.coupons.code, input.couponCode)).for("update") : [];
+    const quote = priceBag(input.lines, products, { coupon, couponCode: input.couponCode, pincode: address.pincode, now });
+
+    const problem = checkQuote(quote, input);
+    if (problem) return problem;
+    const delivery = quote.delivery!;
+    if (delivery.status !== "ok") return refuse(`We do not deliver to ${address.pincode} yet.`);
+
+    const variantOf = (l: { id: string; colour: string; size: string }) => locked.find((v) => v.productId === l.id && v.colour === l.colour && v.size === l.size)!;
+    for (const l of quote.lines) await tx.update(t.variants).set({ stock: sql`${t.variants.stock} - ${l.qty}` }).where(eq(t.variants.id, variantOf(l).id));
+    if (quote.coupon) await tx.update(t.coupons).set({ used: sql`${t.coupons.used} + 1` }).where(eq(t.coupons.code, quote.coupon.code));
+
+    const online = input.method === "online";
+    const [order] = await tx.insert(t.orders).values({
+      ...address, number: newNumber(), keyHash: hashKey(key), attempt: input.attempt,
+      status: online ? "awaiting_payment" : "placed", paymentMethod: input.method, paymentStatus: online ? "pending" : "due",
+      itemsTotal: quote.itemsTotal, couponCode: quote.coupon?.code, discount: quote.coupon?.discount ?? 0, deliveryFee: quote.deliveryFee, total: quote.total,
+      deliverBy: new Date(delivery.day), heldUntil: online ? new Date(now + store.holdMinutes * 60_000) : null, createdAt: new Date(now),
+    }).returning();
+    await tx.insert(t.orderItems).values(quote.lines.map((l) => ({ orderId: order.id, variantId: variantOf(l).id, productId: l.id, slug: l.slug, name: l.name, colour: l.colour, size: l.size, price: l.price, qty: l.qty })));
+    await log(tx, order.id, order.status, online ? "Waiting for payment" : "Order placed, Cash on Delivery");
+    return { ok: true, order, key };
+  });
+}
+
+function checkQuote(q: Quote, input: NewOrder) {
+  if (!q.lines.length) return changed("Your bag is empty.");
+  const short = q.lines.filter((l) => l.qty < l.asked);
+  if (q.gone || short.length) {
+    const first = short[0];
+    return changed(!first ? "Something in your bag is no longer sold." : first.available === 0 ? `${first.name} in size ${first.size} has just sold out.` : `Only ${plural(first.available, "piece", "pieces")} of ${first.name} in size ${first.size} left.`);
+  }
+  if (q.couponError) return changed(`${q.couponError}.`);
+  if (q.total !== input.expectedTotal) return changed("The price of something in your bag has changed.");
+  if (input.method === "cod" && q.codBlocked) return refuse(`Cash on Delivery is not available for this order. ${q.codBlocked}.`);
+  return null;
+}
+
+const log = (tx: Tx, orderId: string, status: Status, note: string) => tx.insert(t.orderEvents).values({ orderId, status, note });
+
+/* ---------- Giving stock back ---------- */
+
+async function putBack(tx: Tx, order: Order) {
+  const items = await tx.select().from(t.orderItems).where(eq(t.orderItems.orderId, order.id)).orderBy(t.orderItems.variantId);
+  for (const i of items) await tx.update(t.variants).set({ stock: sql`${t.variants.stock} + ${i.qty}` }).where(eq(t.variants.id, i.variantId));
+  if (order.couponCode) await tx.update(t.coupons).set({ used: sql`greatest(${t.coupons.used} - 1, 0)` }).where(eq(t.coupons.code, order.couponCode));
+}
+
+/** When the next unpaid order runs out of time, or null. */
+export async function nextRelease(db: Db): Promise<number | null> {
+  const [o] = await db.select({ at: t.orders.heldUntil }).from(t.orders).where(and(eq(t.orders.status, "awaiting_payment"), isNotNull(t.orders.heldUntil))).orderBy(t.orders.heldUntil).limit(1);
+  return o?.at?.getTime() ?? null;
+}
+
+/** Puts the stock of unpaid orders back on sale once their time is up. Returns how many ended. */
+export async function releaseExpired(db: Db, now = Date.now()) {
+  /* Usually there is nothing to do, so look before locking anything. */
+  const next = await nextRelease(db);
+  if (next === null || next >= now) return 0;
+  return db.transaction(async (tx) => {
+    /* "Skip locked": if another request is already ending an order, leave it to that one. */
+    const late = await tx.select().from(t.orders).where(and(eq(t.orders.status, "awaiting_payment"), lt(t.orders.heldUntil, new Date(now)))).limit(50).for("update", { skipLocked: true });
+    for (const order of late) {
+      await putBack(tx, order);
+      await tx.update(t.orders).set({ status: "expired", updatedAt: new Date(now) }).where(eq(t.orders.id, order.id));
+      await log(tx, order.id, "expired", "Not paid in time. Stock released.");
+    }
+    return late.length;
+  });
+}
+
+/** For when Razorpay cannot be reached, straight after an order was saved. */
+export async function cancelUnpaid(db: Db, id: string, note: string) {
+  await db.transaction(async (tx) => {
+    const [order] = await tx.select().from(t.orders).where(and(eq(t.orders.id, id), eq(t.orders.status, "awaiting_payment"))).for("update");
+    if (!order) return;
+    await putBack(tx, order);
+    await tx.update(t.orders).set({ status: "cancelled", updatedAt: new Date() }).where(eq(t.orders.id, id));
+    await log(tx, id, "cancelled", note);
+  });
+}
+
+/* ---------- Payment ---------- */
+
+export type PaidResult = "paid" | "already" | "refund_due" | "unknown";
+
+/** Records a payment that Razorpay has confirmed. Safe to call twice: the page and the webhook both do. */
+export async function markPaid(db: Db, pay: { razorpayOrderId: string; paymentId: string; amount: number }, now = Date.now()): Promise<{ result: PaidResult; order?: Order }> {
+  return db.transaction(async (tx) => {
+    const [order] = await tx.select().from(t.orders).where(eq(t.orders.razorpayOrderId, pay.razorpayOrderId)).for("update");
+    if (!order) return { result: "unknown" };
+    if (order.razorpayPaymentId) {
+      if (order.razorpayPaymentId !== pay.paymentId) console.error(`Order ${order.number} was paid by ${order.razorpayPaymentId} and again by ${pay.paymentId}. Refund the second.`);
+      return { result: "already", order };
+    }
+    if (pay.amount !== order.total * 100) {
+      console.error(`Payment ${pay.paymentId} is for ${pay.amount} paise but order ${order.number} is ${order.total} rupees`);
+      return { result: "unknown", order };
+    }
+    const save = async (set: Partial<Order>, note: string) => {
+      const [saved] = await tx.update(t.orders).set({ razorpayPaymentId: pay.paymentId, updatedAt: new Date(now), ...set }).where(eq(t.orders.id, order.id)).returning();
+      await log(tx, order.id, saved.status, note);
+      return saved;
+    };
+    const paid = { paymentStatus: "paid", paymentMethod: "online" } as const;
+
+    if (order.status === "awaiting_payment") return { result: "paid", order: await save({ ...paid, status: "placed", heldUntil: null }, "Payment received") };
+    if (order.status !== "expired" && order.status !== "cancelled") return { result: "paid", order: await save(paid, "Payment received") };
+
+    /* The money arrived after the stock was let go. Take the stock again if all of it is still there, otherwise refund. */
+    const items = await tx.select().from(t.orderItems).where(eq(t.orderItems.orderId, order.id));
+    const stock = await tx.select().from(t.variants).where(inArray(t.variants.id, items.map((i) => i.variantId))).orderBy(t.variants.id).for("update");
+    if (items.every((i) => stock.find((v) => v.id === i.variantId)!.stock >= i.qty)) {
+      for (const i of items) await tx.update(t.variants).set({ stock: sql`${t.variants.stock} - ${i.qty}` }).where(eq(t.variants.id, i.variantId));
+      if (order.couponCode) await tx.update(t.coupons).set({ used: sql`${t.coupons.used} + 1` }).where(eq(t.coupons.code, order.couponCode));
+      return { result: "paid", order: await save({ ...paid, status: "placed", heldUntil: null }, "Payment received late. Stock was still available.") };
+    }
+    return { result: "refund_due", order: await save({ paymentStatus: "refund_due", status: "cancelled" }, "Payment received after the items sold out. Full refund due.") };
+  });
+}
+
+export async function markRefunded(db: Db, paymentId: string) {
+  await db.update(t.orders).set({ paymentStatus: "refunded", updatedAt: new Date() }).where(and(eq(t.orders.razorpayPaymentId, paymentId), eq(t.orders.paymentStatus, "refund_due")));
+}
+
+/** Changes an unpaid online order to Cash on Delivery, for when a UPI or card payment will not go through. */
+export async function switchToCod(db: Db, id: string, now = Date.now()): Promise<{ ok: true } | { ok: false; message: string }> {
+  return db.transaction(async (tx) => {
+    const [order] = await tx.select().from(t.orders).where(eq(t.orders.id, id)).for("update");
+    if (order?.status !== "awaiting_payment" || !order.heldUntil || order.heldUntil.getTime() < now) return { ok: false, message: "This order can no longer be changed." };
+    if (codBlockedFor(order, now)) return { ok: false, message: "Cash on Delivery is not available for this order." };
+    await tx.update(t.orders).set({ status: "placed", paymentMethod: "cod", paymentStatus: "due", heldUntil: null, updatedAt: new Date(now) }).where(eq(t.orders.id, id));
+    await log(tx, id, "placed", "Changed to Cash on Delivery");
+    return { ok: true };
+  });
+}
+
+export const codBlockedFor = (order: Pick<Order, "total" | "pincode">, now = Date.now()) => {
+  const d = checkPincode(order.pincode, order.total, now);
+  return d.status !== "ok" || !d.cod;
+};
+
+/* ---------- Reading one order ---------- */
+
+/** Needs the key from the customer's cookie. A wrong key looks the same as a wrong number. */
+export async function findOrder(db: Db, number: string, key: string, now = Date.now()) {
+  const [order] = await db.select().from(t.orders).where(and(eq(t.orders.number, number), eq(t.orders.keyHash, hashKey(key))));
+  if (!order) return null;
+  const items = await db.select().from(t.orderItems).where(eq(t.orderItems.orderId, order.id)).orderBy(t.orderItems.id);
+  /* Held: not paid yet, but there is still time to. */
+  return { order, items, held: order.status === "awaiting_payment" && (order.heldUntil?.getTime() ?? 0) > now };
+}
+export type FullOrder = NonNullable<Awaited<ReturnType<typeof findOrder>>>;

@@ -11,6 +11,8 @@ const PART = process.argv[3];
 const part = (n) => !PART || PART === n;
 const ROOT = path.join(__dirname, "..");
 const PAGES = { home: "/", list: "/shop", product: `/product/${products[0].slug}` };
+const MORE = { bag: "/bag", wishlist: "/wishlist", checkout: "/checkout" };
+const SAVED = { bag: [{ id: "p02", colour: "White", size: "M", qty: 2 }, { id: "p06", colour: "Rust", size: "Free size", qty: 1 }], wishlist: ["p02", "p05", "p19"] };
 const productPath = (id) => `/product/${products.find((x) => x.id === id).slug}`;
 let pass = 0; const fails = [];
 const ok = (name, cond, info = "") => { if (cond) pass++; else { fails.push(name); console.log("FAIL", name, info); } };
@@ -27,8 +29,9 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   /* Ready = the browser has taken over the server's HTML, so clicks work */
   const ready = (p) => p.waitForFunction(() => ["main", ".product-grid", ".details"].every((s) => { const e = document.querySelector(s); return !e || Object.keys(e).some((k) => k.startsWith("__react")); }) && !document.querySelector("main .bone"));
   const go = async (p, to) => { const r = await p.goto(BASE + to); await ready(p); return r; };
-  const open = async (file, w = 1440, h = 900, extra = {}) => {
+  const open = async (file, w = 1440, h = 900, extra = {}, saved = false) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800, isMobile: w < 800, storageState: process.env.STORAGE_STATE, ...extra });
+    if (saved) await c.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); }, SAVED);
     const p = await c.newPage();
     p.on("pageerror", (e) => ok(`no script error on ${file} at ${w}`, false, e.message));
     p.on("console", (m) => m.type() === "error" && ok(`no console error on ${file} at ${w}`, false, m.text()));
@@ -41,8 +44,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   };
   const done = (p) => p.context().close();
 
-  if (part("layout")) for (const [name, file] of Object.entries(PAGES)) for (const w of [320, 390, 768, 1024, 1440, 1920]) {
-    const p = await open(file, w);
+  if (part("layout")) for (const [name, file] of Object.entries({ ...PAGES, ...MORE })) for (const w of [320, 390, 768, 1024, 1440, 1920]) {
+    const p = await open(file, w, 900, {}, name in MORE);
     const r = await p.evaluate(() => {
       const seen = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return e.checkVisibility({ visibilityProperty: true }) && b.width > 1 && s.opacity !== "0"; };
       const rgb = (s) => s.match(/[\d.]+/g).map(Number);
@@ -56,10 +59,11 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         overflow: document.documentElement.scrollWidth - innerWidth,
         low, small: text.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.textContent),
         red: text.filter((e) => getComputedStyle(e).color === "rgb(179, 38, 30)" && !e.classList.contains("is-sale")).length,
-        noAlt: [...document.querySelectorAll("[role=img]")].filter((e) => !(e.getAttribute("aria-label") || "").trim() ).length,
+        noAlt: [...document.querySelectorAll("[role=img]")].filter((e) => !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || "").trim() ).length,
         noName: all.filter((e) => e.matches("a,button,input,select") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length)).map((e) => e.outerHTML.slice(0, 80)),
         ratio: all.filter((e) => e.matches(".photo:not(.photo-banner,.photo-feature)")).map((e) => e.getBoundingClientRect()).filter((r) => Math.abs(r.width / r.height - 0.75) > 0.01).length,
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
+        closed: location.pathname === "/checkout" && !document.querySelector("#checkout"),
         h1: document.querySelectorAll("h1").length,
         bars: [...document.querySelectorAll(".bottom-bar")].filter(seen).length,
         fonts: [getComputedStyle(document.querySelector("h1")).fontFamily.includes("Marcellus"), document.fonts.check("16px Figtree"), document.fonts.check("16px Marcellus")],
@@ -77,7 +81,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     eq(at + "product photos are 3:4", r.ratio, 0);
     eq(at + "no repeated ids", r.ids, []);
     eq(at + "one h1", r.h1, 1);
-    eq(at + "bottom bars", r.bars, w < 1024 ? 1 : 0);
+    /* While checkout is closed it is only a message, with no bar */
+    eq(at + "bottom bars", r.bars, w < 1024 && !r.closed ? 1 : 0);
     eq(at + "brand fonts loaded", r.fonts, [true, true, true]);
     eq(at + "touch areas 44px", r.touch, []);
     await done(p);
@@ -111,7 +116,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("desktop shows 4 columns", await p.$eval(".product-grid", (g) => getComputedStyle(g).gridTemplateColumns.split(" ").length), 4);
   eq("filter groups", await p.$$eval(".fgroup summary", (s) => s.map((x) => x.textContent.trim())), ["Category", "Size", "Colour", "Price", "Fabric", "Occasion", "Discount"]);
   await go(p, "/shop?show=1000");
-  const stock = (x) => Object.values(x.sizes).reduce((a, b) => a + b, 0);
+  const stock = (x) => Object.values(x.stock).flatMap(Object.values).reduce((a, b) => a + b, 0);
   const flags = (await p.$$eval(".product-grid .card", (c) => c.map((x) => [x.dataset.id, x.querySelectorAll(".flag").length, x.querySelector(".flag")?.textContent || ""]))).map(([id, n, t]) => [n, t, stock(products.find((x) => x.id === id))]);
   eq("every product is listed", flags.length, products.length);
   ok("at most one label per card", flags.every(([n]) => n <= 1));
@@ -145,7 +150,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await p.keyboard.press("Escape");
   ok("Esc closes and focus returns", !(await p.$(".popover")) && await p.evaluate(() => document.activeElement.dataset.quick === "p01"));
   await p.keyboard.press("Enter"); await p.keyboard.press("Tab"); await p.keyboard.press("Enter");
-  eq("keyboard adds size S", await p.evaluate(() => JSON.parse(localStorage.getItem("bag"))), [{ id: "p01", size: "S", qty: 1 }]);
+  eq("keyboard adds size S", await p.evaluate(() => JSON.parse(localStorage.getItem("bag"))), [{ id: "p01", colour: "Indigo", size: "S", qty: 1 }]);
   ok("still on the list", new URL(p.url()).pathname === "/shop");
   for (let i = 0; i < 2; i++) { await p.click('[data-quick="p01"]'); await p.click('.popover [data-size="S"]'); }
   eq("cannot add more than stock (2)", await p.textContent('[data-count="bag"]'), "2");
@@ -200,6 +205,9 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("low stock from data", await p.textContent(".stock"), "Only 2 left in size S");
   eq("low stock is said once", (await p.textContent(".details")).match(/only 2 left/gi).length, 1);
   await p.click('.details [data-size="M"]');
+  await p.click('.swatch:has-text("Sage")');
+  eq("stock follows the colour", [await p.isDisabled('.details [data-size="S"]'), await p.getAttribute('.details [data-size="M"]', "aria-pressed")], [false, "true"]);
+  await p.click('.swatch:has-text("Indigo")');
   eq("no low-stock text at 14", await p.textContent(".stock"), "");
   await p.click("[data-add]");
   eq("add to bag", await p.textContent('[data-count="bag"]'), "1");
@@ -241,7 +249,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   if (part("home")) {
   p = await open(PAGES.home);
   const hrefs = [];
-  for (const f of Object.values(PAGES)) { await go(p, f); hrefs.push(...await p.$$eval("a[href]", (a) => a.map((x) => [x.getAttribute("href"), x.dataset.soon, x.dataset.guide]))); }
+  for (const f of Object.values({ ...PAGES, ...MORE })) { await go(p, f); hrefs.push(...await p.$$eval("a[href]", (a) => a.map((x) => [x.getAttribute("href"), x.dataset.soon, x.dataset.guide]))); }
   eq("no dead # links", hrefs.filter(([h, s, g]) => h === "#" && s === undefined && g === undefined), []);
   const local = [...new Set(hrefs.map(([h]) => h.split("#")[0]).filter(Boolean))];
   for (const l of local) ok(`link ${l}`, await p.evaluate(async (u) => (await fetch(u)).status, BASE + l) === 200);
@@ -253,6 +261,10 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   if (part("states")) {
   const c = await b.newContext({ storageState: process.env.STORAGE_STATE, viewport: { width: 390, height: 844 } });
   p = await c.newPage();
+  /* Checkout is closed on a store without a database, and must say so instead of taking an address it cannot save */
+  await p.goto(BASE + "/bag"); await p.evaluate(() => localStorage.setItem("bag", JSON.stringify([{ id: "p02", colour: "White", size: "M", qty: 1 }])));
+  await p.goto(BASE + "/checkout"); await p.waitForSelector("#checkout, .empty");
+  ok("checkout is open, or says it is not", (await p.$("#checkout")) || (await p.textContent(".empty")).includes("Checkout is not open yet"), await p.textContent("main"));
   for (const u of [`/product/nope-${Date.now()}`, "/nothing-here"]) {
     const r = await p.goto(BASE + u);
     eq(`${u} says so and returns 404`, [r.status(), (await p.textContent("h1")).startsWith("We can’t find")], [404, true]);

@@ -1,5 +1,8 @@
 export type ProductPhoto = { src: string; alt: string };
 
+/** Units in stock for each size, in display order. */
+export type SizeStock = Record<string, number>;
+
 export type Product = {
   id: string;
   slug: string;
@@ -12,8 +15,8 @@ export type Product = {
   /** Set only when the product is on sale. */
   mrp?: number;
   colours: string[];
-  /** Units in stock for each size, in display order. */
-  sizes: Record<string, number>;
+  /** Units in stock for each colour, then each size in display order. */
+  stock: Record<string, SizeStock>;
   /** 1 = newest. Absent when the product is not new. */
   newRank?: number;
   /** 1 = best seller. */
@@ -25,3 +28,6 @@ export type Product = {
 export type Review = { stars: number; size: string; city: string; date: string; hasPhoto: boolean; text: string };
 export type ReviewSummary = { counts: Record<number, number>; total: number; average: string; items: Review[] };
 export type HomeReview = { product: Product; stars: number; size: string; city: string; text: string };
+
+/** One thing in the bag. Prices are never kept here: the server looks them up. */
+export type BagLine = { id: string; colour: string; size: string; qty: number };

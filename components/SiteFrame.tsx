@@ -6,7 +6,7 @@ import { SizeGuideButton } from "./SizeGuide";
 import { SoonButton } from "./SoonButton";
 import { TabBar } from "./TabBar";
 
-export function SiteFrame({ home, children }: { home?: boolean; children: React.ReactNode }) {
+export function SiteFrame({ tabs, children }: { tabs?: boolean; children: React.ReactNode }) {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
@@ -15,10 +15,10 @@ export function SiteFrame({ home, children }: { home?: boolean; children: React.
         <p>Free delivery on orders over {inr(store.freeDeliveryOver)}</p>
         <p className="offer-links"><SoonButton page="order tracking">Track order</SoonButton><SoonButton page="help">Help</SoonButton></p>
       </div>
-      <Header home={home} />
+      <Header tabs={tabs} />
       <main id="main" tabIndex={-1}>{children}</main>
       <Footer />
-      {home && <TabBar />}
+      {tabs && <TabBar />}
     </>
   );
 }

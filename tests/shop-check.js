@@ -1,0 +1,259 @@
+/* Tests the bag, wishlist, search, checkout and payment in a real browser.
+   The store must be running with a TEST database and tests/fake-razorpay.js. It places orders, so never point it at a real store.
+   TEST_DATABASE_URL=postgres://... node tests/shop-check.js http://localhost:3000 [bag|cod|pay] */
+const { chromium } = require("playwright");
+const { createHmac } = require("crypto");
+const pg = require("pg");
+const BASE = (process.argv[2] || "http://localhost:3000").replace(/\/$/, "");
+const PART = process.argv[3];
+const FAKE = "http://localhost:4191";
+if (!process.env.TEST_DATABASE_URL || !/^http:\/\/localhost/.test(BASE)) throw new Error("Needs TEST_DATABASE_URL and a store on localhost");
+let now; // the page being tested, to describe it if a test stops
+const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 2 });
+const sql = async (q, v) => (await pool.query(q, v)).rows;
+const part = (n) => !PART || PART === n;
+let pass = 0; const fails = [];
+const ok = (name, cond, info = "") => { if (cond) pass++; else { fails.push(name); console.log("FAIL", name, info); } };
+const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `got ${JSON.stringify(a)}, wanted ${JSON.stringify(b)}`);
+const stock = async (id, colour, size) => (await sql("select stock from variants where product_id=$1 and colour=$2 and size=$3", [id, colour, size]))[0].stock;
+const orderRow = async (p) => (await sql("select * from orders where number=$1", [p.url().split("/").pop()]))[0];
+let mobile = 7000000000 + ({ bag: 1, cod: 2, pay: 3 }[PART] ?? 4) * 1e6 + Math.floor(Math.random() * 9e5);
+
+/* Razorpay's window, replaced by one that answers at once: "pay", "dismiss", "forge" or "slow" */
+const checkoutJs = `window.Razorpay = class { constructor(o) { this.o = o; } async open() { window.rzpOptions = JSON.parse(JSON.stringify(this.o)); const r = await window.fakePay(this.o.order_id); r ? this.o.handler(r) : this.o.modal.ondismiss(); } };`;
+const pay = (order_id, status) => fetch(FAKE + "/_pay", { method: "POST", body: JSON.stringify({ order_id, status }) }).then((r) => r.json());
+const down = (d) => fetch(FAKE + "/_down", { method: "POST", body: JSON.stringify({ down: d }) });
+const sign = (text, secret) => createHmac("sha256", secret).update(text).digest("hex");
+
+(async () => {
+  const b = await chromium.launch(); 
+  const open = async (path, bag = [], { w = 1440, h = 900, act = "pay", wish = [] } = {}) => {
+    const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 800, hasTouch: w < 800 });
+    const p = await c.newPage(); p.setDefaultTimeout(8000); p.act = act; now = p;
+    p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_FAILED/.test(m.text())) ok(`no console error on ${path}`, false, m.text()); });
+    p.on("pageerror", (e) => ok(`no script error on ${path}`, false, e.message));
+    await c.route("https://checkout.razorpay.com/**", (r) => p.act === "blocked" ? r.abort() : r.fulfill({ contentType: "text/javascript", body: checkoutJs }));
+    await p.exposeFunction("fakePay", async (id) => {
+      if (p.act === "wait") await new Promise((r) => setTimeout(r, 900));
+      if (p.act === "dismiss" || p.act === "wait") return null;
+      if (p.act === "forge") return { razorpay_order_id: id, razorpay_payment_id: "pay_forged", razorpay_signature: "00".repeat(32) };
+      const done = await pay(id, p.act === "authorized" ? "authorized" : "captured");
+      return { razorpay_order_id: id, razorpay_payment_id: done.id, razorpay_signature: sign(`${id}|${done.id}`, "fake_secret") };
+    });
+    await p.goto(BASE + "/bag");
+    await p.evaluate(([l, s]) => { localStorage.setItem("bag", JSON.stringify(l)); localStorage.setItem("wishlist", JSON.stringify(s)); }, [bag, wish]);
+    await p.goto(BASE + path);
+    return p;
+  };
+  const line = (id, colour, size, qty = 1) => ({ id, colour, size, qty });
+  const done = (p) => p.context().close();
+  const text = async (p, s) => (await p.textContent(s)).replace(/\s+/g, " ").trim();
+  const fill = async (p, over = {}) => {
+    await p.waitForSelector("#checkout");
+    const f = { name: "Test Person", mobile: String(++mobile), pincode: "600001", line1: "12 Test House", line2: "Test Street", city: "Chennai", ...over };
+    for (const [k, v] of Object.entries(f)) await p.fill(`#f-${k}`, v);
+    await p.selectOption("#f-state", "Tamil Nadu");
+    await settled(p);
+    return f;
+  };
+  const settled = async (p) => { await p.waitForTimeout(80); await p.waitForFunction(() => { const x = document.querySelector('button[form="checkout"]') ?? document.querySelector(".split"); return x?.getAttribute("aria-busy") === "false"; }); };
+  const submit = (p) => p.locator('button[form="checkout"] >> visible=true').click();
+  const arrive = async (p) => { await p.waitForURL(/\/order\//); await p.waitForSelector(".order-head"); };
+
+  if (part("bag")) {
+    let p = await open("/bag", [line("p02", "White", "M", 1), line("p01", "Indigo", "S", 5), line("p03", "Ivory", "XS", 1), line("nope", "Red", "M", 1)]);
+    await p.waitForSelector(".lines .line"); await settled(p);
+    const notes = await text(p, '[role="status"]:has(.error)');
+    ok("says what changed when stock is short", notes.includes("Only 2 left of Block-print") && notes.includes("quantity is now 2") && notes.includes("1 item is no longer sold"), notes);
+    eq("the bag itself was corrected", await p.evaluate(() => JSON.parse(localStorage.getItem("bag")).map((l) => [l.id, l.qty])), [["p02", 1], ["p01", 2], ["p03", 1]]);
+    ok("sold-out item is marked", (await text(p, '[data-line="p03"]')).includes("Sold out"));
+    ok("no checkout until sold-out items go", !(await p.isVisible('a[href="/checkout"]')));
+    ok("sold-out item is not charged", (await text(p, ".totals .grand")).endsWith("₹4,597"));
+    await p.locator("text=Remove sold-out item >> visible=true").click(); await p.waitForSelector('a[href="/checkout"] >> visible=true');
+    eq("focus goes to the heading", await p.evaluate(() => document.activeElement.tagName), "H1");
+    await p.selectOption('[data-line="p02"] select', "3"); await settled(p);
+    ok("quantity changes the total", (await text(p, ".totals .grand")).endsWith("₹6,195"), await text(p, ".totals .grand"));
+    await p.fill("#coupon", "wrong"); await p.click("text=Apply"); await p.waitForSelector("#coupon-error .error");
+    ok("wrong coupon explained", (await text(p, "#coupon-error")).includes("don’t recognise"));
+    await p.fill("#coupon", " sample10 "); await p.press("#coupon", "Enter"); await p.waitForSelector(".coupon-on");
+    ok("coupon applied and capped at ₹500", (await text(p, ".totals")).includes("−₹500") && (await text(p, ".totals .grand")).endsWith("₹5,695"));
+    await p.click(".coupon-on button"); await p.waitForSelector("#coupon");
+    await p.click('[data-line="p01"] >> text=Move to wishlist'); await settled(p);
+    eq("moved to wishlist", [await p.evaluate(() => localStorage.getItem("wishlist")), await p.$$eval(".line", (l) => l.length)], ['["p01"]', 1]);
+    await p.selectOption('[data-line="p02"] select', "1"); await settled(p);
+    ok("delivery charge and how to avoid it", (await text(p, ".totals")).includes("Delivery₹79") && (await text(p, ".side")).includes("₹201 more for free delivery"), await text(p, ".side"));
+    await p.click("[data-remove]"); await p.waitForSelector(".empty");
+    ok("empty bag has a way on", (await text(p, ".empty")).includes("Your bag is empty") && await p.isVisible('.empty a[href="/shop"]'));
+    await p.goto(BASE + "/checkout"); await p.waitForSelector(".empty");
+    ok("checkout with an empty bag", (await text(p, ".empty")).includes("Your bag is empty"));
+    await done(p);
+
+    p = await open("/bag", [line("p02", "Purple", "M", 1)]); await p.waitForSelector(".empty");
+    ok("a bag emptied by us says why", (await text(p, "main")).includes("1 item is no longer sold, so we took it out")); await done(p);
+
+    /* The server never believes the browser about prices */
+    p = await open("/bag", [{ ...line("p02", "White", "M", 1), price: 1 }]); await p.waitForSelector(".line");
+    ok("a price added in the browser is ignored", (await text(p, ".totals .grand")).endsWith("₹878"));
+    await p.context().route("**/bag", (r) => r.request().method() === "POST" ? r.abort() : r.continue());
+    await p.reload(); await p.waitForSelector(".empty");
+    ok("bag that cannot load says so", (await text(p, ".empty")).includes("did not load"));
+    await p.context().unroute("**/bag"); await p.click("text=Try again"); await p.waitForSelector(".line"); ok("Try again works", true);
+    await done(p);
+
+    /* Wishlist */
+    p = await open("/wishlist", [], { w: 390, h: 844, wish: ["p02", "p19", "gone"] }); await p.waitForSelector(".card");
+    eq("newest saved first", await p.$$eval(".card", (c) => c.map((x) => x.dataset.id)), ["p19", "p02"]);
+    ok("missing products are explained", (await text(p, ".count")).includes("1 saved item is no longer sold"));
+    await p.tap('[data-quick="p02"]'); await p.tap('dialog [data-size="M"]');
+    eq("add to bag from the wishlist", await p.evaluate(() => JSON.parse(localStorage.getItem("bag"))), [line("p02", "White", "M", 1)]);
+    await p.tap('[data-wish="p02"]'); await p.waitForFunction(() => document.querySelectorAll(".card").length === 1); ok("un-saving removes the card", true);
+    eq("tab bar marks the page", await p.textContent('.tabs [aria-current="page"]'), "Wishlist");
+    await done(p);
+
+    /* Search */
+    p = await open("/shop"); const q = p.locator("#q-desk");
+    const suggest = async (v) => { await q.fill(v); await p.waitForTimeout(450); return p.$$eval("#q-desk-list li", (l) => l.map((x) => x.textContent)); };
+    ok("suggestions: category first, then products", (await suggest("sar"))[0].startsWith("Sarees") && (await suggest("sar")).length > 3);
+    ok("other spellings are understood", (await suggest("lehnga"))[0]?.startsWith("Lehengas") && (await suggest("kurti")).length > 3);
+    ok("a typing mistake still finds it", (await suggest("chikankri")).some((x) => x.includes("Chikankari")));
+    eq("nonsense finds nothing", await suggest("zzzzqq"), []);
+    await suggest("kurta"); await q.press("ArrowDown"); await q.press("ArrowDown");
+    ok("arrow keys choose", (await p.getAttribute('#q-desk-list [aria-selected="true"]', "id")) === (await q.getAttribute("aria-activedescendant")));
+    await q.press("Escape"); ok("Esc closes suggestions", !(await p.isVisible("#q-desk-list")));
+    await q.fill("silk saree"); await q.press("Enter"); await p.waitForURL(/q=silk/); await p.waitForSelector("h1:has-text('silk saree')");
+    ok("Enter searches everything", (await p.$$(".product-grid .card")).length >= 2);
+    await suggest("temple"); await p.click("#q-desk-list li a"); await p.waitForURL(/\/product\/kanchipuram/); ok("click opens the product", true);
+    await done(p);
+  }
+
+  if (part("cod")) {
+    const before = await stock("p04", "Sage", "M");
+    let p = await open("/checkout", [line("p04", "Sage", "M", 2)], { w: 390, h: 844 });
+    await p.waitForSelector("#checkout"); await submit(p); await p.waitForSelector("#e-name");
+    eq("empty form: every problem shown, first field focused", [await p.$$eval(".field > .error", (e) => e.length), await p.evaluate(() => document.activeElement.name)], [7, "name"]);
+    ok("errors are tied to their fields", (await p.getAttribute("#f-mobile", "aria-describedby")).includes("e-mobile") && (await p.getAttribute("#f-mobile", "aria-invalid")) === "true");
+    await fill(p);
+    eq("messages go as fields are fixed", await p.$$eval(".field > .error", (e) => e.length), 0);
+    ok("delivery date shown", /Delivery by \w{3}, \d+ \w+ to Chennai 600001/.test(await text(p, "#checkout")));
+    await p.fill("#f-pincode", "744101"); await settled(p); await p.waitForSelector("text=We do not deliver to"); ok("undeliverable pincode explained", true);
+    await p.fill("#f-pincode", "781001"); await settled(p);
+    ok("no COD where it is not offered", await p.isDisabled("[value=cod]") && (await text(p, "#checkout")).includes("Not offered in Guwahati 781001"));
+    await p.fill("#f-pincode", "600001"); await settled(p); await p.check("[value=cod]");
+    eq("button says what it does", await p.locator('button[form="checkout"] >> visible=true').textContent(), "Place order");
+    const seen = p.locator('button[form="checkout"] >> visible=true'); await seen.dblclick(); await arrive(p);
+    const o = await orderRow(p);
+    eq("COD order saved", [o.status, o.payment_method, o.payment_status, o.items_total, o.delivery_fee, o.total, o.city], ["placed", "cod", "due", 1998, 0, 1998, "Chennai"]);
+    eq("double tap made one order", [(await sql("select count(*)::int n from orders where mobile=$1", [o.mobile]))[0].n, await stock("p04", "Sage", "M")], [1, before - 2]);
+    ok("order page", (await text(p, "h1")) === "Order placed" && (await text(p, "main")).includes("Cash on Delivery: ₹1,998") && (await text(p, "main")).includes(o.number));
+    eq("bag emptied", await p.evaluate(() => localStorage.getItem("bag")), "[]");
+    await p.click('[data-count], a[href="/bag"] >> visible=true'); await p.click(".empty .link"); await p.waitForURL(/\/order\//); await p.waitForSelector(".order-head"); ok("empty bag links to the last order", p.url().endsWith(o.number));
+    const cookie = (await p.context().cookies(p.url())).find((c) => c.name === "order_key");
+    ok("order key is hidden from scripts and limited to this page", cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax" && cookie.path === `/order/${o.number}` && o.key_hash !== cookie.value);
+    const url = p.url(); await p.reload(); await p.waitForSelector(".order-head"); ok("order opens again in this browser", true); await done(p);
+    p = await open("/shop"); await p.goto(url); await p.waitForSelector(".empty");
+    ok("a stranger with the link sees nothing private", (await text(p, "h1")).includes("can’t show") && !(await p.content()).includes("Test House") && !(await p.content()).includes(o.mobile));
+    await done(p);
+    p = await open("/shop?q=mulmul"); await p.waitForSelector('[data-id="p04"]'); await p.goto(BASE + "/product/mulmul-a-line-kurta"); await p.waitForSelector(".details");
+    await done(p);
+
+    /* Someone else buys the last piece while this shopper fills in the form */
+    p = await open("/checkout", [line("p10", "Teal", "S", 1)]); const [any] = await sql("select product_id, colour, size, stock from variants where product_id='p24' and stock > 0 limit 1");
+    await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line(any.product_id, any.colour, any.size)); await p.reload(); await fill(p); await p.check("[value=cod]");
+    await sql("update variants set stock=0 where product_id=$1 and colour=$2 and size=$3", [any.product_id, any.colour, any.size]);
+    await submit(p); await p.waitForSelector(".empty"); ok("sold out during checkout: stopped and explained", (await text(p, ".empty")).includes("sold out"));
+    await sql("update variants set stock=$4 where product_id=$1 and colour=$2 and size=$3", [any.product_id, any.colour, any.size, any.stock]);
+    await done(p);
+
+    /* The price changes while the form is open */
+    p = await open("/checkout", [line("p22", (await sql("select colour from variants where product_id='p22' and stock>1 limit 1"))[0].colour, (await sql("select size from variants where product_id='p22' and stock>1 limit 1"))[0].size)]);
+    await fill(p); await p.check("[value=cod]"); const [{ price }] = await sql("select price from products where id='p22'");
+    await sql("update products set price=price+100, mrp=null where id='p22'"); await submit(p); await p.waitForSelector('.side [role="alert"]');
+    ok("new price shown before charging it", (await text(p, '.side [role="alert"]')).includes("price of something in your bag has changed")); await settled(p);
+    ok("typed address is kept", (await p.inputValue("#f-name")) === "Test Person");
+    await submit(p); await arrive(p); eq("second try orders at the new price", (await orderRow(p)).items_total, price + 100);
+    await done(p);
+
+    /* The connection drops after the server saved the order */
+    p = await open("/checkout", [line("p02", "Black", "M", 1)]); const f = await fill(p); await p.check("[value=cod]"); await settled(p);
+    await p.context().route("**/checkout", async (r) => { if (r.request().method() !== "POST") return r.continue(); await r.fetch(); await r.abort(); });
+    await submit(p); await p.waitForSelector('.side [role="alert"]'); ok("lost connection explained", (await text(p, '.side [role="alert"]')).includes("not be charged twice"));
+    await p.context().unroute("**/checkout"); await submit(p); await arrive(p);
+    eq("trying again finds the same order", (await sql("select count(*)::int n from orders where mobile=$1", [f.mobile]))[0].n, 1);
+    await done(p);
+
+    /* Calling the server directly with nonsense */
+    p = await open("/checkout", [line("p02", "White", "L", 1)]); await fill(p, { name: "<img src=x onerror=window.hacked=1>" }); await p.check("[value=cod]"); await submit(p); await arrive(p);
+    ok("text typed into the form cannot run", !(await p.evaluate(() => window.hacked)) && (await text(p, ".order-facts")).includes("<img src=x"));
+    await done(p);
+  }
+
+  if (part("pay")) {
+    const [kurta] = await sql("select colour, size from variants where product_id='p02' and colour='Indigo' order by stock desc limit 1");
+    const start = async (act, bag = [line("p02", kurta.colour, kurta.size)], opts = {}) => { const p = await open("/checkout", bag, { act, ...opts }); await fill(p); await p.check("[value=online]"); await settled(p); await submit(p); await arrive(p); return p; };
+    let p = await start("pay", undefined, { w: 390, h: 844 }); let o = await orderRow(p);
+    eq("paid order", [o.status, o.payment_status, Boolean(o.razorpay_payment_id), await text(p, "h1")], ["placed", "paid", true, "Order placed"]);
+    const opt = await p.evaluate(() => window.rzpOptions);
+    ok("Razorpay gets the right amount and brand colour", opt.amount === o.total * 100 && opt.currency === "INR" && opt.key === "rzp_test_fake" && opt.theme.color.toUpperCase() === "#0F5B4A" && opt.timeout > 1000 && opt.timeout <= 1200, JSON.stringify(opt));
+    ok("the secret never reaches the browser", !(await p.content()).includes("fake_secret"));
+    await done(p);
+    p = await start("authorized"); o = await orderRow(p); const st = await (await fetch(FAKE + "/_state")).json();
+    eq("bank-approved payment is collected", [o.payment_status, st.payments.find((x) => x.id === o.razorpay_payment_id).status], ["paid", "captured"]); await done(p);
+
+    p = await start("dismiss"); o = await orderRow(p);
+    ok("closing the window keeps the order and the items", o.status === "awaiting_payment" && (await text(p, "h1")) === "Payment not finished" && /until \d+:\d\d [ap]m/.test(await text(p, ".order-head")), await text(p, ".order-head"));
+    p.act = "pay"; await p.click(".actions .btn >> nth=0"); await p.waitForSelector("h1:has-text('Order placed')"); eq("pay from the order page", (await orderRow(p)).payment_status, "paid"); await done(p);
+
+    p = await start("dismiss"); await p.click("text=Pay cash on delivery instead"); await p.waitForSelector("h1:has-text('Order placed')"); o = await orderRow(p);
+    eq("change to COD", [o.status, o.payment_method, o.payment_status], ["placed", "cod", "due"]); await done(p);
+
+    p = await start("forge"); o = await orderRow(p); await p.waitForTimeout(500);
+    eq("a forged success is not believed", [o.status, o.payment_status, await text(p, "h1")], ["awaiting_payment", "pending", "Payment not finished"]);
+    await pay(o.razorpay_order_id); await p.waitForSelector("h1:has-text('Order placed')", { timeout: 12000 }); ok("page notices a payment made elsewhere", true); await done(p);
+
+    p = await open("/checkout", [line("p02", kurta.colour, kurta.size)], { w: 390, h: 844, act: "wait" }); await fill(p); await p.check("[value=online]"); await settled(p); await p.locator("[value=cod]").scrollIntoViewIfNeeded(); await submit(p); await p.waitForSelector("h1:has-text('Opening payment')"); await p.waitForTimeout(100);
+    ok("on a phone the payment message is in view", await p.evaluate(() => { const r = document.querySelector("main h1").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })); await arrive(p); await done(p);
+    p = await start("blocked"); eq("Razorpay script blocked: order kept, can retry", await text(p, "h1"), "Payment not finished"); await done(p);
+
+    /* Webhook */
+    p = await start("dismiss"); o = await orderRow(p); await p.goto("about:blank");
+    const hook = (body, sig) => fetch(BASE + "/api/razorpay", { method: "POST", headers: { "x-razorpay-signature": sig ?? sign(body, "hook_secret") }, body }).then((r) => r.status);
+    const event = (amount, id = "pay_hook" + Date.now()) => JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id, order_id: o.razorpay_order_id, amount } } } });
+    const state = async () => { const [x] = await sql("select status, payment_status from orders where id=$1", [o.id]); return [x.status, x.payment_status]; };
+    eq("webhook without a good signature refused", [await hook(event(o.total * 100), "bad"), await hook(event(o.total * 100), ""), await hook(event(o.total * 100), sign("other", "hook_secret")), await state()], [401, 401, 401, ["awaiting_payment", "pending"]]);
+    eq("webhook with the wrong amount ignored", [await hook(event(100)), await state()], [200, ["awaiting_payment", "pending"]]);
+    const good = event(o.total * 100); eq("webhook marks the order paid, twice is harmless", [await hook(good), await hook(good), await state()], [200, 200, ["placed", "paid"]]); await done(p);
+
+    p = await start("dismiss"); o = await orderRow(p); await p.goto("about:blank"); await pay(o.razorpay_order_id, "authorized");
+    const approved = JSON.stringify({ event: "payment.authorized", payload: { payment: { entity: { id: "pay_any", order_id: o.razorpay_order_id, amount: o.total * 100 } } } });
+    eq("bank-approved payment is collected even if the shopper has left", [await hook(approved), await state()], [200, ["placed", "paid"]]); await done(p);
+
+    /* The same order sent to Razorpay twice at once */
+    p = await start("dismiss"); o = await orderRow(p); await p.waitForTimeout(300); await sql("update orders set razorpay_order_id=null where id=$1", [o.id]);
+    const twin = await p.context().newPage(); await twin.exposeFunction("fakePay", (id) => { twin.id = id; return null; }); await twin.goto(p.url()); await twin.waitForSelector(".actions"); await p.evaluate(() => { window.rzpOptions = null; });
+    await Promise.all([p, twin].map((x) => x.click(".actions .btn >> nth=0"))); await p.waitForFunction(() => window.rzpOptions); await twin.waitForFunction(() => window.rzpOptions);
+    const first = await Promise.all([p, twin].map((x) => x.evaluate(() => window.rzpOptions.order_id))); eq("two tabs share one Razorpay order", [first[0] === first[1], (await orderRow(p)).razorpay_order_id === first[0]], [true, true]); await done(p);
+
+    /* Paying after the held time, when the last piece has gone to someone else */
+    const [v] = await sql("select id, colour, size, stock from variants where product_id='p20' and stock > 0 order by id limit 1"); await sql("update variants set stock=1 where id=$1", [v.id]);
+    p = await start("dismiss", [line("p20", v.colour, v.size)]); o = await orderRow(p); await sql("update orders set held_until=now() - interval '1 minute' where id=$1", [o.id]); await p.goto("about:blank");
+    let p2 = await open("/checkout", [line("p20", v.colour, v.size)], { act: "pay" }); await p2.waitForSelector("#checkout"); await fill(p2); await settled(p2); await submit(p2); await arrive(p2).catch(() => {});
+    eq("expired stock goes to the next shopper", [(await state())[0], (await orderRow(p2)).payment_status], ["expired", "paid"]); await done(p2);
+    await p.goto(`${BASE}/order/${o.number}`); await p.waitForSelector(".order-head"); eq("expired order explained", await text(p, "h1"), "This order was not paid for");
+    const late = await pay(o.razorpay_order_id); await p.reload(); await p.waitForSelector("h1:has-text('could not complete')", { timeout: 12000 });
+    const refunds = (await (await fetch(FAKE + "/_state")).json()).refunds.filter((r) => r.payment_id === late.id);
+    eq("late payment for sold-out items is refunded once, in full", [await state(), refunds.length, refunds[0]?.amount], [["cancelled", "refunded"], 1, o.total * 100]); await done(p);
+
+    /* Put back in bag */
+    p = await start("dismiss"); o = await orderRow(p); await sql("update orders set held_until=now() - interval '1 minute' where id=$1", [o.id]); await p.reload(); await p.waitForSelector("text=Put these back in my bag"); ok("an unpaid order that ran out promises no delivery", !(await text(p, ".order-facts")).includes("Delivery by") && (await text(p, ".order-facts")).endsWith("Not paid")); await p.click("text=Put these back in my bag"); await p.waitForURL(/\/bag$/); await p.waitForSelector(".line"); ok("expired order goes back in the bag", true); await done(p);
+
+    /* Razorpay is down */
+    const [d] = await sql("select colour, size, stock from variants where product_id='p14' and stock > 4 order by id limit 1");
+    p = await open("/checkout", [line("p14", d.colour, d.size)]); await fill(p); await p.check("[value=online]"); await settled(p); await down(true); await submit(p); await p.waitForSelector('.side [role="alert"]'); await down(false);
+    ok("Razorpay down: nothing charged, stock returned", (await text(p, '.side [role="alert"]')).includes("nothing was charged") && (await stock("p14", d.colour, d.size)) === d.stock);
+    await settled(p); await submit(p); await arrive(p); eq("works on the next try", (await orderRow(p)).payment_status, "paid"); await done(p);
+  }
+
+  await b.close(); await pool.end();
+  console.log(`shop ${PART || "all"}: ${pass} passed, ${fails.length} failed`);
+  process.exit(fails.length ? 1 : 0);
+})().catch(async (e) => { console.log("On screen:", now?.url(), (await now?.innerText("main").catch(() => ""))?.replace(/\s+/g, " ").slice(0, 300)); console.log("STOPPED", PART, e.message.split("\n").slice(0, 4).join(" | "), (e.stack.match(/shop-check\.js:\d+/g) || []).join(" ")); process.exit(1); });

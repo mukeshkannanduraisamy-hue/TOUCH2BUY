@@ -1,9 +1,18 @@
 /* Store settings. Text in [brackets] is a placeholder until the owner supplies it. */
 export const store = {
   name: "Your Brand",
+  /* Business rules below are placeholders until the owner confirms them. */
   freeDeliveryOver: 999,
+  deliveryFee: 79,
   returnDays: 7,
   codLimit: 5000,
+  /** Most of one item in one order. */
+  maxQty: 10,
+  maxLines: 30,
+  /** How long stock is held while someone pays online. */
+  holdMinutes: 20,
+  /** Most orders from one mobile number in a day, so nobody can empty the shelves with unpaid orders. */
+  ordersPerDay: 5,
   business: {
     name: "[Registered business name]",
     address: ["[Street, area]", "[City, state, pincode]"],
@@ -19,3 +28,4 @@ export const OCCASIONS = ["Wedding", "Festive", "Office", "Casual", "Party"];
 export const FREE_SIZE = "Free size";
 export const SIZES = ["XS", "S", "M", "L", "XL", "XXL", FREE_SIZE];
 export const COLOURS = ["Black", "White", "Ivory", "Beige", "Mustard", "Rust", "Rose", "Maroon", "Olive", "Sage", "Teal", "Indigo"];
+export const STATES = ["Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];

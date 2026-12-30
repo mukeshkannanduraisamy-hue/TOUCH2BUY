@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { useRef } from "react";
+import { store } from "@/lib/config";
+import { orderStore, setQty, useDeviceStore, wishStore } from "@/lib/device-store";
+import { inr, plural, sizeText } from "@/lib/format";
+import type { QuoteLine } from "@/lib/pricing";
+import { useQuote } from "@/lib/use-quote";
+import { useStickyColumn } from "@/lib/use-sticky-column";
+import { Photo, Price } from "./bits";
+import { Icon } from "./Icon";
+import { CouponBox, FreeDeliveryHint, Notes, Totals } from "./Summary";
+import { useStore } from "./StoreProvider";
+
+export function BagView() {
+  const { hydrated, lines, code, quote: q, notes, failed, pending, reload } = useQuote();
+  const lastOrder = useDeviceStore(orderStore);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const side = useRef<HTMLDivElement>(null);
+  useStickyColumn(side);
+  const pieces = lines.reduce((a, l) => a + l.qty, 0);
+  const head = <h1 ref={heading} tabIndex={-1}>Bag</h1>;
+
+  if (hydrated && !lines.length) return <>{head}<Notes notes={notes} /><div className="empty"><p>Your bag is empty.</p>{lastOrder && <p>Your last order was <Link className="link" href={`/order/${lastOrder}`}>{lastOrder}</Link>.</p>}<Link className="btn" href="/shop">See all clothing</Link></div></>;
+  if (failed && !q) return <>{head}<div className="empty" role="alert"><p>Your bag did not load. Everything in it is safe.</p><button className="btn" type="button" onClick={reload}>Try again</button></div></>;
+  if (!q) return <>{head}<BagSkeleton /></>;
+
+  const shown = q.lines.filter((l) => lines.some((x) => x.id === l.id && x.colour === l.colour && x.size === l.size));
+  const soldOut = shown.filter((l) => l.qty === 0);
+  const after = () => heading.current?.focus();
+  const action = soldOut.length
+    ? <button className="btn btn-full" type="button" onClick={() => { soldOut.forEach((l) => setQty(l, 0)); after(); }}>Remove sold-out {soldOut.length === 1 ? "item" : "items"}</button>
+    : <Link className="btn btn-full" href="/checkout">Checkout</Link>;
+
+  return (
+    <>
+      {head}
+      <p className="count" role="status">{plural(pieces, "item", "items")}</p>
+      {failed && <p className="error" role="alert"><Icon name="circle-alert" />Prices did not update. <button className="link" type="button" onClick={reload}>Try again</button></p>}
+      <Notes notes={notes} />
+      <div className="split" aria-busy={pending}>
+        <ul className="lines">{shown.map((l) => <Line key={`${l.id}-${l.colour}-${l.size}`} line={l} after={after} />)}</ul>
+        <div><div ref={side} className="side">
+          <h2>Summary</h2>
+          <CouponBox quote={q} code={code} pending={pending} />
+          <Totals of={q} />
+          <FreeDeliveryHint quote={q} />
+          <div className="only-desktop">{action}</div>
+        </div></div>
+      </div>
+      <div className="bottom-bar buy only-mobile"><p><span className="sr">Total </span><b>{inr(q.total)}</b></p>{action}</div>
+    </>
+  );
+}
+
+function Line({ line: l, after }: { line: QuoteLine; after: () => void }) {
+  const { say } = useStore();
+  const id = `qty-${l.id}-${l.colour}-${l.size}`.replace(/\s/g, "-");
+  const most = Math.min(l.available, store.maxQty);
+  const remove = (message: string) => { setQty(l, 0); say(message); after(); };
+  const keep = () => { const w = wishStore.get(); if (!w.includes(l.id)) wishStore.set([...w, l.id]); remove("Moved to wishlist"); };
+  return (
+    <li className="line" data-line={l.id}>
+      <Link href={`/product/${l.slug}`} tabIndex={-1} aria-hidden="true"><Photo label="Photo" alt="" photo={l.photo} sizes="96px" /></Link>
+      <div>
+        <h2><Link href={`/product/${l.slug}`}>{l.name}</Link></h2>
+        <p className="note">{l.colour}, {sizeText(l.size)}</p>
+        <Price product={l} />
+        {l.qty === 0 ? <p className="error"><Icon name="circle-alert" />Sold out</p>
+          : l.available <= 2 && <p className="note only-left">Only {l.available} left</p>}
+        <div className="line-tools">
+          {l.qty > 0 && (
+            <span className="qty"><label htmlFor={id}>Quantity<span className="sr"> of {l.name}</span></label>
+              <select id={id} value={l.qty} onChange={(e) => setQty(l, Number(e.target.value))}>{Array.from({ length: most }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></span>
+          )}
+          <button className="link" type="button" onClick={keep}>Move to wishlist<span className="sr">: {l.name}</span></button>
+          <button className="link" type="button" data-remove onClick={() => remove("Removed from bag")}>Remove<span className="sr"> {l.name}</span></button>
+        </div>
+      </div>
+      {l.qty > 1 && <p className="line-total">{inr(l.price * l.qty)} for {l.qty}</p>}
+    </li>
+  );
+}
+
+function BagSkeleton() {
+  return (
+    <div role="status" className="grid gap-2"><span className="sr">Loading your bag</span>
+      <div className="bone h-3 w-8" aria-hidden="true" />
+      <div className="split" aria-hidden="true">
+        <div className="lines">{[0, 1].map((i) => <div key={i} className="line"><div className="bone aspect-3/4" /><div className="grid content-start gap-1"><div className="bone h-3" /><div className="bone h-3 w-16" /></div></div>)}</div>
+        <div className="side"><div className="bone h-4 w-16" /><div className="bone h-16" /></div>
+      </div>
+    </div>
+  );
+}

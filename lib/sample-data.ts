@@ -1,8 +1,10 @@
 /* Sample data. Every product, price, stock level, pincode rule and review here is invented.
-   Step 2 moves this into the database as seed data. */
+   npm run db:setup puts it into an empty database. Without a database, the store shows it as it is. */
 import type { Product, Review } from "./types";
 
-export const products: Product[] = [
+type Row = Omit<Product, "stock"> & { sizes: Record<string, number> };
+
+const rows: Row[] = [
   { id: "p01", slug: "block-print-cotton-anarkali-kurta-with-dupatta", name: "Block-print cotton Anarkali kurta with dupatta", category: "Kurtas", fabric: "Cotton", occasions: ["Festive", "Casual"], price: 1899, mrp: 2699, colours: ["Indigo", "Rust", "Sage"], sizes: {"XS": 6, "S": 2, "M": 14, "L": 9, "XL": 0, "XXL": 5}, bestRank: 1 },
   { id: "p02", slug: "straight-cotton-kurta-with-side-pockets", name: "Straight cotton kurta with side pockets", category: "Kurtas", fabric: "Cotton", occasions: ["Office", "Casual"], price: 799, colours: ["White", "Indigo", "Mustard", "Black"], sizes: {"XS": 12, "S": 20, "M": 18, "L": 16, "XL": 9, "XXL": 4}, bestRank: 2 },
   { id: "p03", slug: "chikankari-georgette-kurta-with-cotton-lining", name: "Chikankari georgette kurta with cotton lining", category: "Kurtas", fabric: "Georgette", occasions: ["Festive", "Office"], price: 1499, mrp: 1999, colours: ["Ivory", "Rose"], sizes: {"XS": 0, "S": 5, "M": 7, "L": 3, "XL": 4, "XXL": 0} },
@@ -36,6 +38,23 @@ export const products: Product[] = [
   { id: "p31", slug: "sequinned-georgette-saree", name: "Sequinned georgette saree", category: "Sarees", fabric: "Georgette", occasions: ["Party", "Wedding"], price: 2899, mrp: 3899, colours: ["Black", "Rose"], sizes: {"Free size": 5} },
   { id: "p32", slug: "bridal-kanchipuram-silk-saree-with-pure-zari-pallu", name: "Bridal Kanchipuram silk saree with pure zari pallu", category: "Sarees", fabric: "Silk", occasions: ["Wedding"], price: 42500, colours: ["Maroon"], sizes: {"Free size": 3} },
 ];
+
+/* The row gives stock for the first colour. Other colours get the same numbers moved along by one size each,
+   so sizes really do differ by colour. Nearly sold-out products have stock in the first colour only. */
+export const products: Product[] = rows.map(({ sizes, ...p }) => {
+  const names = Object.keys(sizes);
+  const units = Object.values(sizes);
+  const scarce = units.reduce((a, b) => a + b, 0) <= 2;
+  const stock = Object.fromEntries(p.colours.map((colour, c) => [colour, Object.fromEntries(names.map((size, i) => {
+    if (c === 0) return [size, units[i]];
+    if (scarce) return [size, 0];
+    return [size, names.length === 1 ? Math.max(0, units[i] - 3 * c) : units[(i + units.length - c) % units.length]];
+  }))]));
+  return { ...p, stock };
+});
+
+/* A sample code to test with. Real ones are made in the admin panel (step 4). */
+export const coupons = [{ code: "SAMPLE10", kind: "percent" as const, value: 10, minOrder: 1500, maxDiscount: 500 }];
 
 export const reviews: Record<string, { counts: Record<number, number>; items: Review[] }> = {
   p01: {

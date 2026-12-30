@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { store } from "@/lib/config";
 import { Icon } from "./Icon";
 import { SearchForm } from "./SearchForm";
-import { CountButton, SoonButton } from "./SoonButton";
+import { CountLink } from "./CountLink";
+import { SoonButton } from "./SoonButton";
 
 const NAV = [
   ["New in", "/shop?sort=new"],
@@ -31,29 +32,30 @@ function BackLink() {
   );
 }
 
-export function Header({ home }: { home?: boolean }) {
+/** `tabs`: the bottom bar is on this page, so the header shows a search field instead of Back and a search button. */
+export function Header({ tabs }: { tabs?: boolean }) {
   const [searching, setSearching] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => { if (searching) row.current?.querySelector("input")?.focus(); }, [searching]);
-  const search = (home || searching) && <div ref={row} id="search-row" className="search-row only-mobile"><SearchForm id="q-mob" /></div>;
+  const search = (tabs || searching) && <div ref={row} id="search-row" className="search-row only-mobile"><SearchForm id="q-mob" /></div>;
   return (
     <>
       <header className="header">
         <div className="header-in">
-          {!home && <BackLink />}
+          {!tabs && <Suspense fallback={<Link className="tap back only-mobile" aria-label="Back" href="/"><Icon name="chevron-left" /></Link>}><BackLink /></Suspense>}
           <Link className="logo" href="/">{store.name}</Link>
           <nav className="nav only-desktop" aria-label="Main">{NAV.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}</nav>
           <div className="only-desktop search-desk"><SearchForm id="q-desk" /></div>
           <div className="tools">
-            {!home && <button className="tap only-mobile" type="button" data-search aria-expanded={searching} aria-controls="search-row" aria-label="Search" onClick={() => setSearching(!searching)}><Icon name="search" /></button>}
+            {!tabs && <button className="tap only-mobile" type="button" data-search aria-expanded={searching} aria-controls="search-row" aria-label="Search" onClick={() => setSearching(!searching)}><Icon name="search" /></button>}
             <SoonButton page="account" className="tap only-desktop"><Icon name="user" /><span className="sr">Account</span></SoonButton>
-            <CountButton page="wishlist" name="Wishlist" icon="heart" />
-            <CountButton page="bag" name="Bag" icon="shopping-bag" />
+            <CountLink page="wishlist" name="Wishlist" icon="heart" />
+            <CountLink page="bag" name="Bag" icon="shopping-bag" />
           </div>
         </div>
-        {!home && search}
+        {!tabs && search}
       </header>
-      {home && search}
+      {tabs && search}
     </>
   );
 }

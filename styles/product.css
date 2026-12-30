@@ -64,6 +64,7 @@ body:has(.buy) { --bar: 64px; }
 .buy .price { line-height: 20px; }
 .buy .price > span:not(.sr) { display: none; }
 .buy .btn { padding: 0 var(--s1); }
+.buy > .btn:only-child { grid-column: 1 / -1; }
 
 @media (min-width: 768px) { .gallery .photo { flex-basis: 50%; } .look-row { grid-auto-columns: 30vw; } }
 @media (min-width: 1024px) {

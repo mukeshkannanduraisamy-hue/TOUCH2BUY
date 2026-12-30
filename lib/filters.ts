@@ -1,5 +1,6 @@
 import { CATEGORIES, COLOURS, OCCASIONS, SIZES } from "./config";
 import { percentOff, slugify, totalStock } from "./format";
+import { searchProducts } from "./search";
 import type { Product } from "./types";
 
 export const PAGE_SIZE = 16;
@@ -11,7 +12,7 @@ const FABRICS = ["Cotton", "Cotton blend", "Georgette", "Linen", "Mulmul", "Orga
 
 export const GROUPS: Group[] = [
   { key: "category", name: "Category", startOpen: true, options: named(CATEGORIES), match: (p, v) => slugify(p.category) === v },
-  { key: "size", name: "Size", startOpen: true, options: named(SIZES), match: (p, v) => Object.entries(p.sizes).some(([s, n]) => slugify(s) === v && n > 0) },
+  { key: "size", name: "Size", startOpen: true, options: named(SIZES), match: (p, v) => Object.values(p.stock).some((stock) => Object.entries(stock).some(([s, n]) => slugify(s) === v && n > 0)) },
   { key: "colour", name: "Colour", startOpen: true, options: named(COLOURS), match: (p, v) => p.colours.some((c) => slugify(c) === v) },
   {
     key: "price", name: "Price", startOpen: true,
@@ -78,11 +79,7 @@ export type FilterGroup = { key: string; name: string; startOpen: boolean; singl
 export type Chip = { key: string; value: string; label: string };
 
 export function runFilters(products: Product[], s: Selection) {
-  const words = s.q.toLowerCase().split(/\s+/).filter(Boolean);
-  const searched = products.filter((p) => {
-    const text = [p.name, p.category, p.fabric, ...p.colours, ...p.occasions].join(" ").toLowerCase();
-    return words.every((w) => text.includes(w));
-  });
+  const searched = searchProducts(products, s.q);
   /* Within a group any choice may match; across groups all must. */
   const matching = (skip?: Group) =>
     searched.filter((p) => GROUPS.every((g) => g === skip || !s.chosen[g.key].length || s.chosen[g.key].some((v) => g.match(p, v))));

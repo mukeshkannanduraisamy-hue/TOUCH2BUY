@@ -1,13 +1,14 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { bagStore, wishStore } from "@/lib/device-store";
+import { store as rules } from "@/lib/config";
+import { bagStore, sameLine, wishStore } from "@/lib/device-store";
 import { sizeText } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
 type Store = {
   say: (text: string) => void;
-  addToBag: (p: Pick<Product, "id" | "name" | "sizes">, size: string) => void;
+  addToBag: (p: Pick<Product, "id" | "name" | "stock">, colour: string, size: string) => void;
   toggleWish: (id: string) => void;
 };
 const Ctx = createContext<Store | null>(null);
@@ -36,12 +37,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const store = useMemo<Store>(() => ({
     say,
-    addToBag(p, size) {
+    addToBag(p, colour, size) {
       const lines = bagStore.get();
-      const have = lines.find((l) => l.id === p.id && l.size === size)?.qty ?? 0;
-      if (have >= p.sizes[size]) return say(`You already have all ${have} we have in ${sizeText(size)}.`);
-      bagStore.set(have ? lines.map((l) => (l.id === p.id && l.size === size ? { ...l, qty: have + 1 } : l)) : [...lines, { id: p.id, size, qty: 1 }]);
-      say(`Added to bag: ${p.name}, ${sizeText(size)}`);
+      const line = { id: p.id, colour, size };
+      const have = lines.find((l) => sameLine(l, line))?.qty ?? 0;
+      const what = `${colour.toLowerCase()}, ${sizeText(size)}`;
+      if (have >= p.stock[colour][size]) return say(`You already have all ${have} we have in ${what}.`);
+      if (have >= rules.maxQty) return say(`${rules.maxQty} is the most of one item in one order.`);
+      if (!have && lines.length >= rules.maxLines) return say(`Your bag is full. ${rules.maxLines} different items is the most in one order.`);
+      bagStore.set(have ? lines.map((l) => (sameLine(l, line) ? { ...l, qty: have + 1 } : l)) : [...lines, { ...line, qty: 1 }]);
+      say(`Added to bag: ${p.name}, ${what}`);
     },
     toggleWish(id) {
       const w = wishStore.get();

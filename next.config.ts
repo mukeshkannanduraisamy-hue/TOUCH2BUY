@@ -2,12 +2,14 @@ import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV === "development";
 
-/* Razorpay's hosts are added with the payment step. Nothing else may load from outside. */
+/* Razorpay is the only outside service a page may load from. */
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
+  "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+  `connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com${dev ? " ws:" : ""}`,
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

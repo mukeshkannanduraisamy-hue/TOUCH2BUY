@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { leadColour } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { Photo, Price } from "./bits";
 import { Icon } from "./Icon";
@@ -11,7 +12,10 @@ import { LowStock, Sizes } from "./Sizes";
 import { useStore } from "./StoreProvider";
 
 /** Opens the size choice: a popover over the photo on desktop, a bottom sheet on mobile. */
-export function QuickAdd({ product, children, className }: { product: Product; children: React.ReactNode; className: string }) {
+export function QuickAdd({ product, colour, children, className }: { product: Product; colour?: string; children: React.ReactNode; className: string }) {
+  const shade = colour ?? leadColour(product);
+  /* Say which colour is being added when there is a choice. */
+  const title = product.colours.length > 1 ? `Choose a size in ${shade.toLowerCase()}` : "Choose a size";
   const { addToBag } = useStore();
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState<"sheet" | HTMLElement | null>(null);
@@ -22,30 +26,30 @@ export function QuickAdd({ product, children, className }: { product: Product; c
     const place = el.closest(".card")?.querySelector<HTMLElement>(".card-media") ?? el.closest<HTMLElement>(".row-item");
     setOpen(place && matchMedia("(min-width: 1024px)").matches ? place : "sheet");
   }
-  const pick = (size: string) => { addToBag(product, size); setOpen(null); if (open !== "sheet") button.current?.focus(); };
+  const pick = (size: string) => { addToBag(product, shade, size); setOpen(null); if (open !== "sheet") button.current?.focus(); };
 
   return (
     <>
       <button ref={button} className={className} type="button" data-quick={product.id} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Add ${product.name}, choose size`} onClick={toggle}>{children}</button>
       {open === "sheet" && (
-        <Sheet title="Choose a size" titleId="pick-title" onClose={() => setOpen(null)}>
+        <Sheet title={title} titleId="pick-title" onClose={() => setOpen(null)}>
           <div className="pick-item"><Photo label="Photo" alt={product.name} photo={product.photos?.[0]} sizes="72px" /><div><p>{product.name}</p><Price product={product} /></div></div>
-          <Sizes product={product} onPick={pick} />
-          <LowStock product={product} />
+          <Sizes stock={product.stock[shade]} onPick={pick} />
+          <LowStock stock={product.stock[shade]} />
           <SizeGuideButton />
         </Sheet>
       )}
       {open && open !== "sheet" && createPortal(
-        <Popover opener={button} onClose={() => setOpen(null)}>
-          <Sizes product={product} onPick={pick} />
-          <LowStock product={product} />
+        <Popover title={title} opener={button} onClose={() => setOpen(null)}>
+          <Sizes stock={product.stock[shade]} onPick={pick} />
+          <LowStock stock={product.stock[shade]} />
           <SizeGuideButton />
         </Popover>, open)}
     </>
   );
 }
 
-function Popover({ opener, onClose, children }: { opener: React.RefObject<HTMLButtonElement | null>; onClose: () => void; children: React.ReactNode }) {
+function Popover({ title, opener, onClose, children }: { title: string; opener: React.RefObject<HTMLButtonElement | null>; onClose: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
@@ -69,7 +73,7 @@ function Popover({ opener, onClose, children }: { opener: React.RefObject<HTMLBu
   }, [opener]);
   return (
     <div ref={box} className="popover" role="dialog" aria-labelledby="pick-title">
-      <div className="pick-head"><h2 id="pick-title">Choose a size</h2><button className="tap" type="button" aria-label="Close" onClick={() => { onClose(); opener.current?.focus(); }}><Icon name="x" /></button></div>
+      <div className="pick-head"><h2 id="pick-title">{title}</h2><button className="tap" type="button" aria-label="Close" onClick={() => { onClose(); opener.current?.focus(); }}><Icon name="x" /></button></div>
       {children}
     </div>
   );

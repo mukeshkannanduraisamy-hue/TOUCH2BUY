@@ -1,5 +1,5 @@
-import { FREE_SIZE } from "./config";
-import type { Product } from "./types";
+import { FREE_SIZE } from "./config.ts";
+import type { Product, SizeStock } from "./types.ts";
 
 export const inr = (rupees: number) => "₹" + rupees.toLocaleString("en-IN");
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -7,13 +7,17 @@ export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-"
 export const sizeText = (size: string) => (size === FREE_SIZE ? "free size" : `size ${size}`);
 
 export const percentOff = (p: Pick<Product, "price" | "mrp">) => (p.mrp ? Math.round((1 - p.price / p.mrp) * 100) : 0);
-export const totalStock = (p: Pick<Product, "sizes">) => Object.values(p.sizes).reduce((a, b) => a + b, 0);
-export const isFreeSize = (p: Pick<Product, "sizes">) => FREE_SIZE in p.sizes;
+
+const sum = (s: SizeStock) => Object.values(s).reduce((a, b) => a + b, 0);
+export const totalStock = (p: Pick<Product, "stock">) => Object.values(p.stock).reduce((a, s) => a + sum(s), 0);
+export const isFreeSize = (p: Pick<Product, "stock">) => Object.values(p.stock).some((s) => FREE_SIZE in s);
+/** The colour a card shows and adds: the first one that is in stock. */
+export const leadColour = (p: Pick<Product, "stock" | "colours">) => p.colours.find((c) => sum(p.stock[c]) > 0) ?? p.colours[0];
 
 /** "Only N left" is worked out from stock, never typed in. */
 export const LOW_STOCK = 2;
-export const lowStockText = (p: Pick<Product, "sizes">) =>
-  Object.entries(p.sizes)
+export const lowStockText = (stock: SizeStock) =>
+  Object.entries(stock)
     .filter(([, n]) => n > 0 && n <= LOW_STOCK)
     .map(([s, n]) => (s === FREE_SIZE ? `Only ${n} left` : `${s}: only ${n} left`))
     .join(", ");
@@ -25,3 +29,8 @@ export function cardLabel(p: Product) {
   if (n <= LOW_STOCK) return `Only ${n} left`;
   return p.newRank ? "New" : null;
 }
+
+const part = (t: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", ...o }).format(t);
+/** For example "Sat, 9 Jan", always in Indian time. */
+export const showDay = (t: number) => `${part(t, { weekday: "short" })}, ${part(t, { day: "numeric" })} ${part(t, { month: "short" })}`;
+export const showTime = (t: number) => part(t, { hour: "numeric", minute: "2-digit", hour12: true });

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { store } from "@/lib/config";
-import { inr, isFreeSize, LOW_STOCK, sizeText, totalStock } from "@/lib/format";
+import { inr, isFreeSize, leadColour, LOW_STOCK, sizeText, totalStock } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { useStickyColumn } from "@/lib/use-sticky-column";
 import { Dot, Photo, Price } from "./bits";
@@ -21,19 +21,23 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
   const { addToBag } = useStore();
   const free = isFreeSize(p);
   const inStock = totalStock(p) > 0;
-  const [colour, setColour] = useState(p.colours[0]);
-  const [size, setSize] = useState<string | null>(free && inStock ? Object.keys(p.sizes)[0] : null);
+  const [colour, setColour] = useState(() => leadColour(p));
+  const stock = p.stock[colour];
+  const [size, setSize] = useState<string | null>(free && inStock ? Object.keys(stock)[0] : null);
   const [picked, setPicked] = useState(false);
   const [missing, setMissing] = useState(false);
   const details = useRef<HTMLDivElement>(null);
   useStickyColumn(details);
 
   const add = () => {
-    if (size) return addToBag(p, size);
+    if (size) return addToBag(p, colour, size);
     setMissing(true);
     details.current?.querySelector<HTMLElement>(".size:not(:disabled)")?.focus();
   };
-  const left = size ? p.sizes[size] : 0;
+  const left = size ? stock[size] : 0;
+  const colourLeft = Object.values(stock).some((n) => n > 0);
+  /* Keep the chosen size if the new colour has it. */
+  const pickColour = (c: string) => { setColour(c); if (size && !p.stock[c][size]) setSize(free && Object.values(p.stock[c])[0] ? size : null); };
 
   return (
     <>
@@ -45,18 +49,18 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
           <div className="price-row"><Price product={p} /><p className="note">Inclusive of all taxes. Sample price.</p></div>
 
           <fieldset className="pick"><legend>Colour: <b>{colour}</b></legend>
-            <div className="swatches">{p.colours.map((c) => <label key={c} className="swatch"><input type="radio" name="colour" value={c} checked={c === colour} onChange={() => setColour(c)} /><span><Dot colour={c} />{c}</span></label>)}</div>
+            <div className="swatches">{p.colours.map((c) => <label key={c} className="swatch"><input type="radio" name="colour" value={c} checked={c === colour} onChange={() => pickColour(c)} /><span><Dot colour={c} />{c}</span></label>)}</div>
           </fieldset>
 
           <div className="pick" role="group" aria-labelledby="size-label">
             <div className="pick-row"><p id="size-label">Size{size && <>: <b>{size}</b></>}</p>{!free && <SizeGuideButton icon />}</div>
-            <Sizes product={p} chosen={size} onPick={(s) => { setSize(s); setPicked(true); setMissing(false); }} />
-            <div className="stock note" role="status">{picked && size ? left <= LOW_STOCK && `Only ${left} left in ${sizeText(size)}` : <LowStock product={p} />}</div>
+            <Sizes stock={stock} chosen={size} onPick={(s) => { setSize(s); setPicked(true); setMissing(false); }} />
+            <div className="stock note" role="status">{picked && size ? left <= LOW_STOCK && `Only ${left} left in ${sizeText(size)}` : <LowStock stock={stock} />}</div>
             {missing && <p className="error" id="size-error" role="alert"><Icon name="circle-alert" />Choose a size first</p>}
             <p className="note">{p.category === "Sarees" ? "Saree 5.5 m, with a 0.8 m unstitched blouse piece." : free ? "2.3 m long, 0.9 m wide." : "The model is 173 cm (5 ft 8 in) tall and wears size S."}</p>
           </div>
 
-          {inStock ? <button className="btn btn-full only-desktop-flex" type="button" data-add onClick={add}>Add to Bag</button> : <p className="sold"><b>Sold out in every size.</b> Tap the heart to save it for later.</p>}
+          {colourLeft ? <button className="btn btn-full only-desktop-flex" type="button" data-add onClick={add}>Add to Bag</button> : <p className="sold"><b>Sold out in {inStock ? colour.toLowerCase() : "every size"}.</b> {inStock ? "Choose another colour, or tap" : "Tap"} the heart to save it for later.</p>}
 
           <PincodeCheck slug={p.slug} />
 
@@ -69,9 +73,9 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
 
       <div className="bottom-bar buy only-mobile">
         <Price product={p} />
-        {!inStock ? <button className="btn" type="button" disabled>Sold out</button>
+        {!colourLeft ? <button className="btn" type="button" disabled>Sold out</button>
           : size ? <button className="btn" type="button" onClick={add}>Add to Bag</button>
-          : <QuickAdd product={p} className="btn">Add to Bag</QuickAdd>}
+          : <QuickAdd product={p} colour={colour} className="btn">Add to Bag</QuickAdd>}
       </div>
     </>
   );
