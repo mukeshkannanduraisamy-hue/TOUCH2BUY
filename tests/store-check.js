@@ -1,6 +1,6 @@
 /* Checks the store against the brief, using the sample data.
    npm run build && npm start, then: npm test
-   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, home, list, product, states. The parts do not depend on each other.
+   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, layout2, home, list, product, states. The parts do not depend on each other.
    For a site behind a login, set STORAGE_STATE to a saved Playwright session file (never commit that file). */
 const { chromium } = require("playwright");
 const fs = require("fs");
@@ -12,6 +12,7 @@ const part = (n) => !PART || PART === n;
 const ROOT = path.join(__dirname, "..");
 const PAGES = { home: "/", list: "/shop", product: `/product/${products[0].slug}` };
 const MORE = { bag: "/bag", wishlist: "/wishlist", checkout: "/checkout" };
+const INFO = { categories: "/categories", account: "/account", help: "/help", shipping: "/shipping", returns: "/returns", privacy: "/privacy", terms: "/terms" };
 const SAVED = { bag: [{ id: "p02", colour: "White", size: "M", qty: 2 }, { id: "p06", colour: "Rust", size: "Free size", qty: 1 }], wishlist: ["p02", "p05", "p19"] };
 const productPath = (id) => `/product/${products.find((x) => x.id === id).slug}`;
 let pass = 0; const fails = [];
@@ -20,9 +21,11 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
 
 (async () => {
   /* Colours are defined in tokens.css and nowhere else */
-  const files = ["app", "components", "lib", "styles"].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true }).map((f) => path.join(d, String(f)))).filter((f) => /\.(css|tsx?|svg)$/.test(f) && f !== path.join("styles", "tokens.css"));
+  const files = ["app", "components", "lib", "scripts", "styles"].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true }).map((f) => path.join(d, String(f)))).filter((f) => /\.(css|tsx?|svg)$/.test(f) && f !== path.join("styles", "tokens.css"));
   const colour = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\(|:\s*(white|black|red|gr[ae]y|green|blue)\b|gradient|box-shadow|backdrop-filter/i;
-  const bad = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]).filter(([, , l]) => colour.test(l)));
+  /* Scripts may use the word "white" as a name, but not a colour value */
+  const value = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(|gradient/i;
+  const bad = files.flatMap((f) => fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").map((l, i) => [f, i + 1, l]).filter(([, , l]) => (f.startsWith("scripts") ? value : colour).test(l)));
   ok("no colours, gradients or shadows outside tokens.css", !bad.length, JSON.stringify(bad));
 
   const b = await chromium.launch();
@@ -44,7 +47,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   };
   const done = (p) => p.context().close();
 
-  if (part("layout")) for (const [name, file] of Object.entries({ ...PAGES, ...MORE })) for (const w of [320, 390, 768, 1024, 1440, 1920]) {
+  const sized = { ...(part("layout") && { ...PAGES, ...MORE }), ...(part("layout2") && INFO) };
+  for (const [name, file] of Object.entries(sized)) for (const w of [320, 390, 768, 1024, 1440, 1920]) {
     const p = await open(file, w, 900, {}, name in MORE);
     const r = await p.evaluate(() => {
       const seen = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return e.checkVisibility({ visibilityProperty: true }) && b.width > 1 && s.opacity !== "0"; };
@@ -59,8 +63,9 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         overflow: document.documentElement.scrollWidth - innerWidth,
         low, small: text.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 13).map((e) => e.textContent),
         red: text.filter((e) => getComputedStyle(e).color === "rgb(179, 38, 30)" && !e.classList.contains("is-sale")).length,
-        noAlt: [...document.querySelectorAll("[role=img]")].filter((e) => !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || "").trim() ).length,
-        noName: all.filter((e) => e.matches("a,button,input,select") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length)).map((e) => e.outerHTML.slice(0, 80)),
+        broken: [...document.images].filter((e) => e.complete && !e.naturalWidth && e.checkVisibility()).map((e) => e.src),
+        noAlt: [...document.images].filter((e) => !e.hasAttribute("alt")).length + [...document.querySelectorAll("[role=img]")].filter((e) => !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || "").trim() ).length,
+        noName: all.filter((e) => e.matches("a,button,input,select") && !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length)).map((e) => e.outerHTML.slice(0, 80)),
         ratio: all.filter((e) => e.matches(".photo:not(.photo-banner,.photo-feature)")).map((e) => e.getBoundingClientRect()).filter((r) => Math.abs(r.width / r.height - 0.75) > 0.01).length,
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
         closed: location.pathname === "/checkout" && !document.querySelector("#checkout"),
@@ -68,7 +73,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         bars: [...document.querySelectorAll(".bottom-bar")].filter(seen).length,
         fonts: [getComputedStyle(document.querySelector("h1")).fontFamily.includes("Marcellus"), document.fonts.check("16px Figtree"), document.fonts.check("16px Marcellus")],
         /* A target may be the element itself or its ::after (card links cover the whole card). Links inside sentences are exempt, as in WCAG 2.5.8. */
-        touch: innerWidth < 800 ? all.filter((e) => e.matches("a,button,select,input:not([type=checkbox],[type=radio]),.opt,.swatch,summary") && !e.closest(".card h3, p, .short") && !e.matches(".logo,.skip")).map((e) => [e.getBoundingClientRect(), e.textContent.trim() || e.getAttribute("aria-label")]).filter(([r]) => r.height < 44 || r.width < 44).map(([r, t]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`) : [],
+        touch: innerWidth < 800 ? all.filter((e) => e.matches("a,button,select,input:not([type=checkbox],[type=radio]),.opt,.swatch,summary") && !e.closest(".card h3, p, .short, .info-steps") && !e.matches(".logo,.skip")).map((e) => [e.getBoundingClientRect(), e.textContent.trim() || e.getAttribute("aria-label")]).filter(([r]) => r.height < 44 || r.width < 44).map(([r, t]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`) : [],
       };
     });
     const at = `${name} at ${w}: `;
@@ -77,6 +82,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     eq(at + "text 13px or larger", r.small, []);
     eq(at + "red only on sale prices", r.red, 0);
     eq(at + "every photo described", r.noAlt, 0);
+    eq(at + "no broken pictures", r.broken, []);
     eq(at + "every control named", r.noName, []);
     eq(at + "product photos are 3:4", r.ratio, 0);
     eq(at + "no repeated ids", r.ids, []);
@@ -98,12 +104,31 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   ok("arrivals arrow scrolls", await p.$eval(".rail", (e) => e.scrollLeft > 200));
   await p.hover('[data-occ="Office"]');
   ok("occasion photo follows pointer", (await p.textContent(".occ-photo")).includes("Linen shirt dress"));
+  /* Clothing menu */
+  await p.click("[data-menu]");
+  eq("menu lists every category", await p.$$eval(".menu-tiles b", (x) => x.map((e) => e.textContent)), [...new Set(products.map((x) => x.category))].sort((a, b) => ["Kurtas", "Sarees", "Lehengas", "Dresses", "Tops", "Trousers", "Co-ord sets", "Dupattas"].indexOf(a) - ["Kurtas", "Sarees", "Lehengas", "Dresses", "Tops", "Trousers", "Co-ord sets", "Dupattas"].indexOf(b)));
+  await p.keyboard.press("Escape");
+  ok("Esc closes the menu and focus returns", !(await p.$("#menu")) && await p.evaluate(() => "menu" in document.activeElement.dataset));
+  await p.keyboard.press("Enter"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab");
+  ok("menu opens with the keyboard", await p.isVisible("#menu"));
+  await p.mouse.click(700, 850);
+  ok("clicking elsewhere closes the menu", !(await p.$("#menu")));
+  await p.click("[data-menu]"); await p.click('.menu-tiles a:has-text("Sarees")'); await p.waitForURL(/category=sarees/); await p.waitForSelector(".product-grid .card");
+  eq("menu link opens the list, closes the menu and marks the page", [await p.$$eval("#menu", (x) => x.length), await p.textContent('.nav [aria-current="page"]')], [0, "Sarees"]);
+  await p.fill("#q-desk", "linen"); await p.waitForSelector(".suggest img");
+  eq("every suggested product has a picture", await p.$$eval('.suggest a[href^="/product/"]', (x) => x.filter((e) => !e.querySelector("img")).length), 0);
+  await go(p, "/");
   await p.click('[data-occ="Office"]'); await p.waitForURL(/occasion=office/); await p.waitForSelector(".product-grid .card");
   eq("occasion opens filtered list", await p.textContent("h1"), "Office wear");
   await done(p);
   p = await open(PAGES.home, 390, 844);
   ok("banner button clear of the bottom bar, mobile", await p.evaluate(() => document.querySelector(".banner .btn").getBoundingClientRect().bottom <= document.querySelector(".bottom-bar").getBoundingClientRect().top));
   eq("mobile tabs", await p.$$eval(".tabs :is(a, button)", (a) => a.map((x) => x.textContent.trim())), ["Home", "Categories", "Search", "Wishlist", "Account"]);
+  await p.tap('.tabs a:has-text("Categories")'); await p.waitForSelector(".cat-grid");
+  eq("Categories tab opens all categories", [new URL(p.url()).pathname, await p.$$eval(".cat-grid li", (x) => x.length), (await p.textContent('.tabs [aria-current="page"]')).trim()], ["/categories", 8, "Categories"]);
+  await p.tap('.tabs a:has-text("Account")'); await p.waitForSelector(".rows");
+  eq("Account tab opens a page", await p.textContent("h1"), "Account");
+  await go(p, "/");
   await p.click("[data-focus-search]"); await p.keyboard.type("linen"); await p.keyboard.press("Enter"); await p.waitForURL(/q=linen/); await p.waitForSelector(".product-grid .card");
   ok("search finds linen", (await p.textContent(".count")).startsWith("5 items"), await p.textContent(".count"));
   await done(p);
@@ -212,7 +237,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await p.click("[data-add]");
   eq("add to bag", await p.textContent('[data-count="bag"]'), "1");
   await p.click(".swatch >> nth=1");
-  ok("colour change updates photos", (await p.getAttribute(".gallery .photo", "aria-label")).includes("in rust"));
+  ok("colour change updates photos", (await p.getAttribute(".gallery .photo img", "alt")).includes("in rust") && /-rust-/.test(await p.getAttribute(".gallery .photo img", "src")));
   const pin = async (v) => { await p.fill("#pincode", v); await p.click("#pin button"); await p.waitForFunction(() => !document.querySelector("#pin [aria-busy=true]")); return (await p.textContent("#pin-result")).replace(/\s+/g, " ").trim(); };
   ok("pincode Chennai: date and COD", /^Delivery by (Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} [A-Z][a-z]{2,3} to Chennai 600001\s?Cash on Delivery available/.test(await pin("600001")), await pin("600001"));
   ok("pincode Guwahati: no COD", /to Guwahati 781001.*not available/.test(await pin("781001")));
@@ -249,10 +274,15 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   if (part("home")) {
   p = await open(PAGES.home);
   const hrefs = [];
-  for (const f of Object.values({ ...PAGES, ...MORE })) { await go(p, f); hrefs.push(...await p.$$eval("a[href]", (a) => a.map((x) => [x.getAttribute("href"), x.dataset.soon, x.dataset.guide]))); }
+  for (const f of Object.values({ ...PAGES, ...MORE, ...INFO })) { await go(p, f); hrefs.push(...await p.$$eval("a[href]", (a) => a.map((x) => [x.getAttribute("href"), x.dataset.soon, x.dataset.guide]))); }
   eq("no dead # links", hrefs.filter(([h, s, g]) => h === "#" && s === undefined && g === undefined), []);
   const local = [...new Set(hrefs.map(([h]) => h.split("#")[0]).filter(Boolean))];
   for (const l of local) ok(`link ${l}`, await p.evaluate(async (u) => (await fetch(u)).status, BASE + l) === 200);
+  /* Links to a part of a page land on something */
+  for (const l of new Set(hrefs.map(([h]) => h).filter((h) => /^\/.*#/.test(h)))) { await go(p, l); ok(`link ${l} has a target`, await p.$(`[id="${l.split("#")[1]}"]`)); }
+  /* Every sample product has all its drawings in every colour */
+  const drawings = products.flatMap((x) => x.colours.flatMap((c) => ["front", "back", "neck", "edge", "fabric"].map((v) => `/samples/${x.id}-${c.toLowerCase()}-${v}.svg`)));
+  eq("every drawing exists", await p.evaluate(async (all) => { const bad = []; for (let i = 0; i < all.length; i += 20) await Promise.all(all.slice(i, i + 20).map(async (u) => { const r = await fetch(u, { method: "HEAD" }); if (!r.ok || !r.headers.get("content-type").includes("svg")) bad.push(u); })); return bad; }, drawings), []);
   await done(p);
 
   }

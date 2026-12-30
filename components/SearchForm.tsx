@@ -7,9 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import type { Suggestions } from "@/app/api/search/route";
 import { MAX_QUERY } from "@/lib/filters";
 import { inr, plural } from "@/lib/format";
+import type { ProductPhoto } from "@/lib/types";
+import { Photo } from "./bits";
 import { Icon } from "./Icon";
 
-type Option = { href: string; name: string; note: string };
+type Option = { href: string; name: string; note: string; photo?: ProductPhoto };
 
 /** Search with suggestions. Enter without choosing one searches everything. */
 export function SearchForm({ id }: { id: string }) {
@@ -27,7 +29,7 @@ export function SearchForm({ id }: { id: string }) {
       try {
         const r = await fetch(`/api/search?q=${encodeURIComponent(q.trim())}`, { signal: stop.signal });
         const s = (await r.json()) as Suggestions;
-        setOptions([...s.categories.map((c) => ({ href: c.href, name: c.name, note: plural(c.count, "style", "styles") })), ...s.products.map((p) => ({ href: p.href, name: p.name, note: inr(p.price) }))]);
+        setOptions([...s.categories.map((c) => ({ href: c.href, name: c.name, note: plural(c.count, "style", "styles") })), ...s.products.map((p) => ({ href: p.href, name: p.name, note: inr(p.price), photo: p.photo }))]);
         setAt(-1);
       } catch { /* Suggestions are a bonus: Enter still searches. */ }
     }, 150);
@@ -63,7 +65,7 @@ export function SearchForm({ id }: { id: string }) {
       <ul id={`${id}-list`} className="suggest" role="listbox" aria-label="Suggestions" hidden={!shown}>
         {list.map((o, i) => (
           <li key={o.href} id={`${id}-${i}`} role="option" aria-selected={i === at}>
-            <Link href={o.href} tabIndex={-1} prefetch={false} onClick={close}><span>{o.name}</span><small>{o.note}</small></Link>
+            <Link href={o.href} tabIndex={-1} prefetch={false} onClick={close}>{o.photo && <Photo alt="" photo={{ ...o.photo, alt: "" }} sizes="40px" />}<span>{o.name}</span><small>{o.note}</small></Link>
           </li>
         ))}
       </ul>

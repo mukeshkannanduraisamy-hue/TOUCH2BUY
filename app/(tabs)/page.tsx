@@ -7,49 +7,47 @@ import { AddButton } from "@/components/QuickAdd";
 import { Rail } from "@/components/Rail";
 import { getHomeReviews, getProducts } from "@/lib/catalogue";
 import { OCCASIONS, store } from "@/lib/config";
-import { inr, plural, sizeText } from "@/lib/format";
-import type { Product } from "@/lib/types";
+import { inr, leadColour, plural, sizeText } from "@/lib/format";
+import { categoryMenu, lowest } from "@/lib/menu";
+import { BANNER, BLOCK_PRINT, pictureOf, picturesOf } from "@/lib/pictures";
 
-const LOOKS: Record<string, string> = {
-  Wedding: "Raw silk lehenga with organza dupatta",
-  Festive: "Anarkali kurta with block-print dupatta",
-  Office: "Linen shirt dress with belt",
-  Casual: "Mulmul A-line kurta",
-  Party: "Sequinned georgette saree",
+/* One outfit for each occasion. If it is no longer sold, the first piece for that occasion takes its place. */
+const LOOKS: Record<string, [id: string, colour: string]> = {
+  Wedding: ["p12", "Maroon"], Festive: ["p01", "Rust"], Office: ["p14", "Olive"], Casual: ["p04", "Sage"], Party: ["p31", "Black"],
 };
-const lowest = (list: Product[]) => inr(Math.min(...list.map((p) => p.price)));
 
 export default async function Home() {
   const [products, reviews] = await Promise.all([getProducts(), getHomeReviews()]);
-  const inCategory = (c: string) => products.filter((p) => p.category === c);
+  const categories = categoryMenu(products);
+  const sarees = products.filter((p) => p.category === "Sarees");
   const fresh = products.filter((p) => p.newRank).sort((a, b) => a.newRank! - b.newRank!);
   const best = products.filter((p) => p.bestRank).sort((a, b) => a.bestRank! - b.bestRank!);
   const prints = products.filter((p) => /block-print/i.test(p.name));
-  const inPhoto = ["p25", "p30", "p15"].flatMap((id) => prints.find((p) => p.id === id) ?? []);
+  const inPhoto = [["p25", "Indigo"], ["p15", "Rust"], ["p30", "Rust"]].flatMap(([id, colour]) => { const p = prints.find((x) => x.id === id); return p ? [{ p, colour }] : []; });
 
   return (
     <>
       <section className="banner" id="banner">
-        <Photo label="Banner photo: silk saree in a courtyard, model on the right" alt="Model in a maroon Kanchipuram silk saree standing in a sunlit courtyard" className="photo-banner" sizes="100vw" eager />
-        <div className="wrap"><div className="banner-text">
+        <Photo alt={BANNER.alt} photo={BANNER} className="photo-banner" sizes="100vw" eager />
+        <div className="wrap banner-over"><div className="banner-text">
           <h1>Sarees for Pongal and Sankranti</h1>
-          <p>Kanchipuram silk, Chettinad checks and Mangalagiri cotton, from {lowest(inCategory("Sarees"))}.</p>
+          <p>Kanchipuram silk, Chettinad checks and Mangalagiri cotton, from {lowest(sarees)}.</p>
           <Link className="btn" href="/shop?category=sarees">Shop sarees</Link>
         </div></div>
       </section>
 
       <section className="wrap section" id="categories">
-        <h2>Shop by category</h2>
+        <div className="head-row"><h2>Shop by category</h2><Link className="link" href="/categories">All {categories.length} categories</Link></div>
         <ul className="tiles">
-          {["Kurtas", "Sarees", "Lehengas", "Dresses", "Tops", "Trousers"].map((c) => (
-            <li key={c}><Link href={`/shop?category=${c.toLowerCase()}`}><Photo label="Photo" alt={`${c}: one styled piece from the range`} /><b>{c}</b><span>From {lowest(inCategory(c))}</span></Link></li>
+          {categories.slice(0, 6).map((c) => (
+            <li key={c.name}><Link href={c.href}><Photo label={c.name} alt="" photo={c.photo && { ...c.photo, alt: "" }} sizes="(min-width: 1024px) 17vw, 33vw" /><b>{c.name}</b><span>From {c.from}</span></Link></li>
           ))}
         </ul>
       </section>
 
       <section className="section arrivals" id="arrivals">
         <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added in December, mostly cotton and linen.</p><Link className="link" href="/shop?sort=new">See all new in</Link></>}>
-          {fresh.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 264px, 62vw" />)}
+          {fresh.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
         </Rail>
       </section>
 
@@ -57,19 +55,25 @@ export default async function Home() {
         <h2>Shop by occasion</h2>
         <Occasions rows={OCCASIONS.map((name) => {
           const list = products.filter((p) => p.occasions.includes(name));
-          return { name, look: LOOKS[name], href: `/shop?occasion=${name.toLowerCase()}`, summary: `${plural(list.length, "style", "styles")} from ${lowest(list)}` };
+          const [id, colour] = LOOKS[name] ?? [];
+          const look = list.find((p) => p.id === id && p.colours.includes(colour));
+          const piece = look ?? list[0];
+          return {
+            name, href: `/shop?occasion=${name.toLowerCase()}`, summary: list.length ? `${plural(list.length, "style", "styles")} from ${lowest(list)}` : "",
+            look: piece ? `${piece.name}, ${inr(piece.price)}` : name, photo: piece && pictureOf(piece, look ? colour : leadColour(piece)),
+          };
         })} />
       </section>
 
       <section className="featured" id="featured">
-        <Photo label="Styled photo: three block-print pieces worn together, natural light" alt="Model wearing the indigo block-print co-ord set with a rust dupatta, seated on stone steps" className="photo-feature" sizes="(min-width: 1024px) 60vw, 100vw" />
+        <Photo alt={BLOCK_PRINT.alt} photo={BLOCK_PRINT} className="photo-feature" sizes="(min-width: 1024px) 60vw, 100vw" />
         <div className="featured-text">
           <h2>The block-print edit</h2>
-          <p>Washed cotton, mostly in indigo and rust. The dupatta comes in both, to go with the kurta or the wrap dress.</p>
-          <ul>{inPhoto.map((p) => (
+          <p>Washed cotton in indigo and rust. The dupatta comes in both, to go with the shirt or the wrap dress.</p>
+          <ul>{inPhoto.map(({ p, colour }) => (
             <li key={p.id} className="row-item">
-              <Link href={`/product/${p.slug}`}><Photo alt={`${p.name} in ${p.colours[0].toLowerCase()}`} photo={p.photos?.[0]} sizes="72px" /><div className="row-text"><span>{p.name}</span><Price product={p} /></div></Link>
-              <AddButton product={p} />
+              <Link href={`/product/${p.slug}`}><Photo alt="" photo={pictureOf(p, colour)} sizes="72px" /><div className="row-text"><span>{p.name}</span><Price product={p} /></div></Link>
+              <AddButton product={p} colour={colour} />
             </li>
           ))}</ul>
           <Link className="btn btn-line" href="/shop?q=block-print">See all {prints.length} pieces</Link>
@@ -82,10 +86,10 @@ export default async function Home() {
       </section>
 
       <section className="wrap section" id="reviews">
-        <div className="head-row"><h2>Customer photos and reviews</h2><p className="sample">Sample reviews</p></div>
+        <div className="head-row"><h2>Customer photos and reviews</h2><p className="sample">Sample reviews. Customers’ own photos will replace the drawings.</p></div>
         <div className="rev-grid">{reviews.map((r) => (
           <figure key={r.product.id} className="rev">
-            <Photo label="Customer photo" alt={`Customer photo of the ${r.product.name}`} />
+            <Photo label="Customer photo" alt={`Customer photo of the ${r.product.name}`} photo={picturesOf(r.product, leadColour(r.product))[2]} sizes="(min-width: 1024px) 25vw, 96px" />
             <div>
               <Stars stars={r.stars} />
               <blockquote>{r.text}</blockquote>
@@ -97,10 +101,10 @@ export default async function Home() {
 
       <section className="wrap" id="trust" aria-label="Shopping with us">
         <ul className="trust">
-          <li><Icon name="rotate-ccw" /><div><h3>Easy returns</h3><p>{store.returnDays} days to return or exchange, picked up from your door.</p></div></li>
+          <li><Icon name="rotate-ccw" /><div><h3>Easy returns</h3><p>{store.returnDays} days to return or exchange, picked up from your door. <Link className="link" href="/returns">How returns work</Link></p></div></li>
           <li><Icon name="shield-check" /><div><h3>Secure payment</h3><p>UPI, cards and net banking through Razorpay.</p></div></li>
           <li><Icon name="banknote" /><div><h3>Cash on Delivery</h3><p>On orders up to {inr(store.codLimit)}, in most pincodes.</p></div></li>
-          <li><Icon name="truck" /><div><h3>Clear delivery dates</h3><p>Enter your pincode on any product to see the date.</p></div></li>
+          <li><Icon name="truck" /><div><h3>Clear delivery dates</h3><p>Enter your pincode on any product to see the date. <Link className="link" href="/shipping">Delivery charges</Link></p></div></li>
         </ul>
       </section>
     </>

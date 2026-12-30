@@ -21,8 +21,10 @@ export type Product = {
   newRank?: number;
   /** 1 = best seller. */
   bestRank?: number;
-  /** Real photos. Until there are some, a labelled placeholder is shown. */
+  /** Real photos. They always come first. */
   photos?: ProductPhoto[];
+  /** There is a sample drawing of it in every colour. */
+  drawn?: boolean;
 };
 
 export type Review = { stars: number; size: string; city: string; date: string; hasPhoto: boolean; text: string };

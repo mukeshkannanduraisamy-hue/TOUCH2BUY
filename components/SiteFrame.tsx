@@ -1,53 +1,59 @@
 import Link from "next/link";
-import { store } from "@/lib/config";
-import { inr } from "@/lib/format";
+import { getProducts } from "@/lib/catalogue";
+import { CATEGORIES, store } from "@/lib/config";
+import { inr, slugify } from "@/lib/format";
+import { categoryMenu, type MenuItem } from "@/lib/menu";
 import { Header } from "./Header";
 import { SizeGuideButton } from "./SizeGuide";
-import { SoonButton } from "./SoonButton";
 import { TabBar } from "./TabBar";
 
-export function SiteFrame({ tabs, children }: { tabs?: boolean; children: React.ReactNode }) {
+/* The frame must appear even when the products cannot be read, so error pages still have a header. */
+async function getMenu(): Promise<MenuItem[]> {
+  try { return categoryMenu(await getProducts()); } catch { return CATEGORIES.map((name) => ({ name, href: `/shop?category=${slugify(name)}`, count: 0, from: "" })); }
+}
+
+export async function SiteFrame({ tabs, children }: { tabs?: boolean; children: React.ReactNode }) {
+  const menu = await getMenu();
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <p className="mock-note">Test store. Prices and reviews are sample data.</p>
-      <div className="offer">
-        <p>Free delivery on orders over {inr(store.freeDeliveryOver)}</p>
-        <p className="offer-links"><SoonButton page="order tracking">Track order</SoonButton><SoonButton page="help">Help</SoonButton></p>
-      </div>
-      <Header tabs={tabs} />
+      <div className="offer"><div className="offer-in">
+        <p>Free delivery over {inr(store.freeDeliveryOver)}</p>
+        <p className="offer-test">Test store<span className="only-desktop">: products, prices and reviews are samples</span><span className="only-mobile">, sample products</span></p>
+        <p className="only-desktop offer-links"><Link href="/help#track">Track order</Link><Link href="/help">Help</Link></p>
+      </div></div>
+      <Header tabs={tabs} menu={menu} />
       <main id="main" tabIndex={-1}>{children}</main>
-      <Footer />
+      <Footer menu={menu} />
       {tabs && <TabBar />}
     </>
   );
 }
 
-function Footer() {
+function Footer({ menu }: { menu: MenuItem[] }) {
   const b = store.business;
   return (
     <footer className="footer">
       <div className="wrap foot-grid">
+        <nav aria-label="Shop"><h2>Shop</h2><ul className="foot-shop">{menu.map((m) => <li key={m.name}><Link href={m.href}>{m.name}</Link></li>)}</ul></nav>
+        <nav aria-label="Help"><h2>Help</h2><ul>
+          <li><Link href="/help#track">Track an order</Link></li>
+          <li><SizeGuideButton className="" /></li>
+          <li><Link href="/help">Questions and answers</Link></li>
+          <li><Link href="/help#contact">Contact us</Link></li>
+        </ul></nav>
+        <nav aria-label="Policies"><h2>Policies</h2><ul>
+          <li><Link href="/shipping">Shipping</Link></li>
+          <li><Link href="/returns">Returns and exchanges</Link></li>
+          <li><Link href="/privacy">Privacy</Link></li>
+          <li><Link href="/terms">Terms</Link></li>
+        </ul></nav>
         <div className="foot-id">
-          <p className="logo">{store.name}</p>
           <address>{[b.name, ...b.address, `Phone: ${b.phone}`, `Email: ${b.email}`].map((line) => <span key={line} className="block">{line}</span>)}</address>
           <p><b className="block">Grievance officer</b>{b.grievance.map((line) => <span key={line} className="block">{line}</span>)}</p>
         </div>
-        <nav aria-label="Shop"><h2>Shop</h2><ul>{["Kurtas", "Sarees", "Dresses", "Trousers"].map((c) => <li key={c}><Link href={`/shop?category=${c.toLowerCase()}`}>{c}</Link></li>)}</ul></nav>
-        <nav aria-label="Help"><h2>Help</h2><ul>
-          <li><SoonButton page="order tracking">Track order</SoonButton></li>
-          <li><SoonButton page="returns">Returns and exchanges</SoonButton></li>
-          <li><SizeGuideButton className="" /></li>
-          <li><SoonButton page="contact">Contact us</SoonButton></li>
-        </ul></nav>
-        <nav aria-label="Policies"><h2>Policies</h2><ul>
-          <li><SoonButton page="shipping policy">Shipping</SoonButton></li>
-          <li><SoonButton page="returns policy">Returns</SoonButton></li>
-          <li><SoonButton page="privacy policy">Privacy</SoonButton></li>
-          <li><SoonButton page="terms">Terms</SoonButton></li>
-        </ul></nav>
       </div>
-      <div className="wrap foot-end"><p>Text in [brackets] is a placeholder. © 2026 {store.name}</p><p>UPI, cards, net banking and Cash on Delivery</p></div>
+      <div className="wrap foot-end"><p className="logo">{store.name}</p><p>© 2026 {store.name}. Text in [brackets] is a placeholder.</p><p>UPI, cards, net banking and Cash on Delivery</p></div>
     </footer>
   );
 }

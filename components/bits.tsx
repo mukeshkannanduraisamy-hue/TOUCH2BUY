@@ -3,7 +3,7 @@ import { inr, percentOff, slugify } from "@/lib/format";
 import type { Product, ProductPhoto } from "@/lib/types";
 import { Icon } from "./Icon";
 
-/** A real photo when there is one, otherwise a plain labelled placeholder of the same shape. */
+/** The picture when there is one, otherwise a plain labelled placeholder of the same shape. */
 export function Photo({ label = "", alt, className = "", photo, sizes = "50vw", eager }: { label?: string; alt: string; className?: string; photo?: ProductPhoto; sizes?: string; eager?: boolean }) {
   if (photo) {
     return (

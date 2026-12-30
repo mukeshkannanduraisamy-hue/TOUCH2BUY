@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Photo, Stars } from "@/components/bits";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductView } from "@/components/ProductView";
-import { SoonButton } from "@/components/SoonButton";
-import { getProduct, getProducts, getReviews } from "@/lib/catalogue";
+import { getAbout, getProduct, getProducts, getReviews } from "@/lib/catalogue";
 import { store } from "@/lib/config";
-import { slugify } from "@/lib/format";
+import { isFreeSize, slugify } from "@/lib/format";
+import { picturesOf } from "@/lib/pictures";
 import type { Product, ReviewSummary } from "@/lib/types";
+import ProductSkeleton from "./skeleton";
 
 export async function generateStaticParams() {
   return (await getProducts()).map(({ slug }) => ({ slug }));
@@ -28,23 +30,32 @@ const CARE: Record<string, string> = {
 };
 const DRY_CLEAN = "Dry clean only. Store folded in the cotton bag provided, away from direct light.";
 
-/* Sample copy for the one product written up in full. Real text comes from the product sheet. */
-const FEATURED = {
-  id: "p01",
-  about: "A floor-skimming Anarkali cut from sixteen panels of 60s cotton, printed with a small buta and a wider border at the hem. Side pockets, back zip, and a 2.3 m dupatta in the same print.",
-  look: ["p23", "p21", "p30"],
-  lookText: "The palazzo or the wide-leg trousers sit well under the Anarkali. Swap in the rust dupatta for contrast.",
+/* What to show under "Complete the look" for each kind of garment. The admin panel will let the owner choose for each product. */
+const LOOK: Record<string, { ids: string[]; text: string }> = {
+  Kurtas: { ids: ["p23", "p21", "p30", "p29"], text: "The palazzo or the wide-leg trousers sit well under a kurta. Add the dupatta for contrast." },
+  Sarees: { ids: ["p18", "p17", "p19"], text: "To wear in place of a stitched blouse: a rib-knit top, a pintucked shirt or eyelet cotton." },
+  Lehengas: { ids: ["p29", "p30", "p18"], text: "Change the dupatta, or wear the skirt with a plain top." },
+  Dresses: { ids: ["p20", "p30", "p29"], text: "A linen shirt worn open, or a dupatta as a scarf." },
+  Tops: { ids: ["p21", "p24", "p22"], text: "Three trousers that work with it tucked in." },
+  Trousers: { ids: ["p17", "p20", "p18", "p02"], text: "Tops short enough to show the waistband." },
+  "Co-ord sets": { ids: ["p18", "p30", "p29"], text: "A plain top for the days you split the set, and a dupatta to dress it up." },
+  Dupattas: { ids: ["p02", "p04", "p03"], text: "Plain kurtas that let the dupatta do the work." },
 };
 
 const quantity = (p: Product) =>
-  p.id === FEATURED.id ? "1 kurta, 1 dupatta" : p.category === "Sarees" ? "1 saree with blouse piece" : / set|lehenga/i.test(p.name) ? "1 set" : "1 piece";
+  /with dupatta/i.test(p.name) ? "1 kurta, 1 dupatta" : p.category === "Sarees" ? "1 saree with blouse piece" : / set|lehenga/i.test(p.name) ? "1 set" : "1 piece";
 
-export default async function ProductPage({ params }: PageProps<"/product/[slug]">) {
+/* The address is read inside the boundary. Without it, this page cannot be rebuilt after a stock change. */
+export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
+  return <Suspense fallback={<ProductSkeleton />}><ProductBody params={params} /></Suspense>;
+}
+
+async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "params">) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
   const [reviews, products] = await Promise.all([getReviews(p.id), getProducts()]);
-  const featured = p.id === FEATURED.id;
-  const look = (featured ? FEATURED.look : ["p21", "p29", "p17", "p30"]).filter((id) => id !== p.id).slice(0, 3).flatMap((id) => products.find((x) => x.id === id) ?? []);
+  const { ids, text } = LOOK[p.category] ?? LOOK.Tops;
+  const look = ids.flatMap((id) => products.find((x) => x.id === id && x.id !== p.id) ?? []).slice(0, 3);
 
   return (
     <>
@@ -52,23 +63,23 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
       <ProductView product={p} rating={reviews} />
 
       <section className="wrap facts" aria-label="Product information">
-        <div><h2>Description</h2><p>{featured ? FEATURED.about : `${p.name}. The full description, with cut, length and details, will come from your product sheet.`}</p></div>
-        <div><h2>Fabric and care</h2><p>{featured ? "100% cotton, lined to the knee" : p.fabric}. {CARE[p.fabric] ?? DRY_CLEAN}</p></div>
-        <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <SoonButton page="returns policy" className="link">Full returns policy</SoonButton></p></div>
-        <div><h2>Details</h2><dl><dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>SAMPLE-{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
+        <div><h2>Description</h2><p>{getAbout(p.id) ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
+        <div><h2>Fabric and care</h2><p>{p.fabric}. {CARE[p.fabric] ?? DRY_CLEAN}</p></div>
+        <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
+        <div><h2>Details</h2><dl>{!isFreeSize(p) && <><dt>Model in the photos</dt><dd>173 cm (5 ft 8 in) tall, wears size S. Sample details.</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>SAMPLE-{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
       </section>
 
-      <Reviews reviews={reviews} />
+      <Reviews reviews={reviews} product={p} />
 
       <section className="wrap section look">
-        <div className="look-text"><h2>Complete the look</h2><p>{featured ? FEATURED.lookText : "Pieces that go with this one."}</p></div>
+        <div className="look-text"><h2>Complete the look</h2><p>{text}</p></div>
         <div className="look-row">{look.map((x) => <ProductCard key={x.id} product={x} />)}</div>
       </section>
     </>
   );
 }
 
-function Reviews({ reviews: r }: { reviews: ReviewSummary | null }) {
+function Reviews({ reviews: r, product: p }: { reviews: ReviewSummary | null; product: Product }) {
   return (
     <section className="wrap section revs" id="reviews">
       <div className="revs-sum">
@@ -81,10 +92,10 @@ function Reviews({ reviews: r }: { reviews: ReviewSummary | null }) {
         )}
       </div>
       {r ? (
-        <ul className="revs-list">{r.items.map((x) => (
+        <ul className="revs-list">{r.items.map((x, i) => (
           <li key={x.date}>
             <div><Stars stars={x.stars} /><p>{x.text}</p><p className="note">Sample customer, {x.city}, {x.date}. Bought size {x.size}.</p></div>
-            {x.hasPhoto && <Photo label="Customer photo" alt={`Customer photo of the kurta in size ${x.size}`} />}
+            {x.hasPhoto && <Photo label="Customer photo" alt={`Customer photo in size ${x.size}`} photo={picturesOf(p, p.colours[i % p.colours.length])[i % 2 ? 1 : 3]} sizes="120px" />}
           </li>
         ))}</ul>
       ) : <p className="revs-none">No one has reviewed this yet. Only customers who bought it can leave a review.</p>}

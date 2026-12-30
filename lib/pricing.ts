@@ -1,6 +1,7 @@
 import { store } from "./config.ts";
 import { checkPincode, type DeliveryResult } from "./delivery.ts";
 import { inr } from "./format.ts";
+import { pictureOf } from "./pictures.ts";
 import type { BagLine, Product, ProductPhoto } from "./types.ts";
 
 /* The one place a bag is priced. The bag page, checkout and the saved order all use it, so they cannot disagree. */
@@ -47,7 +48,7 @@ export function priceBag(bag: BagLine[], products: Product[], options: { coupon?
     const p = products.find((x) => x.id === l.id);
     const available = p?.stock[l.colour]?.[l.size];
     if (!p || available === undefined) { gone += 1; continue; }
-    lines.push({ id: p.id, slug: p.slug, name: p.name, price: p.price, mrp: p.mrp, photo: p.photos?.[0], colour: l.colour, size: l.size, available, asked: l.qty, qty: Math.min(l.qty, available, store.maxQty) });
+    lines.push({ id: p.id, slug: p.slug, name: p.name, price: p.price, mrp: p.mrp, photo: pictureOf(p, l.colour), colour: l.colour, size: l.size, available, asked: l.qty, qty: Math.min(l.qty, available, store.maxQty) });
   }
   const itemsTotal = lines.reduce((a, l) => a + l.price * l.qty, 0);
   const tried = options.couponCode ? couponDiscount(options.coupon, itemsTotal, options.now) : null;

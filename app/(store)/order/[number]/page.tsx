@@ -4,9 +4,11 @@ import { Suspense } from "react";
 import { Photo } from "@/components/bits";
 import { BackToBag, FinishPaying } from "@/components/OrderActions";
 import { Totals } from "@/components/Summary";
+import { isDrawn } from "@/lib/catalogue";
 import { store } from "@/lib/config";
 import { inr, plural, showDay, showTime, sizeText } from "@/lib/format";
 import { myOrder } from "@/lib/my-order";
+import { pictureOf } from "@/lib/pictures";
 import { codBlockedFor, type FullOrder } from "@/lib/orders";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false }, referrer: "no-referrer" };
@@ -48,7 +50,7 @@ async function OrderContent({ params }: Pick<PageProps<"/order/[number]">, "para
         <div><div className="side">
           <h2>{plural(pieces, "item", "items")}</h2>
           <ul className="mini">{items.map((i) => (
-            <li key={i.id}><Photo alt={`${i.name} in ${i.colour.toLowerCase()}`} /><div><p><Link className="hover:underline" href={`/product/${i.slug}`}>{i.name}</Link></p><p className="note">{i.colour}, {sizeText(i.size)}{i.qty > 1 && `, quantity ${i.qty}`}</p></div><p>{inr(i.price * i.qty)}</p></li>
+            <li key={i.id}><Photo alt={`${i.name} in ${i.colour.toLowerCase()}`} photo={pictureOf({ id: i.productId, name: i.name, category: "", drawn: isDrawn(i.productId, i.colour) }, i.colour)} sizes="56px" /><div><p><Link className="hover:underline" href={`/product/${i.slug}`}>{i.name}</Link></p><p className="note">{i.colour}, {sizeText(i.size)}{i.qty > 1 && `, quantity ${i.qty}`}</p></div><p>{inr(i.price * i.qty)}</p></li>
           ))}</ul>
           <Totals paid={o.paymentStatus === "paid"} of={{ itemsTotal: o.itemsTotal, coupon: o.couponCode ? { code: o.couponCode, discount: o.discount } : null, deliveryFee: o.deliveryFee, total: o.total }} />
         </div></div>
@@ -71,7 +73,7 @@ function Heading({ order: o, items, held }: FullOrder) {
   if (o.status === "awaiting_payment" || (o.status === "expired" && o.paymentStatus === "pending")) return (
     <div className="order-head">
       <h1>{held ? "Payment not finished" : "This order was not paid for"}</h1>
-      {held ? <p>We are holding your items until {showTime(o.heldUntil!.getTime())}. Pay before then to complete the order.</p> : <p>The items are back on sale. If your bank shows that you paid, contact us with the order number and we will sort it out.</p>}
+      {held ? <p>We are holding your items until {showTime(o.heldUntil!.getTime())}. Pay before then to complete the order.</p> : <p>The items are back on sale. If your bank shows that you paid, <Link className="link" href="/help#contact">contact us</Link> with the order number and we will sort it out.</p>}
       <FinishPaying number={o.number} amount={inr(o.total)} open={held} cod={!codBlockedFor(o)} />
       {!held && <div className="actions"><BackToBag items={items.map((i) => ({ id: i.productId, colour: i.colour, size: i.size, qty: i.qty }))} /></div>}
     </div>

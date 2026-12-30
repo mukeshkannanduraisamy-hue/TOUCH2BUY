@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { store } from "@/lib/config";
 import { inr, isFreeSize, leadColour, LOW_STOCK, sizeText, totalStock } from "@/lib/format";
+import { pictureOf, picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { useStickyColumn } from "@/lib/use-sticky-column";
 import { Dot, Photo, Price } from "./bits";
@@ -49,7 +50,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
           <div className="price-row"><Price product={p} /><p className="note">Inclusive of all taxes. Sample price.</p></div>
 
           <fieldset className="pick"><legend>Colour: <b>{colour}</b></legend>
-            <div className="swatches">{p.colours.map((c) => <label key={c} className="swatch"><input type="radio" name="colour" value={c} checked={c === colour} onChange={() => pickColour(c)} /><span><Dot colour={c} />{c}</span></label>)}</div>
+            <div className="swatches">{p.colours.map((c) => { const photo = pictureOf(p, c); return <label key={c} className={photo ? "swatch swatch-photo" : "swatch"}><input type="radio" name="colour" value={c} checked={c === colour} onChange={() => pickColour(c)} /><span>{photo && <Photo alt="" photo={{ ...photo, alt: "" }} sizes="72px" />}<b>{!photo && <Dot colour={c} />}{c}</b></span></label>; })}</div>
           </fieldset>
 
           <div className="pick" role="group" aria-labelledby="size-label">
@@ -57,7 +58,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
             <Sizes stock={stock} chosen={size} onPick={(s) => { setSize(s); setPicked(true); setMissing(false); }} />
             <div className="stock note" role="status">{picked && size ? left <= LOW_STOCK && `Only ${left} left in ${sizeText(size)}` : <LowStock stock={stock} />}</div>
             {missing && <p className="error" id="size-error" role="alert"><Icon name="circle-alert" />Choose a size first</p>}
-            <p className="note">{p.category === "Sarees" ? "Saree 5.5 m, with a 0.8 m unstitched blouse piece." : free ? "2.3 m long, 0.9 m wide." : "The model is 173 cm (5 ft 8 in) tall and wears size S."}</p>
+            {free && <p className="note">{p.category === "Sarees" ? "Saree 5.5 m, with a 0.8 m unstitched blouse piece." : "2.3 m long, 0.9 m wide."}</p>}
           </div>
 
           {colourLeft ? <button className="btn btn-full only-desktop-flex" type="button" data-add onClick={add}>Add to Bag</button> : <p className="sold"><b>Sold out in {inStock ? colour.toLowerCase() : "every size"}.</b> {inStock ? "Choose another colour, or tap" : "Tap"} the heart to save it for later.</p>}
@@ -84,7 +85,8 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
 function Gallery({ product: p, colour }: { product: Product; colour: string }) {
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
-  const shots = p.photos ?? (isFreeSize(p) ? DRAPED : WORN).map((view) => ({ view }));
+  const photos = picturesOf(p, colour);
+  const shots = photos.length ? photos : (isFreeSize(p) ? DRAPED : WORN).map((view) => ({ view }));
   useEffect(() => {
     const root = row.current!;
     const eye = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) setAt([...root.children].indexOf(e.target)); }), { root, threshold: 0.6 });
@@ -98,6 +100,7 @@ function Gallery({ product: p, colour }: { product: Product; colour: string }) {
           ? <Photo key={s.src} photo={s} alt={s.alt} eager={i === 0} sizes="(min-width: 1024px) 40vw, 100vw" />
           : <Photo key={s.view} label={`Photo ${i + 1}: ${s.view}`} alt={`${p.name} in ${colour.toLowerCase()}. ${s.view}`} />)}
       </div>
+      {p.drawn && !p.photos?.length && <p className="note drawn">Sample drawings. Product photos will take their place.</p>}
       <p className="pos only-mobile"><span className="sr">Photo {at + 1} of {shots.length}</span>{shots.map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>
     </div>
   );

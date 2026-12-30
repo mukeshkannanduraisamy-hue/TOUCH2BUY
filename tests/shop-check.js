@@ -255,6 +255,12 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await settled(p); await submit(p); await arrive(p); eq("works on the next try", (await orderRow(p)).payment_status, "paid"); await done(p);
   }
 
+  /* The orders above changed the stock, so every page has to be rebuilt. Ask twice: the first answer can be the old copy. */
+  if (part("cod") || part("pay")) for (const path of ["/", "/shop", "/categories", "/wishlist", "/bag", "/checkout", "/account", "/help", "/product/straight-cotton-kurta-with-side-pockets", "/product/kanchipuram-silk-saree-with-temple-border", "/product/linen-saree-with-silver-selvedge"]) {
+    const codes = []; for (let i = 0; i < 2; i++) codes.push((await fetch(BASE + path)).status);
+    eq(`${path} still opens after stock changed`, codes, [200, 200]);
+  }
+
   await b.close(); await pool.end();
   console.log(`shop ${PART || "all"}: ${pass} passed, ${fails.length} failed`);
   process.exit(fails.length ? 1 : 0);

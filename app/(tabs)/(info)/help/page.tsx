@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
+import { LastOrder } from "@/components/LastOrder";
+import { SizeGuideButton } from "@/components/SizeGuide";
+import { store } from "@/lib/config";
+import { inr } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Help" };
+
+export default function HelpPage() {
+  const b = store.business;
+  return (
+    <>
+      <h1>Help</h1>
+      <section id="track"><h2>Track an order</h2>
+        <p>Your order page shows the delivery date, the address and how you paid. To keep addresses private, it opens only in the browser you ordered with.</p>
+        <LastOrder />
+      </section>
+      <section><h2>Questions and answers</h2>
+        <Question q="When will it arrive?"><p>Enter your pincode on any product to see the delivery date. The date is shown again at checkout, before you pay. <Link className="link" href="/shipping">More about shipping</Link></p></Question>
+        <Question q="How much is delivery?"><p>Free when the items in your bag cost more than {inr(store.freeDeliveryOver)}. Otherwise it is {inr(store.deliveryFee)}.</p></Question>
+        <Question q="How can I pay?"><p>By UPI, card or net banking through Razorpay, or with Cash on Delivery for orders up to {inr(store.codLimit)} in most pincodes. We never see your card number or UPI PIN.</p></Question>
+        <Question q="Which size should I take?"><p>The size guide lists body measurements. If you are between two sizes, take the larger one. <SizeGuideButton /></p></Question>
+        <Question q="Can I return or exchange it?"><p>Yes, within {store.returnDays} days of delivery, unworn and with the tags on. <Link className="link" href="/returns">How returns work</Link></p></Question>
+        <Question q="My payment went through, but the order did not"><p>Open the order page again after a minute. It changes as soon as the bank confirms. If the items sold out before the payment reached us, we send the full amount back to the account you paid from.</p></Question>
+      </section>
+      <section id="contact"><h2>Contact us</h2>
+        <dl className="info-dl"><div><dt>Phone</dt><dd>{b.phone}</dd></div><div><dt>Email</dt><dd>{b.email}</dd></div><div><dt>Address</dt><dd>{b.name}, {b.address.join(", ")}</dd></div><div><dt>Grievance officer</dt><dd>{b.grievance.join(". ")}</dd></div></dl>
+      </section>
+    </>
+  );
+}
+
+function Question({ q, children }: { q: string; children: React.ReactNode }) {
+  return <details className="fgroup"><summary>{q}<Icon name="chevron-down" /></summary>{children}</details>;
+}

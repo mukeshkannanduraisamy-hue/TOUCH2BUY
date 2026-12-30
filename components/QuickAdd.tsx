@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { leadColour } from "@/lib/format";
+import { isFreeSize, leadColour } from "@/lib/format";
+import { pictureOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { Photo, Price } from "./bits";
 import { Icon } from "./Icon";
@@ -33,17 +34,17 @@ export function QuickAdd({ product, colour, children, className }: { product: Pr
       <button ref={button} className={className} type="button" data-quick={product.id} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Add ${product.name}, choose size`} onClick={toggle}>{children}</button>
       {open === "sheet" && (
         <Sheet title={title} titleId="pick-title" onClose={() => setOpen(null)}>
-          <div className="pick-item"><Photo label="Photo" alt={product.name} photo={product.photos?.[0]} sizes="72px" /><div><p>{product.name}</p><Price product={product} /></div></div>
+          <div className="pick-item"><Photo label="Photo" alt={product.name} photo={pictureOf(product, shade)} sizes="72px" /><div><p>{product.name}</p><Price product={product} /></div></div>
           <Sizes stock={product.stock[shade]} onPick={pick} />
           <LowStock stock={product.stock[shade]} />
-          <SizeGuideButton />
+          {!isFreeSize(product) && <SizeGuideButton />}
         </Sheet>
       )}
       {open && open !== "sheet" && createPortal(
         <Popover title={title} opener={button} onClose={() => setOpen(null)}>
           <Sizes stock={product.stock[shade]} onPick={pick} />
           <LowStock stock={product.stock[shade]} />
-          <SizeGuideButton />
+          {!isFreeSize(product) && <SizeGuideButton />}
         </Popover>, open)}
     </>
   );
@@ -79,6 +80,6 @@ function Popover({ title, opener, onClose, children }: { title: string; opener: 
   );
 }
 
-export function AddButton({ product }: { product: Product }) {
-  return <QuickAdd product={product} className="tap quick"><b><Icon name="plus" />Add</b></QuickAdd>;
+export function AddButton({ product, colour }: { product: Product; colour?: string }) {
+  return <QuickAdd product={product} colour={colour} className="tap quick"><b><Icon name="plus" />Add</b></QuickAdd>;
 }

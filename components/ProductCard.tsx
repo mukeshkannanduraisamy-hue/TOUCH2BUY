@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cardLabel, leadColour, totalStock } from "@/lib/format";
+import { picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { Dots, Photo, Price } from "./bits";
 import { AddButton, QuickAdd } from "./QuickAdd";
@@ -10,11 +11,12 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
   const inStock = totalStock(p) > 0;
   const lead = leadColour(p);
   const colour = lead.toLowerCase();
+  const [front, back] = picturesOf(p, lead);
   return (
     <article className={big ? "card card-big" : "card"} data-id={p.id}>
       <div className="card-media">
-        <Photo label="Photo: front" alt={`${p.name} in ${colour}, front view`} photo={p.photos?.[0]} sizes={sizes} />
-        {(!p.photos || p.photos[1]) && <Photo label="Photo: back" alt={`${p.name} in ${colour}, back view`} photo={p.photos?.[1]} sizes={sizes} className="photo-alt" />}
+        <Photo label="Photo: front" alt={`${p.name} in ${colour}, front view`} photo={front} sizes={sizes} />
+        {(back || !front) && <Photo label="Photo: back" alt={`${p.name} in ${colour}, back view`} photo={back} sizes={sizes} className="photo-alt" />}
         {label && <span className="flag">{label}</span>}
         <WishButton id={p.id} name={p.name} />
         {inStock && !big && <AddButton product={p} />}
