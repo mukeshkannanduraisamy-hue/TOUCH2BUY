@@ -19,11 +19,13 @@ import { Icon } from "./Icon";
 import { Notes, Totals } from "./Summary";
 
 const newAttempt = () => crypto.randomUUID();
-const same = (a: Address, b: Address) => JSON.stringify(a) === JSON.stringify(b);
+const KEYS = ["name", "mobile", "line1", "line2", "landmark", "city", "state", "pincode"] as const;
+const same = (a: Address, b: Address) => KEYS.every((k) => a[k] === b[k]);
 
 /** Two stages on one page: the address, then payment with everything to check. The browser's Back button moves between them.
-    `account`: addresses from the shopper's account, newest used first. */
-export function CheckoutView({ account = [], email = "" }: { account?: Address[]; email?: string }) {
+    `account`: addresses from the shopper's account, last used first. Absent when they are not signed in. `canSignIn`: signing in is open. */
+export function CheckoutView({ account: mine, email = "", canSignIn }: { account?: Address[]; email?: string; canSignIn?: boolean }) {
+  const account = mine ?? [];
   const router = useRouter();
   const pincode = useDeviceStore(pinStore);
   const kept = useDeviceStore(addressStore);
@@ -132,9 +134,10 @@ export function CheckoutView({ account = [], email = "" }: { account?: Address[]
           {!paying && !picking && (
             <div className="stage">
               <h2 ref={top} tabIndex={-1}>Where should we deliver?</h2>
+              {canSignIn && !mine && <p>Have an account? <Link className="link" href="/account?next=/checkout">Sign in</Link> to use your saved addresses.</p>}
               <AddressForm key={form ? "edit" : "new"} id="checkout" start={form?.start ?? address ?? { email, pincode }} found={found} city={d && d.status !== "invalid" && d.to.length > 7 ? d.to.slice(0, -7) : undefined} onPincode={setPin}
-                onDone={(a) => toPayment(a, account.length ? undefined : new FormData(document.getElementById("checkout") as HTMLFormElement).has("keep"))}
-                extra={!account.length && <label className="opt"><input type="checkbox" name="keep" defaultChecked={kept !== null} /><span>Remember this address on this device</span></label>}>
+                onDone={(a) => toPayment(a, mine ? undefined : new FormData(document.getElementById("checkout") as HTMLFormElement).has("keep"))}
+                extra={mine ? <p className="note">We keep this address in your account when you order.</p> : <label className="opt"><input type="checkbox" name="keep" defaultChecked={kept !== null} /><span>Remember this address on this device</span></label>}>
                 {d?.status === "not-served" ? <p className="error"><Icon name="circle-alert" />We do not deliver to {d.to} yet.</p> : d?.status === "ok" && <p>Delivery by {d.by} to {d.to}</p>}
               </AddressForm>
               {saved.length > 0 && <button className="link" type="button" onClick={() => { setForm(null); setAddress(saved[0]); }}>Use a saved address</button>}

@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 
 export function TabBar() {
   const path = usePathname();
-  const on = (to: string) => (path === to ? "page" : undefined);
+  const on = (to: string) => (path === to || (to !== "/" && path.startsWith(`${to}/`)) ? "page" : undefined);
   return (
     <nav className="bottom-bar tabs only-mobile" aria-label="Bottom">
       <Link href="/" aria-current={on("/")}><Icon name="house" />Home</Link>

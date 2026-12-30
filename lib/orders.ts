@@ -7,12 +7,13 @@ import * as t from "./db/schema.ts";
 import { checkPincode } from "./delivery.ts";
 import { plural } from "./format.ts";
 import { couponDiscount, priceBag, type Quote } from "./pricing.ts";
+import { moveStock } from "./stock.ts";
 import type { BagLine, Product } from "./types.ts";
 
 export type Db = NodePgDatabase<typeof t>;
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export type Order = typeof t.orders.$inferSelect;
-type Status = Order["status"];
+export type Status = Order["status"];
 
 export const hashKey = (key: string) => createHash("sha256").update(key).digest("hex");
 
@@ -32,6 +33,13 @@ export async function loadProducts(db: Db | Tx, only?: { ids?: string[]; slug?: 
     if (!product.stock[v.colour]) { product.colours.push(v.colour); product.stock[v.colour] = {}; }
     product.stock[v.colour][v.size] = v.stock;
   }
+  const photos = await db.select({ id: t.photos.id, productId: t.photos.productId, colour: t.photos.colour }).from(t.photos).where(only?.ids && inArray(t.photos.productId, only.ids)).orderBy(t.photos.place, t.photos.id);
+  for (const { id, productId, colour } of photos) {
+    const p = found.get(productId);
+    if (!p) continue;
+    const count = (p.photos ??= []).filter((x) => x.colour === (colour ?? undefined)).length;
+    p.photos.push({ src: `/photos/${id}`, alt: `${p.name}${colour ? ` in ${colour.toLowerCase()}` : ""}, photo ${count + 1}`, ...(colour && { colour }) });
+  }
   return [...found.values()];
 }
 
@@ -39,7 +47,7 @@ export const findCoupon = async (db: Db | Tx, code: string) => (await db.select(
 
 /* ---------- Placing an order ---------- */
 
-export type NewOrder = { attempt: string; lines: BagLine[]; address: Address; method: "online" | "cod"; couponCode: string; expectedTotal: number; /** From connectionId(), or null when unknown. */ connection?: string | null };
+export type NewOrder = { attempt: string; lines: BagLine[]; address: Address; method: "online" | "cod"; couponCode: string; expectedTotal: number; /** From connectionId(), or null when unknown. */ connection?: string | null; /** Set when the shopper is signed in. */ customerId?: string | null };
 export type Placed =
   | { ok: true; order: Order; key: string }
   | { ok: false; reason: "changed"; message: string }
@@ -94,16 +102,17 @@ export async function placeOrder(db: Db, input: NewOrder, now = Date.now()): Pro
     if (delivery.status !== "ok") return refuse(`We do not deliver to ${address.pincode} yet.`);
 
     const variantOf = (l: { id: string; colour: string; size: string }) => locked.find((v) => v.productId === l.id && v.colour === l.colour && v.size === l.size)!;
-    for (const l of quote.lines) await tx.update(t.variants).set({ stock: sql`${t.variants.stock} - ${l.qty}` }).where(eq(t.variants.id, variantOf(l).id));
     if (quote.coupon) await tx.update(t.coupons).set({ used: sql`${t.coupons.used} + 1` }).where(eq(t.coupons.code, quote.coupon.code));
 
     const [order] = await tx.insert(t.orders).values({
-      ...address, connection, number: newNumber(), keyHash: hashKey(key), attempt: input.attempt,
+      ...address, connection, customerId: input.customerId, number: newNumber(), keyHash: hashKey(key), attempt: input.attempt,
       status: online ? "awaiting_payment" : "placed", paymentMethod: input.method, paymentStatus: online ? "pending" : "due",
       itemsTotal: quote.itemsTotal, couponCode: quote.coupon?.code, discount: quote.coupon?.discount ?? 0, deliveryFee: quote.deliveryFee, total: quote.total,
       deliverBy: new Date(delivery.day), heldUntil: online ? new Date(now + store.holdMinutes * 60_000) : null, createdAt: new Date(now),
     }).returning();
-    await tx.insert(t.orderItems).values(quote.lines.map((l) => ({ orderId: order.id, variantId: variantOf(l).id, productId: l.id, slug: l.slug, name: l.name, colour: l.colour, size: l.size, price: l.price, qty: l.qty })));
+    for (const l of quote.lines) await moveStock(tx, variantOf(l).id, -l.qty, "order", { orderId: order.id });
+    const costs = await tx.select({ id: t.products.id, cost: t.products.cost }).from(t.products).where(inArray(t.products.id, quote.lines.map((l) => l.id)));
+    await tx.insert(t.orderItems).values(quote.lines.map((l) => ({ orderId: order.id, cost: costs.find((c) => c.id === l.id)?.cost, variantId: variantOf(l).id, productId: l.id, slug: l.slug, name: l.name, colour: l.colour, size: l.size, price: l.price, qty: l.qty })));
     await log(tx, order.id, order.status, online ? "Waiting for payment" : "Order placed, Cash on Delivery");
     return { ok: true, order, key };
   });
@@ -122,13 +131,13 @@ function checkQuote(q: Quote, input: NewOrder) {
   return null;
 }
 
-const log = (tx: Tx, orderId: string, status: Status, note: string) => tx.insert(t.orderEvents).values({ orderId, status, note });
+export const log = (tx: Tx, orderId: string, status: Status, note: string | null, by?: string) => tx.insert(t.orderEvents).values({ orderId, status, note, by });
 
 /* ---------- Giving stock back ---------- */
 
-async function putBack(tx: Tx, order: Order) {
+export async function putBack(tx: Tx, order: Order, by?: string) {
   const items = await tx.select().from(t.orderItems).where(eq(t.orderItems.orderId, order.id)).orderBy(t.orderItems.variantId);
-  for (const i of items) await tx.update(t.variants).set({ stock: sql`${t.variants.stock} + ${i.qty}` }).where(eq(t.variants.id, i.variantId));
+  for (const i of items) await moveStock(tx, i.variantId, i.qty, "order_ended", { orderId: order.id, by });
   if (order.couponCode) await tx.update(t.coupons).set({ used: sql`greatest(${t.coupons.used} - 1, 0)` }).where(eq(t.coupons.code, order.couponCode));
 }
 
@@ -213,7 +222,7 @@ export async function markPaid(db: Db, pay: { razorpayOrderId: string; paymentId
       if ("error" in still || still.discount < order.discount) return refund("Payment received after the coupon ended.");
     }
     if (items.every((i) => stock.find((v) => v.id === i.variantId)!.stock >= i.qty)) {
-      for (const i of items) await tx.update(t.variants).set({ stock: sql`${t.variants.stock} - ${i.qty}` }).where(eq(t.variants.id, i.variantId));
+      for (const i of items) await moveStock(tx, i.variantId, -i.qty, "order", { orderId: order.id });
       if (order.couponCode) await tx.update(t.coupons).set({ used: sql`${t.coupons.used} + 1` }).where(eq(t.coupons.code, order.couponCode));
       return { result: "paid", order: await save({ ...paid, status: "placed", heldUntil: null }, "Payment received late. Stock was still available.") };
     }
@@ -244,9 +253,11 @@ export const codBlockedFor = (order: Pick<Order, "total" | "pincode">, now = Dat
 
 /* ---------- Reading one order ---------- */
 
-/** Needs the key from the customer's cookie. A wrong key looks the same as a wrong number. */
-export async function findOrder(db: Db, number: string, key: string, now = Date.now()) {
-  const [order] = await db.select().from(t.orders).where(and(eq(t.orders.number, number), eq(t.orders.keyHash, hashKey(key))));
+/** Needs the key from the customer's cookie, or the account it was placed from. Anything wrong looks the same as a wrong number. */
+export async function findOrder(db: Db, number: string, who: { key?: string; customerId?: string }, now = Date.now()) {
+  const mine = or(who.key ? eq(t.orders.keyHash, hashKey(who.key)) : undefined, who.customerId ? eq(t.orders.customerId, who.customerId) : undefined);
+  if (!mine) return null;
+  const [order] = await db.select().from(t.orders).where(and(eq(t.orders.number, number), mine));
   if (!order) return null;
   const items = await db.select().from(t.orderItems).where(eq(t.orderItems.orderId, order.id)).orderBy(t.orderItems.id);
   const events = await eventsOf(db, order.id);
@@ -262,6 +273,6 @@ export async function trackOrder(db: Db, number: string, mobile: string) {
   const [o] = await db.select().from(t.orders).where(and(eq(t.orders.number, number), eq(t.orders.mobile, mobile)));
   if (!o) return null;
   const items = await db.select({ productId: t.orderItems.productId, slug: t.orderItems.slug, name: t.orderItems.name, colour: t.orderItems.colour, size: t.orderItems.size, qty: t.orderItems.qty }).from(t.orderItems).where(eq(t.orderItems.orderId, o.id)).orderBy(t.orderItems.id);
-  return { number: o.number, status: o.status, deliverBy: o.deliverBy, city: o.city, items, events: await eventsOf(db, o.id) };
+  return { number: o.number, status: o.status, deliverBy: o.deliverBy, courier: o.courier, trackingNumber: o.trackingNumber, city: o.city, items, events: await eventsOf(db, o.id) };
 }
 export type Tracked = NonNullable<Awaited<ReturnType<typeof trackOrder>>>;

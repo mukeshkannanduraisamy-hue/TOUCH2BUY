@@ -1,4 +1,4 @@
-export type ProductPhoto = { src: string; alt: string };
+export type ProductPhoto = { src: string; alt: string; /** Absent when it suits every colour. */ colour?: string };
 
 /** Units in stock for each size, in display order. */
 export type SizeStock = Record<string, number>;
@@ -25,8 +25,8 @@ export type Product = {
   rating?: { average: string; total: number };
   /** Real photos. They always come first. */
   photos?: ProductPhoto[];
-  /** There is a sample drawing of it in every colour. */
-  drawn?: boolean;
+  /** The colours there is a sample drawing of. */
+  drawn?: string[];
 };
 
 export type Review = { stars: number; size: string; city: string; date: string; hasPhoto: boolean; text: string };

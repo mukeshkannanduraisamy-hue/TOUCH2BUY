@@ -41,4 +41,9 @@ export async function findPayment(razorpayOrderId: string): Promise<{ paymentId:
   return { paymentId: good.id, amount: Number(good.amount) };
 }
 
-export const refundInFull = (paymentId: string, rupees: number) => client().payments.refund(paymentId, { amount: rupees * 100, speed: "normal" });
+/** Sends money back, once. `ref` says what it is for. If an earlier try got through but its answer was lost, that refund is found and used. */
+export async function refundOnce(paymentId: string, rupees: number, ref: string): Promise<string> {
+  const { items } = await client().payments.fetchMultipleRefund(paymentId);
+  const done = items.find((r) => (r.notes as Record<string, unknown> | undefined)?.ref === ref);
+  return (done ?? (await client().payments.refund(paymentId, { amount: rupees * 100, speed: "normal", notes: { ref } }))).id;
+}

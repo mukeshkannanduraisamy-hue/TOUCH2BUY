@@ -18,8 +18,9 @@ await migrate(db, { migrationsFolder: new URL("../lib/db/migrations", import.met
 const added = await db.transaction(async (tx) => {
   if (await tx.$count(schema.products)) return 0;
   await tx.insert(schema.products).values(products);
-  await tx.insert(schema.variants).values(products.flatMap((p) => p.colours.flatMap((colour, colourOrder) =>
-    Object.entries(p.stock[colour]).map(([size, stock], sizeOrder) => ({ productId: p.id, colour, size, colourOrder, sizeOrder, stock })))));
+  const made = await tx.insert(schema.variants).values(products.flatMap((p) => p.colours.flatMap((colour, colourOrder) =>
+    Object.entries(p.stock[colour]).map(([size, stock], sizeOrder) => ({ productId: p.id, colour, size, colourOrder, sizeOrder, stock }))))).returning();
+  await tx.insert(schema.stockMoves).values(made.map((v) => ({ variantId: v.id, change: v.stock, left: v.stock, reason: "opening" as const })));
   await tx.insert(schema.coupons).values(coupons);
   return products.length;
 });

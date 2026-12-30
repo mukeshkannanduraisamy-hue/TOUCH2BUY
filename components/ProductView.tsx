@@ -125,7 +125,7 @@ function Gallery({ product: p, colour }: { product: Product; colour: string }) {
           : <Photo key={s.view} label={`Photo ${i + 1}: ${s.view}`} alt={`${p.name} in ${colour.toLowerCase()}. ${s.view}`} />)}
       </div>
       {open !== null && <PhotoViewer photos={photos} start={open} name={p.name} onClose={() => setOpen(null)} />}
-      {p.drawn && !p.photos?.length && <p className="note drawn">Sample drawings. Product photos will take their place.</p>}
+      {photos[0]?.src.startsWith("/samples/") && <p className="note drawn">Sample drawings. Product photos will take their place.</p>}
       <p className="pos only-mobile"><span className="sr">Photo {at + 1} of {shots.length}</span>{shots.map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>
     </div>
   );

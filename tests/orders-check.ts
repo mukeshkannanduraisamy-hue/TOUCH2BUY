@@ -65,7 +65,7 @@ const a = order("low", 2, { expectedTotal: 1598 }); const r1 = await placeOrder(
 eqv("COD order", r1.ok && [r1.order.status, r1.order.paymentStatus, r1.order.total, await stock("low")], ["placed", "due", 1598, 48]);
 const again = await placeOrder(db, a);
 eqv("pressing twice makes one order", [again.ok && r1.ok && again.order.number === r1.order.number, await stock("low")], [true, 48]);
-eqv("order opens only with its key", r1.ok && again.ok && [Boolean(await findOrder(db, r1.order.number, again.key)), await findOrder(db, r1.order.number, "wrong"), await findOrder(db, r1.order.number, "")], [true, null, null]);
+eqv("order opens only with its key", r1.ok && again.ok && [Boolean(await findOrder(db, r1.order.number, { key: again.key })), await findOrder(db, r1.order.number, { key: "wrong" }), await findOrder(db, r1.order.number, {})], [true, null, null]);
 const b = order("low", 1, { expectedTotal: 878 }); const same = await Promise.all([placeOrder(db, b), placeOrder(db, b), placeOrder(db, b)]);
 eqv("three at once with one key make one order", [new Set(same.map((r) => r.ok && r.order.number)).size, await stock("low")], [1, 47]);
 eqv("changed price is not charged", reason(await placeOrder(db, order("low", 2, { expectedTotal: 1 }))), "changed: The price of something in your bag has changed.");

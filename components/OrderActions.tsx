@@ -61,10 +61,10 @@ export function FinishPaying({ number, amount, cod, open }: { number: string; am
   );
 }
 
-export function BackToBag({ items }: { items: BagLine[] }) {
+export function BackToBag({ items, children = "Put these back in my bag", className = "btn" }: { items: BagLine[]; children?: React.ReactNode; className?: string }) {
   const router = useRouter();
   return (
-    <button className="btn" type="button" onClick={() => {
+    <button className={className} type="button" onClick={() => {
       const bag = bagStore.get().slice();
       for (const { id, colour, size, qty } of items) {
         const i = bag.findIndex((l) => sameLine(l, { id, colour, size }));
@@ -72,6 +72,6 @@ export function BackToBag({ items }: { items: BagLine[] }) {
       }
       bagStore.set(bag);
       router.push("/bag");
-    }}>Put these back in my bag</button>
+    }}>{children}</button>
   );
 }

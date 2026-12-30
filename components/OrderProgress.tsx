@@ -12,7 +12,7 @@ export function OrderProgress({ status, events, deliverBy }: { status: string; e
   return (
     <ol className="progress" aria-label="Order progress">
       {STEPS.map(([key, name], i) => {
-        const at = events.find((e) => e.status === key)?.at;
+        const at = events.findLast((e) => e.status === key)?.at;
         return (
           <li key={key} className={i <= now ? "is-done" : undefined} aria-current={i === now ? "step" : undefined}>
             <i>{i <= now && <Icon name="check" />}</i>

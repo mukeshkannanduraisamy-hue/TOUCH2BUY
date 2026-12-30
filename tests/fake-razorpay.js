@@ -16,7 +16,8 @@ http.createServer((req, res) => {
     if (req.method === "POST" && url === "/v1/orders") { const o = { id: `order_T${Date.now()}${++n}`, ...data, status: "created" }; orders.set(o.id, o); return send(200, o); }
     if ((m = url.match(/^\/v1\/orders\/(\w+)\/payments$/))) { const items = payments.filter((p) => p.order_id === m[1]); return send(200, { entity: "collection", count: items.length, items }); }
     if ((m = url.match(/^\/v1\/payments\/(\w+)\/capture$/))) { const p = payments.find((x) => x.id === m[1]); p.status = "captured"; return send(200, p); }
-    if ((m = url.match(/^\/v1\/payments\/(\w+)\/refund$/))) { const r = { id: `rfnd_T${++n}`, payment_id: m[1], amount: data.amount }; refunds.push(r); return send(200, r); }
+    if ((m = url.match(/^\/v1\/payments\/(\w+)\/refund$/))) { const r = { id: `rfnd_T${++n}`, payment_id: m[1], amount: data.amount, notes: data.notes ?? [] }; refunds.push(r); return send(200, r); }
+    if ((m = url.match(/^\/v1\/payments\/(\w+)\/refunds$/))) { const items = refunds.filter((r) => r.payment_id === m[1]); return send(200, { entity: "collection", count: items.length, items }); }
     send(404, { error: { description: `No such address: ${url}` } });
   });
 }).listen(Number(process.argv[2] || 4191), "localhost");

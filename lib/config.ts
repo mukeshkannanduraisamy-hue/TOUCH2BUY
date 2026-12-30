@@ -20,6 +20,15 @@ export const store = {
   unpaidPerDay: 5,
   ordersPerDayPerConnection: 30,
   heldPiecesPerConnection: 40,
+  /* Accounts and the office */
+  signedInDays: 60,
+  /** The team signs in again after this many days. */
+  teamDays: 7,
+  maxAddresses: 10,
+  /** Stock at or below this counts as low in the office. */
+  lowStock: 3,
+  /** GST on clothing, by the price of one piece after discounts. [An accountant must confirm the rates before they are used for filing.] */
+  gst: { upTo: 2500, low: 5, high: 18 },
   business: {
     name: "[Registered business name]",
     address: ["[Street, area]", "[City, state, pincode]"],

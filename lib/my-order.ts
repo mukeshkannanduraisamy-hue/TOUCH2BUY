@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
+import { me } from "./auth.ts";
 import { db } from "./db/index.ts";
 import { findOrder, type FullOrder, type Order } from "./orders.ts";
 
@@ -15,6 +16,6 @@ export async function rememberOrder(order: Order, key: string) {
 export async function myOrder(number: string): Promise<FullOrder | null> {
   /* Whether an order is still held depends on the time now, so never work it out ahead of the request. */
   await connection();
-  const key = (await cookies()).get(COOKIE)?.value;
-  return db && key && NUMBER.test(number) ? findOrder(db, number, key) : null;
+  if (!db || !NUMBER.test(number)) return null;
+  return findOrder(db, number, { key: (await cookies()).get(COOKIE)?.value, customerId: (await me())?.id });
 }

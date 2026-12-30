@@ -6,7 +6,7 @@ import { plural } from "@/lib/format";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
 
-/** Until sign-in is built, this shows what is kept on this device. */
+/** What is kept on this device, for someone who is not signed in. */
 export function AccountView() {
   const order = useDeviceStore(orderStore);
   const saved = useDeviceStore(wishStore).length;
@@ -19,11 +19,8 @@ export function AccountView() {
     ["circle-help", "Help", "Delivery, payment, sizes and contact", "/help"],
   ];
   return (
-    <>
-      <p className="lead">You can order without an account. Signing in, with all your orders and addresses in one place, is not open yet.</p>
       <ul className="rows">{rows.map(([icon, title, note, href]) => (
         <li key={title}><Link href={href}><Icon name={icon} /><span><b>{title}</b><span className="note">{note}</span></span><Icon name="chevron-right" /></Link></li>
       ))}</ul>
-    </>
   );
 }

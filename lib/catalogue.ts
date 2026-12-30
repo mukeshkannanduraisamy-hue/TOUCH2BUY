@@ -1,17 +1,20 @@
 import "server-only";
 import { cacheLife, cacheTag, updateTag } from "next/cache";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "./db/index.ts";
+import { photos, products } from "./db/schema.ts";
 import { loadProducts, nextRelease, releaseExpired } from "./orders.ts";
+import { pictureOf } from "./pictures.ts";
 import { about } from "./sample-about.ts";
 import * as sample from "./sample-data.ts";
-import type { HomeReview, Product, ReviewSummary } from "./types.ts";
+import type { HomeReview, Product, ProductPhoto, ReviewSummary } from "./types.ts";
 
 /* The only place pages get product data from. Without a database, it is the sample data. */
 
 const drawn = new Map(sample.products.map((p) => [p.id, p.colours]));
-/** True when scripts/draw-samples.ts drew this product in this colour. */
-export const isDrawn = (id: string, colour: string) => drawn.get(id)?.includes(colour) ?? false;
-const complete = (list: Product[]) => list.map((p): Product => ({ ...p, ...(p.colours.every((c) => isDrawn(p.id, c)) && { drawn: true }), ...(sample.reviews[p.id] && { rating: rate(p.id) }) }));
+/** The colours scripts/draw-samples.ts drew this product in. */
+export const drawnIn = (id: string) => drawn.get(id);
+const complete = (list: Product[]) => list.map((p): Product => ({ ...p, drawn: drawnIn(p.id), ...(sample.reviews[p.id] && { rating: rate(p.id) }) }));
 
 function rate(productId: string) {
   const entries = Object.entries(sample.reviews[productId].counts).map(([s, n]) => [Number(s), n]);
@@ -39,12 +42,28 @@ export async function getLiveProducts(ids: string[]): Promise<Product[]> {
   return complete(await loadProducts(db, { ids }));
 }
 
+/** What is left of each size, for choosing another one. */
+export const getLiveStock = async (ids: string[]) => Object.fromEntries((db && ids.length ? await loadProducts(db, { ids: [...new Set(ids)] }) : []).map((p) => [p.id, p.stock]));
+
 export async function getProduct(slug: string): Promise<Product | null> {
   return (await getProducts()).find((p) => p.slug === slug) ?? null;
 }
 
-/** Sample descriptions until products have their own. */
-export const getAbout = (id: string) => about[id] ?? null;
+/** The description and care text. The sample products have sample descriptions. */
+export async function getAbout(id: string): Promise<{ description: string | null; care: string | null }> {
+  "use cache";
+  cacheTag("products");
+  cacheLife("hours");
+  const [own] = db ? await db.select({ description: products.description, care: products.care }).from(products).where(eq(products.id, id)) : [];
+  return { description: own?.description ?? about[id] ?? null, care: own?.care ?? null };
+}
+
+/** Pictures for the lines of an order, which may be of products no longer sold. */
+export async function orderPictures(items: { productId: string; name: string; colour: string }[]): Promise<(ProductPhoto | undefined)[]> {
+  const ids = [...new Set(items.map((i) => i.productId))];
+  const own = db && ids.length ? await db.select({ id: photos.id, productId: photos.productId, colour: photos.colour }).from(photos).where(inArray(photos.productId, ids)).orderBy(photos.place, photos.id) : [];
+  return items.map((i) => pictureOf({ id: i.productId, name: i.name, category: "", drawn: drawnIn(i.productId), photos: own.filter((x) => x.productId === i.productId).map((x) => ({ src: `/photos/${x.id}`, alt: `${i.name} in ${i.colour.toLowerCase()}`, ...(x.colour && { colour: x.colour }) })) }, i.colour));
+}
 
 /* Reviews stay sample data until step 3, when they are tied to delivered orders. */
 export async function getReviews(productId: string): Promise<ReviewSummary | null> {

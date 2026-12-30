@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, pgTable, serial, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, serial, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 /* All money is in whole rupees, inclusive of all taxes. */
 const at = (name: string) => timestamp(name, { withTimezone: true });
+const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 
 export const products = pgTable("products", {
   id: text().primaryKey(),
@@ -15,6 +16,10 @@ export const products = pgTable("products", {
   mrp: integer(),
   newRank: smallint("new_rank"),
   bestRank: smallint("best_rank"),
+  /** What one piece costs the store. Never shown to shoppers. Empty until the owner fills it in. */
+  cost: integer(),
+  description: text(),
+  care: text(),
   /** Products are switched off, not deleted, because old orders point to them. */
   active: boolean().notNull().default(true),
   createdAt: at("created_at").notNull().defaultNow(),
@@ -22,6 +27,7 @@ export const products = pgTable("products", {
 }, (t) => [
   check("products_price", sql`${t.price} > 0`),
   check("products_mrp", sql`${t.mrp} is null or ${t.mrp} > ${t.price}`),
+  check("products_cost", sql`${t.cost} is null or ${t.cost} >= 0`),
 ]);
 
 /** Stock for one colour in one size. */
@@ -58,6 +64,49 @@ export const coupons = pgTable("coupons", {
 export const ORDER_STATUS = ["awaiting_payment", "placed", "packed", "shipped", "out_for_delivery", "delivered", "cancelled", "expired"] as const;
 export const PAYMENT_STATUS = ["due", "pending", "paid", "refund_due", "refunded"] as const;
 
+/** Someone who has signed in at least once. */
+export const customers = pgTable("customers", {
+  id: uuid().primaryKey().defaultRandom(),
+  /** Always in small letters, and proved by a code sent to it. */
+  email: text().notNull().unique(),
+  name: text(),
+  mobile: text(),
+  createdAt: at("created_at").notNull().defaultNow(),
+}, (t) => [check("customers_email", sql`${t.email} = lower(${t.email})`)]);
+
+/** Codes sent by email. A code works only in the browser that asked for it. */
+export const loginCodes = pgTable("login_codes", {
+  /** Hash of the key in that browser's cookie. */
+  browserHash: text("browser_hash").primaryKey(),
+  email: text().notNull(),
+  codeHash: text("code_hash").notNull(),
+  tries: smallint().notNull().default(0),
+  expiresAt: at("expires_at").notNull(),
+});
+
+export const sessions = pgTable("sessions", {
+  /** Hash of the key in the cookie, so reading this table lets nobody sign in. */
+  keyHash: text("key_hash").primaryKey(),
+  customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  createdAt: at("created_at").notNull().defaultNow(),
+  expiresAt: at("expires_at").notNull(),
+}, (t) => [index("sessions_customer").on(t.customerId)]);
+
+export const addresses = pgTable("addresses", {
+  id: serial().primaryKey(),
+  customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  name: text().notNull(),
+  mobile: text().notNull(),
+  line1: text().notNull(),
+  line2: text().notNull(),
+  landmark: text(),
+  city: text().notNull(),
+  state: text().notNull(),
+  pincode: text().notNull(),
+  /** The one used last comes first at checkout. */
+  usedAt: at("used_at").notNull().defaultNow(),
+}, (t) => [index("addresses_customer").on(t.customerId)]);
+
 export const orders = pgTable("orders", {
   id: uuid().primaryKey().defaultRandom(),
   /** What the customer sees and quotes on the phone. */
@@ -66,6 +115,8 @@ export const orders = pgTable("orders", {
   keyHash: text("key_hash").notNull(),
   /** One per press of "Place order", so a repeated request cannot make a second order. */
   attempt: uuid().notNull().unique(),
+  /** Empty for orders placed without signing in. */
+  customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
   status: text({ enum: ORDER_STATUS }).notNull(),
   paymentMethod: text("payment_method", { enum: ["online", "cod"] }).notNull(),
   paymentStatus: text("payment_status", { enum: PAYMENT_STATUS }).notNull(),
@@ -85,6 +136,9 @@ export const orders = pgTable("orders", {
   total: integer().notNull(),
   deliverBy: at("deliver_by").notNull(),
   heldUntil: at("held_until"),
+  courier: text(),
+  /** The courier's own number for the parcel. */
+  trackingNumber: text("tracking_number"),
   razorpayOrderId: text("razorpay_order_id").unique(),
   razorpayPaymentId: text("razorpay_payment_id").unique(),
   /** Scrambled internet address, only for spotting many orders from one place. */
@@ -93,6 +147,8 @@ export const orders = pgTable("orders", {
   updatedAt: at("updated_at").notNull().defaultNow(),
 }, (t) => [
   index("orders_connection").on(t.connection, t.createdAt),
+  index("orders_customer").on(t.customerId, t.createdAt),
+  index("orders_created").on(t.createdAt),
   index("orders_mobile").on(t.mobile, t.createdAt),
   index("orders_held").on(t.heldUntil).where(sql`${t.status} = 'awaiting_payment'`),
   check("orders_total", sql`${t.total} = ${t.itemsTotal} - ${t.discount} + ${t.deliveryFee} and ${t.discount} between 0 and ${t.itemsTotal}`),
@@ -109,6 +165,8 @@ export const orderItems = pgTable("order_items", {
   colour: text().notNull(),
   size: text().notNull(),
   price: integer().notNull(),
+  /** What the piece cost the store on that day, if it was known. */
+  cost: integer(),
   qty: smallint().notNull(),
 }, (t) => [index("order_items_order").on(t.orderId), check("order_items_qty", sql`${t.qty} between 1 and 10`)]);
 
@@ -118,6 +176,8 @@ export const orderEvents = pgTable("order_events", {
   orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
   status: text({ enum: ORDER_STATUS }).notNull(),
   note: text(),
+  /** Email of the team member who did it. Empty when the shopper or the store itself did. */
+  by: text(),
   at: at("at").notNull().defaultNow(),
 }, (t) => [index("order_events_order").on(t.orderId)]);
 
@@ -128,3 +188,75 @@ export const attempts = pgTable("attempts", {
   key: text().notNull(),
   at: at("at").notNull().defaultNow(),
 }, (t) => [index("attempts_key").on(t.key, t.at)]);
+
+export const RETURN_STATUS = ["requested", "approved", "received", "done", "rejected", "withdrawn"] as const;
+
+/** A request to send something back, for a refund or another size. */
+export const returns = pgTable("returns", {
+  id: serial().primaryKey(),
+  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  kind: text({ enum: ["refund", "exchange"] }).notNull(),
+  status: text({ enum: RETURN_STATUS }).notNull().default("requested"),
+  reason: text().notNull(),
+  comment: text(),
+  /** Where to send the money for an order paid in cash. */
+  upi: text(),
+  /** Worked out when it is asked for. 0 for an exchange. */
+  refund: integer().notNull(),
+  refundedAt: at("refunded_at"),
+  /** Razorpay's refund number, or the UPI reference typed in by the team. */
+  refundRef: text("refund_ref"),
+  /** Why it was turned down. The shopper sees this. */
+  answer: text(),
+  steps: jsonb().$type<{ status: string; at: string; by?: string }[]>().notNull().default([]),
+  createdAt: at("created_at").notNull().defaultNow(),
+}, (t) => [index("returns_order").on(t.orderId), index("returns_status").on(t.status), check("returns_refund", sql`${t.refund} >= 0`)]);
+
+export const returnItems = pgTable("return_items", {
+  id: serial().primaryKey(),
+  returnId: integer("return_id").notNull().references(() => returns.id, { onDelete: "cascade" }),
+  orderItemId: integer("order_item_id").notNull().references(() => orderItems.id, { onDelete: "cascade" }),
+  qty: smallint().notNull(),
+  /** The size wanted instead, for an exchange. */
+  newVariantId: integer("new_variant_id").references(() => variants.id),
+  /** Whether the returned piece went back on sale. Empty until it has been checked. */
+  restocked: boolean(),
+}, (t) => [index("return_items_return").on(t.returnId), check("return_items_qty", sql`${t.qty} > 0`)]);
+
+/** Product photos, always 3:4. The browser makes them smaller before they are sent. */
+export const photos = pgTable("photos", {
+  id: serial().primaryKey(),
+  productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  /** Empty when the photo suits every colour. */
+  colour: text(),
+  place: smallint().notNull(),
+  type: text({ enum: ["image/jpeg", "image/webp", "image/png"] }).notNull(),
+  data: bytes().notNull(),
+}, (t) => [index("photos_product").on(t.productId, t.place)]);
+
+export const MOVE_REASON = ["opening", "order", "order_ended", "return", "exchange", "received", "damaged", "counted", "corrected"] as const;
+
+/** Every change to stock: how many, why, and by whom. Added up, they always equal the stock. */
+export const stockMoves = pgTable("stock_moves", {
+  id: serial().primaryKey(),
+  variantId: integer("variant_id").notNull().references(() => variants.id, { onDelete: "cascade" }),
+  change: integer().notNull(),
+  /** The stock straight after this change. */
+  left: integer("stock_after").notNull(),
+  reason: text({ enum: MOVE_REASON }).notNull(),
+  note: text(),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+  by: text(),
+  at: at("at").notNull().defaultNow(),
+}, (t) => [index("stock_moves_variant").on(t.variantId, t.id), index("stock_moves_at").on(t.at)]);
+
+/** Money the store spends that is not the cost of a product, such as rent or courier bills. */
+export const expenses = pgTable("expenses", {
+  id: serial().primaryKey(),
+  day: date({ mode: "string" }).notNull(),
+  kind: text().notNull(),
+  amount: integer().notNull(),
+  note: text(),
+  by: text().notNull(),
+  createdAt: at("created_at").notNull().defaultNow(),
+}, (t) => [index("expenses_day").on(t.day), check("expenses_amount", sql`${t.amount} > 0`)]);

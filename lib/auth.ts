@@ -1,0 +1,62 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { connection } from "next/server";
+import { cache } from "react";
+import { endAllSessions, endSession, findSession, CODE_MINUTES, type Customer } from "./accounts.ts";
+import { store } from "./config.ts";
+import { db } from "./db/index.ts";
+import { emailReady } from "./email.ts";
+import type { Db } from "./orders.ts";
+
+/* Who is asking. Pages and Server Actions each check for themselves: a page that hides a button does not protect what the button does. */
+
+/** Signing in needs somewhere to keep accounts and a way to send codes. */
+export const accountsReady = db !== null && emailReady;
+
+const SESSION = "session";
+const ASKED = "sign_in";
+const options = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" } as const;
+
+const session = cache(async () => {
+  /* Whether a session has ended depends on the time now, so never work it out ahead of the request. */
+  await connection();
+  const key = (await cookies()).get(SESSION)?.value;
+  return db && key ? findSession(db, key) : null;
+});
+export const me = async (): Promise<Customer | null> => (await session())?.customer ?? null;
+
+export const keepSession = async (key: string) => { (await cookies()).set({ name: SESSION, value: key, ...options, maxAge: store.signedInDays * 86_400 }); };
+export async function dropSession(everywhere: boolean) {
+  const jar = await cookies();
+  const key = jar.get(SESSION)?.value;
+  const who = await me();
+  if (db && key) await (everywhere && who ? endAllSessions(db, who.id) : endSession(db, key));
+  jar.delete(SESSION);
+}
+
+/** Ties a code to the browser that asked for it. */
+export const askedKey = async () => (await cookies()).get(ASKED)?.value ?? null;
+export const keepAsked = async (key: string) => { (await cookies()).set({ name: ASKED, value: key, ...options, maxAge: CODE_MINUTES * 60 }); };
+export const dropAsked = async () => { (await cookies()).delete(ASKED); };
+
+/* The team: the email addresses in ADMIN_EMAILS, separated by commas. */
+const TEAM = new Set((process.env.ADMIN_EMAILS ?? "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean));
+export const isTeam = (c: Pick<Customer, "email"> | null) => c !== null && TEAM.has(c.email);
+
+export type Team = { db: Db; by: string };
+export type Entry = Team | "sign-in" | "again" | "no";
+
+/** May this person use the office? Team members sign in again after a few days, because a lost phone should not keep the shop open. */
+export async function officeEntry(): Promise<Entry> {
+  const s = await session();
+  if (!db || !s) return "sign-in";
+  if (!isTeam(s.customer)) return "no";
+  if (Date.now() - s.since.getTime() > store.teamDays * 86_400_000) return "again";
+  return { db, by: s.customer.email };
+}
+/** For Server Actions and downloads: stops anyone who is not on the team. */
+export async function team(): Promise<Team> {
+  const entry = await officeEntry();
+  if (typeof entry === "string") throw new Error("Not signed in as a team member");
+  return entry;
+}

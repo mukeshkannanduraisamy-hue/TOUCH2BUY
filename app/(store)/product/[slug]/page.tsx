@@ -55,7 +55,7 @@ export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
 async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "params">) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
-  const [reviews, products] = await Promise.all([getReviews(p.id), getProducts()]);
+  const [reviews, products, about] = await Promise.all([getReviews(p.id), getProducts(), getAbout(p.id)]);
   const { ids, text } = LOOK[p.category] ?? LOOK.Tops;
   const look = ids.flatMap((id) => products.find((x) => x.id === id && x.id !== p.id) ?? []).slice(0, 3);
   const tryOut = outfitHref(p);
@@ -66,8 +66,8 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
       <ProductView product={p} rating={reviews} />
 
       <section className="wrap facts" aria-label="Product information">
-        <div><h2>Description</h2><p>{getAbout(p.id) ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
-        <div><h2>Fabric and care</h2><p>{p.fabric}. {CARE[p.fabric] ?? DRY_CLEAN}</p></div>
+        <div><h2>Description</h2><p>{about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
+        <div><h2>Fabric and care</h2><p>{p.fabric}. {about.care ?? CARE[p.fabric] ?? DRY_CLEAN}</p></div>
         <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
         <div><h2>Details</h2><dl>{!isFreeSize(p) && <><dt>Model in the photos</dt><dd>173 cm (5 ft 8 in) tall, wears size S. Sample details.</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>SAMPLE-{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
       </section>

@@ -6,10 +6,10 @@ import { STATES } from "@/lib/config";
 import { stateOf } from "@/lib/pincodes";
 import { Icon } from "./Icon";
 
-type Props = { id: string; start?: Partial<Address> | null; /** Problems the server found. */ found?: AddressErrors; city?: string; /** Shown under the pincode. */ children?: React.ReactNode; onPincode?: (pincode: string) => void; onDone: (address: Address) => void; disabled?: boolean; extra?: React.ReactNode };
+type Props = { id: string; start?: Partial<Address> | null; /** Problems the server found. */ found?: AddressErrors; city?: string; /** Shown under the pincode. */ children?: React.ReactNode; onPincode?: (pincode: string) => void; onDone: (address: Address) => void; disabled?: boolean; extra?: React.ReactNode; /** False leaves out the email field. */ email?: boolean };
 
 /** Address fields. Used at checkout and in the account, so both ask for the same things and check them the same way. */
-export function AddressForm({ id, start, found, city, children, onPincode, onDone, disabled, extra }: Props) {
+export function AddressForm({ id, start, found, city, children, onPincode, onDone, disabled, extra, email = true }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<AddressErrors>(found ?? {});
   const input = (name: string) => form.current?.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
@@ -63,7 +63,7 @@ export function AddressForm({ id, start, found, city, children, onPincode, onDon
             {field("pincode", "Pincode", { inputMode: "numeric", autoComplete: "postal-code", maxLength: 6 })}
             <div role="status">{children}</div>
           </div>
-          {field("email", "Email (optional)", { type: "email", inputMode: "email", autoComplete: "email" })}
+          {email && field("email", "Email (optional)", { type: "email", inputMode: "email", autoComplete: "email" })}
         </div>
         <div className="pair">
           {field("line1", "Flat, house or building", { autoComplete: "address-line1" })}
@@ -84,6 +84,6 @@ export function AddressForm({ id, start, found, city, children, onPincode, onDon
   );
 }
 
-export function AddressText({ of: a, name = true }: { of: Pick<Address, "name" | "mobile" | "line1" | "line2" | "landmark" | "city" | "state" | "pincode">; name?: boolean }) {
-  return <>{name && <b className="block">{a.name}</b>}{a.line1}, {a.line2}<br />{a.landmark && <>{a.landmark}<br /></>}{a.city}, {a.state} {a.pincode}<br />{a.mobile}</>;
+export function AddressText({ of: a }: { of: Pick<Address, "name" | "mobile" | "line1" | "line2" | "landmark" | "city" | "state" | "pincode"> }) {
+  return <><b className="block">{a.name}</b>{a.line1}, {a.line2}<br />{a.landmark && <>{a.landmark}<br /></>}{a.city}, {a.state} {a.pincode}<br />{a.mobile}</>;
 }
