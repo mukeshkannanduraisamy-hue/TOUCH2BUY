@@ -1,6 +1,7 @@
 /* Checks the Phase 1 mockups against the brief, using the sample data.
    Serve /design, then: node tests/design-check.js http://localhost:4173/
-   Add "layout", "home", "list" or "product" to run one part. The parts do not depend on each other. */
+   Add "layout", "home", "list" or "product" to run one part. The parts do not depend on each other.
+   For a site behind a login, set STORAGE_STATE to a saved Playwright session file (never commit that file). */
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -22,7 +23,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
 
   const b = await chromium.launch();
   const open = async (file, w = 1440, h = 900, extra = {}) => {
-    const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800, isMobile: w < 800, ...extra });
+    const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800, isMobile: w < 800, storageState: process.env.STORAGE_STATE, ...extra });
     const p = await c.newPage();
     p.on("pageerror", (e) => ok(`no script error on ${file} at ${w}`, false, e.message));
     p.on("console", (m) => m.type() === "error" && ok(`no console error on ${file} at ${w}`, false, m.text()));
@@ -223,7 +224,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   for (const f of Object.values(PAGES)) { await p.goto(BASE + f); hrefs.push(...await p.$$eval("a[href]", (a) => a.map((x) => [x.getAttribute("href"), x.dataset.soon, x.dataset.guide]))); }
   eq("no dead # links", hrefs.filter(([h, s, g]) => h === "#" && s === undefined && g === undefined), []);
   const local = [...new Set(hrefs.map(([h]) => h.split(/[?#]/)[0]).filter(Boolean))];
-  for (const l of local) ok(`link ${l}`, (await p.request.get(BASE + l)).status() === 200);
+  for (const l of local) ok(`link ${l}`, await p.evaluate(async (u) => (await fetch(u)).status, BASE + l) === 200);
   await done(p);
 
   }
