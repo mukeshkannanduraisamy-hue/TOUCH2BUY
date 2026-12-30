@@ -88,6 +88,9 @@ p > button.link { display: inline; min-height: 0; }
 .price > span:not(.sr) { font-size: var(--text-s); }
 .is-sale { color: var(--sale); }
 .dots { display: flex; align-items: center; flex-wrap: wrap; font-size: var(--text-s); color: var(--ink-secondary); line-height: 24px; }
+.card-price { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s1); flex-wrap: wrap; }
+.card-rate { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-s); line-height: 24px; }
+.card-rate .icon { width: 12px; height: 12px; }
 .dots-one { column-gap: var(--s1); min-height: 24px; }
 /* Each colour is 44px to touch, but only the dot shows. The first one lines up with the text above. */
 .dots:not(.dots-one) { margin: -10px 0 -10px -14px; position: relative; z-index: 2; width: fit-content; }
@@ -170,7 +173,11 @@ tbody .note { font-weight: 400; }
 .footer { background: var(--soft); margin-top: var(--s8); padding-block: var(--s6) var(--s3); }
 .foot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--gutter); }
 .foot-grid > :first-child { grid-column: 1 / -1; }
-.foot-shop { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gutter); }
+/* Phones have the Categories tab, so the footer needs only one link to them */
+.foot-shop { display: none; }
+.foot-nav-shop .link { display: inline-flex; align-items: center; min-height: 44px; }
+@media (min-width: 1024px) { .foot-shop { display: grid; } }
+.foot-shop {  grid-template-columns: 1fr 1fr; column-gap: var(--gutter); }
 .foot-id { grid-column: 1 / -1; display: grid; gap: var(--s2); overflow-wrap: anywhere; align-content: start; }
 .footer h2 { font: 600 var(--text-m)/24px var(--font-body); margin-bottom: var(--s1); }
 .footer li :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }

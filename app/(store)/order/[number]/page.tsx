@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Photo } from "@/components/bits";
 import { BackToBag, FinishPaying } from "@/components/OrderActions";
+import { AddressText } from "@/components/AddressForm";
+import { OrderProgress } from "@/components/OrderProgress";
 import { Totals } from "@/components/Summary";
 import { isDrawn } from "@/lib/catalogue";
 import { store } from "@/lib/config";
@@ -28,22 +30,22 @@ async function OrderContent({ params }: Pick<PageProps<"/order/[number]">, "para
   if (!mine) return (
     <div className="empty">
       <h1>We can’t show this order here</h1>
-      <p>To keep addresses private, an order opens only in the browser that placed it. Check the order number, or open the link on the phone or computer you used.</p>
-      <Link className="btn" href="/shop">See all clothing</Link>
+      <p>To keep addresses private, the full order opens only in the browser that placed it. You can still see where it is with the order number and your mobile number.</p>
+      <Link className="btn" href="/track">Track an order</Link>
     </div>
   );
-  const { order: o, items, held } = mine;
-  const coming = held || (o.status !== "awaiting_payment" && o.status !== "expired" && o.status !== "cancelled");
+  const { order: o, items, events, held } = mine;
   const pieces = items.reduce((a, i) => a + i.qty, 0);
   return (
     <>
       <Heading {...mine} />
+      <OrderProgress status={o.status} events={events} deliverBy={o.deliverBy} />
       <div className="split">
         <div className="order-facts">
           <dl>
             <div><dt>Order number</dt><dd><b>{o.number}</b></dd></div>
-            {coming && <div><dt>Delivery by</dt><dd>{showDay(o.deliverBy.getTime())}</dd></div>}
-            <div><dt>Deliver to</dt><dd>{o.name}<br />{o.line1}, {o.line2}<br />{o.landmark && <>{o.landmark}<br /></>}{o.city}, {o.state} {o.pincode}<br />{o.mobile}</dd></div>
+            {held && <div><dt>Delivery by</dt><dd>{showDay(o.deliverBy.getTime())}</dd></div>}
+            <div><dt>Deliver to</dt><dd><AddressText of={o} /></dd></div>
             <div><dt>Payment</dt><dd>{payment(o, held)}</dd></div>
           </dl>
         </div>
@@ -82,11 +84,20 @@ function Heading({ order: o, items, held }: FullOrder) {
     <div className="order-head"><h1>We could not complete this order</h1><p>Your payment reached us after we had stopped holding the items, and they were no longer available at the same price. {o.paymentStatus === "refunded" ? `We have sent ${inr(o.total)} back to the account you paid from.` : `We are returning ${inr(o.total)} to the account you paid from.`}</p></div>
   );
   if (o.status === "cancelled") return <div className="order-head"><h1>This order was cancelled</h1><p>Nothing was charged.</p></div>;
+  const said: Partial<Record<typeof o.status, [string, string]>> = {
+    placed: ["Order placed", o.paymentStatus === "paid" ? `Thank you. We have received your payment of ${inr(o.total)}.` : `Thank you. Keep ${inr(o.total)} ready to pay when it arrives.`],
+    packed: ["Packed and ready to go", "The courier collects it next."],
+    shipped: ["On its way", `It should reach you by ${showDay(o.deliverBy.getTime())}.`],
+    out_for_delivery: ["Out for delivery today", o.paymentStatus === "due" ? `Keep ${inr(o.total)} ready.` : "The courier will call you when they are near."],
+    delivered: ["Delivered", `You can return or exchange within ${store.returnDays} days.`],
+  };
+  const [title, text] = said[o.status]!;
   return (
     <div className="order-head">
-      <h1>Order placed</h1>
-      <p>{o.paymentStatus === "paid" ? `We have received your payment of ${inr(o.total)}.` : `Keep ${inr(o.total)} ready to pay when it arrives.`} You have {store.returnDays} days after delivery to return or exchange.</p>
-      <p className="note">Test store: nothing will be sent. Keep the order number to refer to this order.</p>
+      <h1>{title}</h1>
+      <p>{text}</p>
+      {o.status === "placed" && <p className="note">Test store: nothing will be sent. To see this order on another phone or computer, use <Link className="link" href="/track">Track an order</Link> with the number <b className="whitespace-nowrap">{o.number}</b> and your mobile number.</p>}
+      <div className="actions"><Link className="btn btn-line" href="/shop">Continue shopping</Link></div>
     </div>
   );
 }

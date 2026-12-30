@@ -58,6 +58,8 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     return f;
   };
   const settled = async (p) => { await p.waitForTimeout(80); await p.waitForFunction(() => { const x = document.querySelector('button[form="checkout"]') ?? document.querySelector(".split"); return x?.getAttribute("aria-busy") === "false"; }); };
+  /* From the address to the payment stage, then the way to pay */
+  const pays = async (p, how) => { await submit(p); await p.waitForSelector("[name=method]"); await settled(p); if (how) await p.check(`[value=${how}]`); await settled(p); };
   const submit = (p) => p.locator('button[form="checkout"] >> visible=true').click();
   const arrive = async (p) => { await p.waitForURL(/\/order\//); await p.waitForSelector(".order-head"); };
 
@@ -72,16 +74,18 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     ok("sold-out item is not charged", (await text(p, ".totals .grand")).endsWith("₹4,597"));
     await p.locator("text=Remove sold-out item >> visible=true").click(); await p.waitForSelector('a[href="/checkout"] >> visible=true');
     eq("focus goes to the heading", await p.evaluate(() => document.activeElement.tagName), "H1");
-    await p.selectOption('[data-line="p02"] select', "3"); await settled(p);
+    for (let i = 0; i < 2; i++) await p.click('[data-line="p02"] [data-more-of]'); await settled(p);
     ok("quantity changes the total", (await text(p, ".totals .grand")).endsWith("₹6,195"), await text(p, ".totals .grand"));
-    await p.fill("#coupon", "wrong"); await p.click("text=Apply"); await p.waitForSelector("#coupon-error .error");
+    await p.click(".coupon summary"); await p.fill("#coupon", "wrong"); await p.click("text=Apply"); await p.waitForSelector("#coupon-error .error");
     ok("wrong coupon explained", (await text(p, "#coupon-error")).includes("don’t recognise"));
     await p.fill("#coupon", " sample10 "); await p.press("#coupon", "Enter"); await p.waitForSelector(".coupon-on");
     ok("coupon applied and capped at ₹500", (await text(p, ".totals")).includes("−₹500") && (await text(p, ".totals .grand")).endsWith("₹5,695"));
-    await p.click(".coupon-on button"); await p.waitForSelector("#coupon");
+    ok("savings are the coupon plus the sale price", (await text(p, ".saving")) === "You save ₹2,100 on this order", await text(p, ".saving"));
+    await p.click(".coupon-on button"); await p.waitForSelector(".coupon");
     await p.click('[data-line="p01"] >> text=Move to wishlist'); await settled(p);
     eq("moved to wishlist", [await p.evaluate(() => localStorage.getItem("wishlist")), await p.$$eval(".line", (l) => l.length)], ['["p01"]', 1]);
-    await p.selectOption('[data-line="p02"] select', "1"); await settled(p);
+    for (let i = 0; i < 2; i++) await p.click('[data-line="p02"] [data-less]'); await settled(p);
+    ok("quantity stops at one", await p.isDisabled('[data-line="p02"] [data-less]'));
     ok("delivery charge and how to avoid it", (await text(p, ".totals")).includes("Delivery₹79") && (await text(p, ".side")).includes("₹201 more for free delivery"), await text(p, ".side"));
     await p.click("[data-remove]"); await p.waitForSelector(".empty");
     ok("empty bag has a way on", (await text(p, ".empty")).includes("Your bag is empty") && await p.isVisible('.empty a[href="/shop"]'));
@@ -136,10 +140,18 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await fill(p);
     eq("messages go as fields are fixed", await p.$$eval(".field > .error", (e) => e.length), 0);
     ok("delivery date shown", /Delivery by \w{3}, \d+ \w+ to Chennai 600001/.test(await text(p, "#checkout")));
+    await p.fill("#f-city", ""); await p.selectOption("#f-state", { index: 0 }).catch(() => {}); await p.evaluate(() => { document.querySelector("#f-state").value = ""; }); await p.fill("#f-pincode", "682001"); await settled(p); await p.waitForFunction(() => document.querySelector("#f-city").value !== "");
+    eq("the pincode fills in the city and state", [await p.inputValue("#f-city"), await p.inputValue("#f-state")], ["Kochi", "Kerala"]);
+    await p.fill("#f-city", "Chennai"); await p.selectOption("#f-state", "Tamil Nadu");
+    ok("the order can be checked without leaving the form", (await p.isVisible(".peek summary")) && (await text(p, ".peek summary")).includes("₹1,998"));
     await p.fill("#f-pincode", "744101"); await settled(p); await p.waitForSelector("text=We do not deliver to"); ok("undeliverable pincode explained", true);
-    await p.fill("#f-pincode", "781001"); await settled(p);
+    await submit(p); await p.waitForSelector("[name=method]"); await settled(p);
+    ok("no order to a place we do not reach", await p.locator('button[form="checkout"] >> visible=true').isDisabled() && (await text(p, ".deliver-to")).includes("We do not deliver to"));
+    await p.goBack(); await p.waitForSelector("#f-pincode"); eq("Back returns to the typed address", await p.inputValue("#f-name"), "Test Person");
+    await p.fill("#f-pincode", "781001"); await settled(p); await pays(p);
     ok("no COD where it is not offered", await p.isDisabled("[value=cod]") && (await text(p, "#checkout")).includes("Not offered in Guwahati 781001"));
-    await p.fill("#f-pincode", "600001"); await settled(p); await p.check("[value=cod]");
+    await p.click("text=Change"); await p.waitForSelector("#f-pincode"); await p.fill("#f-pincode", "600001"); await settled(p); await pays(p, "cod");
+    ok("everything to check is on the payment stage", (await text(p, "#checkout")).includes("12 Test House") && /Delivery by \w{3}, \d+ \w+/.test(await text(p, "#checkout")) && (await text(p, "#checkout")).includes("Mulmul A-line kurta"));
     eq("button says what it does", await p.locator('button[form="checkout"] >> visible=true').textContent(), "Place order");
     const seen = p.locator('button[form="checkout"] >> visible=true'); await seen.dblclick(); await arrive(p);
     const o = await orderRow(p);
@@ -147,6 +159,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     ok("the internet address is stored only as a code", /^[\w-]{24}$/.test(o.connection) && !JSON.stringify(o).includes("198.51."));
     eq("double tap made one order", [(await sql("select count(*)::int n from orders where mobile=$1", [o.mobile]))[0].n, await stock("p04", "Sage", "M")], [1, before - 2]);
     ok("order page", (await text(p, "h1")) === "Order placed" && (await text(p, "main")).includes("Cash on Delivery: ₹1,998") && (await text(p, "main")).includes(o.number));
+    eq("progress shows one step done", [await p.$$eval(".progress .is-done", (x) => x.length), await text(p, '.progress [aria-current="step"] b')], [1, "Order placed"]);
     eq("bag emptied", await p.evaluate(() => localStorage.getItem("bag")), "[]");
     await p.click('[data-count], a[href="/bag"] >> visible=true'); await p.click(".empty .link"); await p.waitForURL(/\/order\//); await p.waitForSelector(".order-head"); ok("empty bag links to the last order", p.url().endsWith(o.number));
     const cookie = (await p.context().cookies(p.url())).find((c) => c.name === "order_key");
@@ -154,13 +167,36 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     const url = p.url(); await p.reload(); await p.waitForSelector(".order-head"); ok("order opens again in this browser", true); await done(p);
     p = await open("/shop"); await p.goto(url); await p.waitForSelector(".empty");
     ok("a stranger with the link sees nothing private", (await text(p, "h1")).includes("can’t show") && !(await p.content()).includes("Test House") && !(await p.content()).includes(o.mobile));
+    /* Tracking from another device */
+    const find = async (n, m) => { await p.fill("#t-number", n); await p.fill("#t-mobile", m); await p.click(".track-form .btn"); await p.waitForFunction(() => document.querySelector(".track-form .btn").getAttribute("aria-busy") === "false"); return text(p, ".track [role=status]"); };
+    await p.click('main a[href="/track"]'); await p.waitForSelector("#t-number");
+    const none = "No order matches that order number and mobile number. Check both and try again.";
+    eq("tracking: a wrong mobile and a wrong number get the same answer", [await find(o.number, "9999999999"), await find("ZZZZ-ZZZZ", o.mobile)], [none, none]);
+    ok("tracking: bad entries are explained", (await find("12", o.mobile)).includes("8 letters and numbers") && (await find(o.number, "12")).includes("10-digit"));
+    const seenIt = await find(o.number.toLowerCase().replace("-", " "), "+91 " + o.mobile);
+    ok("tracking works without the cookie, and shows nothing private", seenIt.includes(`Order ${o.number}`) && seenIt.includes("Order placed") && seenIt.includes("Mulmul") && !/Test House|Test Person|₹/.test(seenIt), seenIt);
+    await sql("insert into order_events (order_id, status) values ($1,'packed'),($1,'shipped')", [o.id]); await sql("update orders set status='shipped' where id=$1", [o.id]);
+    await find(o.number, o.mobile); eq("tracking follows the order", await p.$$eval(".progress .is-done", (x) => x.length), 3);
+    for (let i = 0; i < 8; i++) await find(o.number, "9999999999");
+    ok("guessing is stopped", (await find(o.number, o.mobile)).includes("too many times"));
     await done(p);
     p = await open("/shop?q=mulmul"); await p.waitForSelector('[data-id="p04"]'); await p.goto(BASE + "/product/mulmul-a-line-kurta"); await p.waitForSelector(".details");
     await done(p);
 
+    /* Coming back to a shop that remembers the address, but only when asked to */
+    p = await open("/checkout", [line("p02", "White", "M", 1)]); await fill(p); await p.check("[name=keep]"); await pays(p, "cod"); await submit(p); await arrive(p);
+    await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line("p02", "White", "M")); await p.goto(BASE + "/checkout"); await p.waitForSelector(".address-row");
+    ok("remembered address is offered", (await text(p, ".address-row")).includes("12 Test House") && !(await p.$("#f-name")));
+    await pays(p, "cod"); await submit(p); await arrive(p); ok("second order without typing anything", (await text(p, "h1")) === "Order placed");
+    await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line("p02", "White", "M")); await p.goto(BASE + "/checkout"); await p.click("text=Edit this address"); await p.waitForSelector("#f-line1");
+    eq("it can be edited", await p.inputValue("#f-line1"), "12 Test House"); await p.uncheck("[name=keep]"); await pays(p);
+    eq("and forgotten", await p.evaluate(() => localStorage.getItem("address")), "null"); await done(p);
+    p = await open("/checkout", [line("p02", "White", "L", 1)]); await fill(p); await pays(p, "cod");
+    eq("not remembered unless asked", await p.evaluate(() => JSON.parse(localStorage.getItem("address") ?? "null")), null); await done(p);
+
     /* Someone else buys the last piece while this shopper fills in the form */
     p = await open("/checkout", [line("p10", "Teal", "S", 1)]); const [any] = await sql("select product_id, colour, size, stock from variants where product_id='p24' and stock > 0 limit 1");
-    await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line(any.product_id, any.colour, any.size)); await p.reload(); await fill(p); await p.check("[value=cod]");
+    await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line(any.product_id, any.colour, any.size)); await p.reload(); await fill(p); await pays(p, "cod");
     await sql("update variants set stock=0 where product_id=$1 and colour=$2 and size=$3", [any.product_id, any.colour, any.size]);
     await submit(p); await p.waitForSelector(".empty"); ok("sold out during checkout: stopped and explained", (await text(p, ".empty")).includes("sold out"));
     await sql("update variants set stock=$4 where product_id=$1 and colour=$2 and size=$3", [any.product_id, any.colour, any.size, any.stock]);
@@ -168,30 +204,30 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
 
     /* The price changes while the form is open */
     p = await open("/checkout", [line("p22", (await sql("select colour from variants where product_id='p22' and stock>1 limit 1"))[0].colour, (await sql("select size from variants where product_id='p22' and stock>1 limit 1"))[0].size)]);
-    await fill(p); await p.check("[value=cod]"); const [{ price }] = await sql("select price from products where id='p22'");
-    await sql("update products set price=price+100, mrp=null where id='p22'"); await submit(p); await p.waitForSelector('.side [role="alert"]');
-    ok("new price shown before charging it", (await text(p, '.side [role="alert"]')).includes("price of something in your bag has changed")); await settled(p);
-    ok("typed address is kept", (await p.inputValue("#f-name")) === "Test Person");
+    await fill(p); await pays(p, "cod"); const [{ price }] = await sql("select price from products where id='p22'");
+    await sql("update products set price=price+100, mrp=null where id='p22'"); await submit(p); await p.waitForSelector('.checkout-alert');
+    ok("new price shown before charging it", (await text(p, '.checkout-alert')).includes("price of something in your bag has changed")); await settled(p);
+    ok("typed address is kept", (await text(p, ".deliver-to")).includes("Test Person"));
     await submit(p); await arrive(p); eq("second try orders at the new price", (await orderRow(p)).items_total, price + 100);
     await done(p);
 
     /* The connection drops after the server saved the order */
-    p = await open("/checkout", [line("p02", "Black", "M", 1)]); const f = await fill(p); await p.check("[value=cod]"); await settled(p);
-    await p.context().route("**/checkout", async (r) => { if (r.request().method() !== "POST") return r.continue(); await r.fetch(); await r.abort(); });
-    await submit(p); await p.waitForSelector('.side [role="alert"]'); ok("lost connection explained", (await text(p, '.side [role="alert"]')).includes("not be charged twice"));
-    await p.context().unroute("**/checkout"); await submit(p); await arrive(p);
+    p = await open("/checkout", [line("p02", "Black", "M", 1)]); const f = await fill(p); await pays(p, "cod");
+    await p.context().route("**/checkout*", async (r) => { if (r.request().method() !== "POST") return r.continue(); await r.fetch(); await r.abort(); });
+    await submit(p); await p.waitForSelector('.checkout-alert'); ok("lost connection explained", (await text(p, '.checkout-alert')).includes("not be charged twice"));
+    await p.context().unroute("**/checkout*"); await submit(p); await arrive(p);
     eq("trying again finds the same order", (await sql("select count(*)::int n from orders where mobile=$1", [f.mobile]))[0].n, 1);
     await done(p);
 
     /* Calling the server directly with nonsense */
-    p = await open("/checkout", [line("p02", "White", "L", 1)]); await fill(p, { name: "<img src=x onerror=window.hacked=1>" }); await p.check("[value=cod]"); await submit(p); await arrive(p);
+    p = await open("/checkout", [line("p02", "White", "L", 1)]); await fill(p, { name: "<img src=x onerror=window.hacked=1>" }); await pays(p, "cod"); await submit(p); await arrive(p);
     ok("text typed into the form cannot run", !(await p.evaluate(() => window.hacked)) && (await text(p, ".order-facts")).includes("<img src=x"));
     await done(p);
   }
 
   if (part("pay")) {
     const [kurta] = await sql("select colour, size from variants where product_id='p02' and colour='Indigo' order by stock desc limit 1");
-    const start = async (act, bag = [line("p02", kurta.colour, kurta.size)], opts = {}) => { const p = await open("/checkout", bag, { act, ...opts }); await fill(p); await p.check("[value=online]"); await settled(p); await submit(p); await arrive(p); return p; };
+    const start = async (act, bag = [line("p02", kurta.colour, kurta.size)], opts = {}) => { const p = await open("/checkout", bag, { act, ...opts }); await fill(p); await pays(p, "online"); await submit(p); await arrive(p); return p; };
     let p = await start("pay", undefined, { w: 390, h: 844 }); let o = await orderRow(p);
     eq("paid order", [o.status, o.payment_status, Boolean(o.razorpay_payment_id), await text(p, "h1")], ["placed", "paid", true, "Order placed"]);
     const opt = await p.evaluate(() => window.rzpOptions);
@@ -212,7 +248,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     eq("a forged success is not believed", [o.status, o.payment_status, await text(p, "h1")], ["awaiting_payment", "pending", "Payment not finished"]);
     await pay(o.razorpay_order_id); await p.waitForSelector("h1:has-text('Order placed')", { timeout: 12000 }); ok("page notices a payment made elsewhere", true); await done(p);
 
-    p = await open("/checkout", [line("p02", kurta.colour, kurta.size)], { w: 390, h: 844, act: "wait" }); await fill(p); await p.check("[value=online]"); await settled(p); await p.locator("[value=cod]").scrollIntoViewIfNeeded(); await submit(p); await p.waitForSelector("h1:has-text('Opening payment')"); await p.waitForTimeout(100);
+    p = await open("/checkout", [line("p02", kurta.colour, kurta.size)], { w: 390, h: 844, act: "wait" }); await fill(p); await pays(p, "online"); await p.locator("[value=cod]").scrollIntoViewIfNeeded(); await submit(p); await p.waitForSelector("h1:has-text('Opening payment')"); await p.waitForTimeout(100);
     ok("on a phone the payment message is in view", await p.evaluate(() => { const r = document.querySelector("main h1").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })); await arrive(p); await done(p);
     p = await start("blocked"); eq("Razorpay script blocked: order kept, can retry", await text(p, "h1"), "Payment not finished"); await done(p);
 
@@ -238,7 +274,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     /* Paying after the held time, when the last piece has gone to someone else */
     const [v] = await sql("select id, colour, size, stock from variants where product_id='p20' and stock > 0 order by id limit 1"); await sql("update variants set stock=1 where id=$1", [v.id]);
     p = await start("dismiss", [line("p20", v.colour, v.size)]); o = await orderRow(p); await sql("update orders set held_until=now() - interval '1 minute' where id=$1", [o.id]); await p.goto("about:blank");
-    let p2 = await open("/checkout", [line("p20", v.colour, v.size)], { act: "pay" }); await p2.waitForSelector("#checkout"); await fill(p2); await settled(p2); await submit(p2); await arrive(p2).catch(() => {});
+    let p2 = await open("/checkout", [line("p20", v.colour, v.size)], { act: "pay" }); await p2.waitForSelector("#checkout"); await fill(p2); await pays(p2, "online"); await submit(p2); await arrive(p2).catch(() => {});
     eq("expired stock goes to the next shopper", [(await state())[0], (await orderRow(p2)).payment_status], ["expired", "paid"]); await done(p2);
     await p.goto(`${BASE}/order/${o.number}`); await p.waitForSelector(".order-head"); eq("expired order explained", await text(p, "h1"), "This order was not paid for");
     const late = await pay(o.razorpay_order_id); await p.reload(); await p.waitForSelector("h1:has-text('could not complete')", { timeout: 12000 });
@@ -250,8 +286,8 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
 
     /* Razorpay is down */
     const [d] = await sql("select colour, size, stock from variants where product_id='p14' and stock > 4 order by id limit 1");
-    p = await open("/checkout", [line("p14", d.colour, d.size)]); await fill(p); await p.check("[value=online]"); await settled(p); await down(true); await submit(p); await p.waitForSelector('.side [role="alert"]'); await down(false);
-    ok("Razorpay down: nothing charged, stock returned", (await text(p, '.side [role="alert"]')).includes("nothing was charged") && (await stock("p14", d.colour, d.size)) === d.stock);
+    p = await open("/checkout", [line("p14", d.colour, d.size)]); await fill(p); await pays(p, "online"); await down(true); await submit(p); await p.waitForSelector('.checkout-alert'); await down(false);
+    ok("Razorpay down: nothing charged, stock returned", (await text(p, '.checkout-alert')).includes("nothing was charged") && (await stock("p14", d.colour, d.size)) === d.stock);
     await settled(p); await submit(p); await arrive(p); eq("works on the next try", (await orderRow(p)).payment_status, "paid"); await done(p);
   }
 

@@ -1,77 +1,85 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { confirmPayment, submitOrder } from "@/app/actions/checkout";
-import { checkAddress, LIMITS, type Address, type AddressErrors } from "@/lib/address";
-import { STATES, store } from "@/lib/config";
+import type { Address, AddressErrors } from "@/lib/address";
+import { addressStore, typedAddress } from "@/lib/checkout-store";
+import { store } from "@/lib/config";
 import { bagStore, codeStore, orderStore, pinStore, useDeviceStore } from "@/lib/device-store";
-import { inr, sizeText } from "@/lib/format";
+import { inr, plural, sizeText } from "@/lib/format";
 import { openRazorpay } from "@/lib/open-razorpay";
+import type { QuoteLine } from "@/lib/pricing";
 import { useQuote } from "@/lib/use-quote";
 import { useStickyColumn } from "@/lib/use-sticky-column";
+import { AddressForm, AddressText } from "./AddressForm";
 import { Photo } from "./bits";
 import { Icon } from "./Icon";
 import { Notes, Totals } from "./Summary";
 
 const newAttempt = () => crypto.randomUUID();
+const same = (a: Address, b: Address) => JSON.stringify(a) === JSON.stringify(b);
 
-export function CheckoutView() {
+/** Two stages on one page: the address, then payment with everything to check. The browser's Back button moves between them.
+    `account`: addresses from the shopper's account, newest used first. */
+export function CheckoutView({ account = [], email = "" }: { account?: Address[]; email?: string }) {
   const router = useRouter();
   const pincode = useDeviceStore(pinStore);
+  const kept = useDeviceStore(addressStore);
   const { hydrated, lines, quote: q, notes, failed, pending, reload } = useQuote(pincode);
-  const form = useRef<HTMLFormElement>(null);
   const side = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLHeadingElement>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
   const attempt = useRef<string | null>(null);
-  const [errors, setErrors] = useState<AddressErrors>({});
+  const [address, setAddress] = useState<Address | null>(typedAddress.get);
+  const [form, setForm] = useState<{ start: Partial<Address> | null } | null>(null);
+  const [found, setFound] = useState<AddressErrors>();
   const [message, setMessage] = useState<string | null>(null);
   const [step, setStep] = useState<"form" | "sending" | "paying" | "leaving">("form");
   const [wanted, setWanted] = useState<"online" | "cod" | null>(null);
+  const paying = useSearchParams().get("step") === "payment" && address !== null;
   useStickyColumn(side);
-  /* The button is far down the page on a phone, so bring the message that replaces the form into view. */
+  /* The button is at the bottom of a phone screen, so bring what it opened into view. */
   const away = step === "paying" || step === "leaving";
   useEffect(() => { if (away) window.scrollTo(0, 0); }, [away]);
+  const first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } window.scrollTo(0, 0); top.current?.focus({ preventScroll: true }); }, [paying]);
+  useEffect(() => { if (message) alert.current?.scrollIntoView({ block: "center" }); }, [message]);
 
   if (away) return <div className="empty" role="status"><h1>{step === "paying" ? "Opening payment" : "Opening your order"}</h1><p>{step === "paying" ? "Finish paying in the Razorpay window. Your items are being held." : "One moment."}</p></div>;
   if (hydrated && !lines.length) return <div className="empty"><h1>Checkout</h1><Notes notes={notes} /><p>Your bag is empty.</p><Link className="btn" href="/shop">See all clothing</Link></div>;
   if (failed && !q) return <div className="empty" role="alert"><h1>Checkout</h1><p>Checkout did not load. Your bag is safe and nothing was ordered.</p><button className="btn" type="button" onClick={reload}>Try again</button></div>;
-  if (!q) return <><h1>Checkout</h1><div role="status" className="split"><span className="sr">Loading checkout</span><div className="grid content-start gap-2" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <div key={i} className="bone h-6" />)}</div><div className="side" aria-hidden="true"><div className="bone h-20" /></div></div></>;
+  if (!q) return <CheckoutSkeleton />;
   if (!q.open) return <div className="empty"><h1>Checkout is not open yet</h1><p>This is a test store without an order system connected. Your bag is kept on this device.</p><Link className="btn" href="/bag">Back to bag</Link></div>;
   if (q.lines.some((l) => l.qty === 0) || !q.lines.length) return <div className="empty"><h1>Checkout</h1><p>Something in your bag has sold out. Remove it to continue.</p><Link className="btn" href="/bag">Back to bag</Link></div>;
 
-  const codBlocked = q.codBlocked;
-  const method = !q.online ? "cod" : codBlocked ? "online" : wanted ?? "online";
-  const canPay = method === "online" ? q.online : !codBlocked;
-  const notServed = q.delivery?.status === "not-served" ? q.delivery.to : null;
+  const saved = [...account, ...(kept && !account.some((a) => same(a, kept)) ? [kept] : [])];
+  const chosen = saved.find((a) => address && same(a, address)) ?? saved[0];
+  const picking = !form && saved.length > 0 && !(address && !saved.some((a) => same(a, address)));
+  const method = !q.online ? "cod" : q.codBlocked ? "online" : wanted ?? "online";
+  const canPay = method === "online" ? q.online : !q.codBlocked;
+  const d = q.delivery;
+  const served = d?.status !== "not-served";
   const busy = step === "sending";
+  const pieces = q.lines.reduce((a, l) => a + l.qty, 0);
+  const setPin = (p: string) => { if (p !== pinStore.get()) pinStore.set(p); };
 
-  const focusFirst = (e: AddressErrors) => requestAnimationFrame(() => {
-    const field = [...(form.current?.elements ?? [])].find((el) => (el as HTMLInputElement).name in e);
-    (field as HTMLElement | undefined)?.focus();
-  });
-
-  /* While someone fixes a mistake, take its message away as soon as it is right. */
-  function recheck(e: React.FormEvent) {
-    const key = (e.target as HTMLInputElement).name as keyof Address;
-    if (!errors[key]) return;
-    const now = checkAddress(Object.fromEntries(new FormData(form.current!))).errors?.[key];
-    setErrors((old) => { const next = { ...old }; if (now) next[key] = now; else delete next[key]; return next; });
+  function toPayment(a: Address, keep?: boolean) {
+    setFound(undefined); setMessage(null); setForm(null); setAddress(a); setPin(a.pincode);
+    typedAddress.set(a);
+    if (keep !== undefined) addressStore.set(keep ? a : null);
+    window.history.pushState(null, "", "/checkout?step=payment");
   }
+  const toAddress = () => { setMessage(null); window.history.back(); };
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (busy || !q || !canPay) return;
-    const address = Object.fromEntries(new FormData(form.current!)) as Record<string, string>;
-    const checked = checkAddress(address);
-    setMessage(null);
-    if (checked.errors) { setErrors(checked.errors); return focusFirst(checked.errors); }
-    setErrors({});
-    setStep("sending");
+  async function order() {
+    if (busy || !q || !address || !canPay || !served) return;
+    setMessage(null); setStep("sending");
     attempt.current ??= newAttempt();
     try {
-      const r = await submitOrder({ attempt: attempt.current, lines: q.lines.map(({ id, colour, size, qty }) => ({ id, colour, size, qty })), address: checked.value, method, code: q.coupon?.code ?? "", expectedTotal: q.total });
-      if (r.status === "invalid") { setErrors(r.errors); setStep("form"); return focusFirst(r.errors); }
+      const r = await submitOrder({ attempt: attempt.current, lines: q.lines.map(({ id, colour, size, qty }) => ({ id, colour, size, qty })), address, method, code: q.coupon?.code ?? "", expectedTotal: q.total });
+      if (r.status === "invalid") { setFound(r.errors); setForm({ start: address }); setStep("form"); return toAddress(); }
       if (r.status === "changed" || r.status === "refused") {
         attempt.current = null;
         setMessage(r.status === "changed" ? `${r.message} We have updated your order. Check it and try again.` : r.message);
@@ -94,70 +102,84 @@ export function CheckoutView() {
     }
   }
 
-  const field = (key: keyof Address, label: string, props: React.InputHTMLAttributes<HTMLInputElement> & { hint?: string } = {}) => {
-    const { hint, ...rest } = props;
-    const wrong = errors[key];
-    return (
-      <div className="field">
-        <label htmlFor={`f-${key}`}>{label}</label>
-        {hint && <p className="note" id={`h-${key}`}>{hint}</p>}
-        <input id={`f-${key}`} name={key} aria-invalid={Boolean(wrong)} aria-describedby={[hint && `h-${key}`, wrong && `e-${key}`].filter(Boolean).join(" ") || undefined} maxLength={LIMITS[key as keyof typeof LIMITS]} {...rest} />
-        {wrong && <p className="error" id={`e-${key}`}><Icon name="circle-alert" />{wrong}</p>}
-      </div>
-    );
-  };
-  const button = <button className="btn btn-full" type="submit" form="checkout" disabled={!canPay} aria-busy={busy || pending}>{busy ? "Placing order" : method === "online" ? `Pay ${inr(q.total)}` : "Place order"}</button>;
-  const count = Object.keys(errors).length;
+  const button = paying
+    ? <button className="btn btn-full" type="submit" form="checkout" disabled={!canPay || !served} aria-busy={busy || pending}>{busy ? "Placing order" : method === "online" ? `Pay ${inr(q.total)}` : "Place order"}</button>
+    : <button className="btn btn-full" type="submit" form="checkout" aria-busy={pending}>Continue to payment</button>;
+  const review = <><Items lines={q.lines} /><Totals of={q} /></>;
 
   return (
     <>
       <h1>Checkout</h1>
+      <ol className="stages">
+        <li className={paying ? "is-done" : undefined} aria-current={paying ? undefined : "step"}>{paying ? <button type="button" onClick={toAddress}>Address<Icon name="check" /></button> : "Address"}</li>
+        <li aria-current={paying ? "step" : undefined}>Payment</li>
+        <li>Order placed</li>
+      </ol>
       <Notes notes={notes} />
       <div className="split">
-        <form id="checkout" ref={form} noValidate onSubmit={submit} onInput={recheck} className="checkout">
-          <fieldset disabled={busy}>
-            <legend>Delivery address</legend>
-            {count > 0 && <p className="error" role="alert"><Icon name="circle-alert" />{count === 1 ? "One detail needs" : `${count} details need`} fixing before you can order.</p>}
-            {field("name", "Full name", { autoComplete: "name" })}
-            {field("mobile", "Mobile number", { type: "tel", inputMode: "tel", autoComplete: "tel-national", maxLength: 16, hint: "The courier will call this number." })}
-            {field("email", "Email (optional)", { type: "email", inputMode: "email", autoComplete: "email" })}
-            <div className="field">
-              {field("pincode", "Pincode", { inputMode: "numeric", autoComplete: "postal-code", maxLength: 6, defaultValue: pincode, onInput: (e) => { const el = e.currentTarget; el.value = el.value.replace(/\D/g, ""); if (el.value.length === 6) pinStore.set(el.value); } })}
-              <div role="status">{notServed ? <p className="error"><Icon name="circle-alert" />We do not deliver to {notServed} yet.</p> : q.delivery?.status === "ok" && <p>Delivery by {q.delivery.by} to {q.delivery.to}</p>}</div>
+        <div className="checkout">
+          {!paying && <details className="peek only-mobile"><summary><span>{plural(pieces, "item", "items")}</span><b>{inr(q.total)}</b><Icon name="chevron-down" /></summary>{review}<Link className="link" href="/bag">Edit bag</Link></details>}
+
+          {!paying && picking && (
+            <form id="checkout" className="stage" onSubmit={(e) => { e.preventDefault(); toPayment(chosen); }}>
+              <h2 ref={top} tabIndex={-1}>Where should we deliver?</h2>
+              {saved.map((a) => (
+                <label key={JSON.stringify(a)} className="pay-row address-row"><input type="radio" name="saved" checked={a === chosen} onChange={() => { setAddress(a); setPin(a.pincode); }} /><span><AddressText of={a} /></span></label>
+              ))}
+              <div className="actions"><button className="link" type="button" onClick={() => setForm({ start: chosen })}>Edit this address</button><button className="link" type="button" onClick={() => setForm({ start: { email, pincode } })}>Use another address</button></div>
+            </form>
+          )}
+          {!paying && !picking && (
+            <div className="stage">
+              <h2 ref={top} tabIndex={-1}>Where should we deliver?</h2>
+              <AddressForm key={form ? "edit" : "new"} id="checkout" start={form?.start ?? address ?? { email, pincode }} found={found} city={d && d.status !== "invalid" && d.to.length > 7 ? d.to.slice(0, -7) : undefined} onPincode={setPin}
+                onDone={(a) => toPayment(a, account.length ? undefined : new FormData(document.getElementById("checkout") as HTMLFormElement).has("keep"))}
+                extra={!account.length && <label className="opt"><input type="checkbox" name="keep" defaultChecked={kept !== null} /><span>Remember this address on this device</span></label>}>
+                {d?.status === "not-served" ? <p className="error"><Icon name="circle-alert" />We do not deliver to {d.to} yet.</p> : d?.status === "ok" && <p>Delivery by {d.by} to {d.to}</p>}
+              </AddressForm>
+              {saved.length > 0 && <button className="link" type="button" onClick={() => { setForm(null); setAddress(saved[0]); }}>Use a saved address</button>}
             </div>
-            {field("line1", "Flat, house or building", { autoComplete: "address-line1" })}
-            {field("line2", "Street and area", { autoComplete: "address-line2" })}
-            {field("landmark", "Landmark (optional)", { autoComplete: "address-line3" })}
-            <div className="pair">
-              {field("city", "City or town", { autoComplete: "address-level2" })}
-              <div className="field">
-                <label htmlFor="f-state">State</label>
-                <select id="f-state" name="state" autoComplete="address-level1" defaultValue="" aria-invalid={Boolean(errors.state)} aria-describedby={errors.state ? "e-state" : undefined}><option value="" disabled>Choose state</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
-                {errors.state && <p className="error" id="e-state"><Icon name="circle-alert" />{errors.state}</p>}
+          )}
+
+          {paying && (
+            <form id="checkout" className="stage" onSubmit={(e) => { e.preventDefault(); order(); }}>
+              <h2 ref={top} tabIndex={-1}>Check and pay</h2>
+              {message && <p ref={alert} className="error checkout-alert" role="alert"><Icon name="circle-alert" />{message}</p>}
+              <div className="deliver-to">
+                <p><AddressText of={address} /></p>
+                <button className="link" type="button" onClick={toAddress}>Change<span className="sr"> address</span></button>
+                {d?.status === "ok" ? <p className="deliver-by"><Icon name="truck" /><span>Delivery by <b>{d.by}</b></span></p> : d?.status === "not-served" && <p className="error"><Icon name="circle-alert" />We do not deliver to {d.to} yet. Change the address to go on.</p>}
               </div>
-            </div>
-          </fieldset>
+              <fieldset disabled={busy}><legend>How would you like to pay?</legend>
+                <label className="pay-row"><input type="radio" name="method" value="online" checked={method === "online"} disabled={!q.online} onChange={() => setWanted("online")} /><span><b>Pay online</b><small>{q.online ? "UPI, cards and net banking, through Razorpay" : "Not available yet"}</small></span></label>
+                <label className="pay-row"><input type="radio" name="method" value="cod" checked={method === "cod"} disabled={Boolean(q.codBlocked)} onChange={() => setWanted("cod")} /><span><b>Cash on Delivery</b><small>{q.codBlocked ?? `Pay ${inr(q.total)} when it arrives`}</small></span></label>
+              </fieldset>
+              {!canPay && <p className="error"><Icon name="circle-alert" />Cash on Delivery is not available for this order, and online payment is not open yet.</p>}
+              <section className="only-mobile stage" aria-label="Your order"><div className="head-row m-0"><h2>Your order</h2><Link className="link" href="/bag">Edit bag</Link></div>{review}</section>
+              <p className="note">You can return or exchange within {store.returnDays} days of delivery.</p>
+            </form>
+          )}
+        </div>
 
-          <fieldset disabled={busy}>
-            <legend>Payment</legend>
-            <label className="pay-row"><input type="radio" name="method" value="online" checked={method === "online"} disabled={!q.online} onChange={() => setWanted("online")} /><span><b>Pay online</b><small>{q.online ? "UPI, cards and net banking, through Razorpay" : "Not available yet"}</small></span></label>
-            <label className="pay-row"><input type="radio" name="method" value="cod" checked={method === "cod"} disabled={Boolean(codBlocked)} onChange={() => setWanted("cod")} /><span><b>Cash on Delivery</b><small>{codBlocked ?? `Pay ${inr(q.total)} when it arrives`}</small></span></label>
-          </fieldset>
-        </form>
-
-        <div><div ref={side} className="side">
+        <div className="only-desktop"><div ref={side} className="side">
           <div className="head-row m-0"><h2>Your order</h2><Link className="link" href="/bag">Edit bag</Link></div>
-          <ul className="mini">{q.lines.map((l) => (
-            <li key={`${l.id}-${l.colour}-${l.size}`}><Photo alt={`${l.name} in ${l.colour.toLowerCase()}`} photo={l.photo} sizes="56px" /><div><p>{l.name}</p><p className="note">{l.colour}, {sizeText(l.size)}{l.qty > 1 && `, quantity ${l.qty}`}</p></div><p>{inr(l.price * l.qty)}</p></li>
-          ))}</ul>
-          <Totals of={q} />
-          {message && <p className="error" role="alert"><Icon name="circle-alert" />{message}</p>}
-          {!canPay && <p className="error"><Icon name="circle-alert" />Cash on Delivery is not available for this order, and online payment is not open yet.</p>}
-          <div className="only-desktop">{button}</div>
-          <p className="note">You can return or exchange within {store.returnDays} days of delivery.</p>
+          {review}
+          {button}
         </div></div>
       </div>
-      <div className="bottom-bar buy only-mobile">{method === "cod" && <p><span className="sr">Total </span><b>{inr(q.total)}</b></p>}{button}</div>
+      <div className="bottom-bar buy only-mobile">{(!paying || method === "cod") && <p><span className="sr">Total </span><b>{inr(q.total)}</b></p>}{button}</div>
     </>
   );
+}
+
+function Items({ lines }: { lines: QuoteLine[] }) {
+  return (
+    <ul className="mini">{lines.map((l) => (
+      <li key={`${l.id}-${l.colour}-${l.size}`}><Photo alt={`${l.name} in ${l.colour.toLowerCase()}`} photo={l.photo} sizes="56px" /><div><p>{l.name}</p><p className="note">{l.colour}, {sizeText(l.size)}{l.qty > 1 && `, quantity ${l.qty}`}</p></div><p>{inr(l.price * l.qty)}</p></li>
+    ))}</ul>
+  );
+}
+
+export function CheckoutSkeleton() {
+  return <><h1>Checkout</h1><div role="status" className="split"><span className="sr">Loading checkout</span><div className="grid content-start gap-2" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <div key={i} className="bone h-6" />)}</div><div className="side only-desktop" aria-hidden="true"><div className="bone h-20" /></div></div></>;
 }

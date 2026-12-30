@@ -3,19 +3,21 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { store } from "@/lib/config";
-import { orderStore, setQty, useDeviceStore, wishStore } from "@/lib/device-store";
+import { orderStore, pinStore, sameLine, setQty, useDeviceStore, wishStore } from "@/lib/device-store";
 import { inr, plural, sizeText } from "@/lib/format";
 import type { QuoteLine } from "@/lib/pricing";
 import { useQuote } from "@/lib/use-quote";
 import { useStickyColumn } from "@/lib/use-sticky-column";
 import { Photo, Price } from "./bits";
 import { Icon } from "./Icon";
+import { Qty } from "./Qty";
 import { Recent } from "./Recent";
 import { CouponBox, FreeDeliveryHint, Notes, Totals } from "./Summary";
 import { useStore } from "./StoreProvider";
 
 export function BagView() {
-  const { hydrated, lines, code, quote: q, notes, failed, pending, reload } = useQuote();
+  const pincode = useDeviceStore(pinStore);
+  const { hydrated, lines, code, quote: q, notes, failed, pending, reload } = useQuote(pincode);
   const lastOrder = useDeviceStore(orderStore);
   const heading = useRef<HTMLHeadingElement>(null);
   const side = useRef<HTMLDivElement>(null);
@@ -27,7 +29,7 @@ export function BagView() {
   if (failed && !q) return <>{head}<div className="empty" role="alert"><p>Your bag did not load. Everything in it is safe.</p><button className="btn" type="button" onClick={reload}>Try again</button></div></>;
   if (!q) return <>{head}<BagSkeleton /></>;
 
-  const shown = q.lines.filter((l) => lines.some((x) => x.id === l.id && x.colour === l.colour && x.size === l.size));
+  const shown = q.lines.filter((l) => lines.some((x) => sameLine(x, l)));
   const soldOut = shown.filter((l) => l.qty === 0);
   const after = () => heading.current?.focus();
   const action = soldOut.length
@@ -41,23 +43,29 @@ export function BagView() {
       {failed && <p className="error" role="alert"><Icon name="circle-alert" />Prices did not update. <button className="link" type="button" onClick={reload}>Try again</button></p>}
       <Notes notes={notes} />
       <div className="split" aria-busy={pending}>
-        <ul className="lines">{shown.map((l) => <Line key={`${l.id}-${l.colour}-${l.size}`} line={l} after={after} />)}</ul>
+        <ul className="lines">{shown.map((l) => <Line key={`${l.id}-${l.colour}-${l.size}`} line={l} asked={lines.find((x) => sameLine(x, l))?.qty ?? l.qty} after={after} />)}</ul>
         <div><div ref={side} className="side">
           <h2>Summary</h2>
-          <CouponBox quote={q} code={code} pending={pending} />
           <Totals of={q} />
+          <Saved lines={shown} quote={q} />
           <FreeDeliveryHint quote={q} />
+          <CouponBox quote={q} code={code} pending={pending} />
           <div className="only-desktop">{action}</div>
+          <ul className="short">
+            {q.delivery?.status === "ok" && <li><Icon name="truck" /><span>Delivery by {q.delivery.by} to {q.delivery.to}</span></li>}
+            <li><Icon name="rotate-ccw" /><span>Return or exchange within {store.returnDays} days of delivery</span></li>
+          </ul>
         </div></div>
       </div>
+      <Recent without={lines.map((l) => l.id)} />
       <div className="bottom-bar buy only-mobile"><p><span className="sr">Total </span><b>{inr(q.total)}</b></p>{action}</div>
     </>
   );
 }
 
-function Line({ line: l, after }: { line: QuoteLine; after: () => void }) {
+/** `asked` is the quantity on this device. It changes with each tap, before the server has priced it. */
+function Line({ line: l, asked, after }: { line: QuoteLine; asked: number; after: () => void }) {
   const { say } = useStore();
-  const id = `qty-${l.id}-${l.colour}-${l.size}`.replace(/\s/g, "-");
   const most = Math.min(l.available, store.maxQty);
   const remove = (message: string) => { setQty(l, 0); say(message); after(); };
   const keep = () => { const w = wishStore.get(); if (!w.includes(l.id)) wishStore.set([...w, l.id]); remove("Moved to wishlist"); };
@@ -72,8 +80,7 @@ function Line({ line: l, after }: { line: QuoteLine; after: () => void }) {
           : l.available <= 2 && <p className="note only-left">Only {l.available} left</p>}
         <div className="line-tools">
           {l.qty > 0 && (
-            <span className="qty"><label htmlFor={id}>Quantity<span className="sr"> of {l.name}</span></label>
-              <select id={id} value={l.qty} onChange={(e) => setQty(l, Number(e.target.value))}>{Array.from({ length: most }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></span>
+            <Qty value={Math.min(asked, most)} most={most} label={l.name} onChange={(n) => setQty(l, n)} />
           )}
           <button className="link" type="button" onClick={keep}>Move to wishlist<span className="sr">: {l.name}</span></button>
           <button className="link" type="button" data-remove onClick={() => remove("Removed from bag")}>Remove<span className="sr"> {l.name}</span></button>
@@ -82,6 +89,12 @@ function Line({ line: l, after }: { line: QuoteLine; after: () => void }) {
       {l.qty > 1 && <p className="line-total">{inr(l.price * l.qty)} for {l.qty}</p>}
     </li>
   );
+}
+
+/** What the sale prices and the coupon take off. Shown only when there is something to show. */
+function Saved({ lines, quote: q }: { lines: QuoteLine[]; quote: { coupon: { discount: number } | null } }) {
+  const saved = lines.reduce((a, l) => a + ((l.mrp ?? l.price) - l.price) * l.qty, 0) + (q.coupon?.discount ?? 0);
+  return saved > 0 ? <p className="saving">You save {inr(saved)} on this order</p> : null;
 }
 
 function BagSkeleton() {

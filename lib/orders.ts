@@ -249,7 +249,19 @@ export async function findOrder(db: Db, number: string, key: string, now = Date.
   const [order] = await db.select().from(t.orders).where(and(eq(t.orders.number, number), eq(t.orders.keyHash, hashKey(key))));
   if (!order) return null;
   const items = await db.select().from(t.orderItems).where(eq(t.orderItems.orderId, order.id)).orderBy(t.orderItems.id);
+  const events = await eventsOf(db, order.id);
   /* Held: not paid yet, but there is still time to. */
-  return { order, items, held: order.status === "awaiting_payment" && (order.heldUntil?.getTime() ?? 0) > now };
+  return { order, items, events, held: order.status === "awaiting_payment" && (order.heldUntil?.getTime() ?? 0) > now };
 }
 export type FullOrder = NonNullable<Awaited<ReturnType<typeof findOrder>>>;
+
+const eventsOf = (db: Db, orderId: string) => db.select({ status: t.orderEvents.status, at: t.orderEvents.at }).from(t.orderEvents).where(eq(t.orderEvents.orderId, orderId)).orderBy(t.orderEvents.id);
+
+/** For someone who knows the order number and the mobile number on it. Leaves out the name, address, payment and prices. */
+export async function trackOrder(db: Db, number: string, mobile: string) {
+  const [o] = await db.select().from(t.orders).where(and(eq(t.orders.number, number), eq(t.orders.mobile, mobile)));
+  if (!o) return null;
+  const items = await db.select({ productId: t.orderItems.productId, slug: t.orderItems.slug, name: t.orderItems.name, colour: t.orderItems.colour, size: t.orderItems.size, qty: t.orderItems.qty }).from(t.orderItems).where(eq(t.orderItems.orderId, o.id)).orderBy(t.orderItems.id);
+  return { number: o.number, status: o.status, deliverBy: o.deliverBy, city: o.city, items, events: await eventsOf(db, o.id) };
+}
+export type Tracked = NonNullable<Awaited<ReturnType<typeof trackOrder>>>;

@@ -13,7 +13,7 @@ const part = (n) => !PART || PART === n;
 const ROOT = path.join(__dirname, "..");
 const PAGES = { home: "/", list: "/shop", product: `/product/${products[0].slug}` };
 const MORE = { bag: "/bag", wishlist: "/wishlist", checkout: "/checkout" };
-const INFO = { outfit: "/outfit", categories: "/categories", account: "/account", help: "/help", shipping: "/shipping", returns: "/returns", privacy: "/privacy", terms: "/terms" };
+const INFO = { track: "/track", outfit: "/outfit", categories: "/categories", account: "/account", help: "/help", shipping: "/shipping", returns: "/returns", privacy: "/privacy", terms: "/terms" };
 const SAVED = { bag: [{ id: "p02", colour: "White", size: "M", qty: 2 }, { id: "p06", colour: "Rust", size: "Free size", qty: 1 }], wishlist: ["p02", "p05", "p19"] };
 const productPath = (id) => `/product/${products.find((x) => x.id === id).slug}`;
 let pass = 0; const fails = [];
@@ -140,7 +140,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   if (part("list")) {
   p = await open(PAGES.list);
   eq("desktop shows 4 columns", await p.$eval(".product-grid", (g) => getComputedStyle(g).gridTemplateColumns.split(" ").length), 4);
-  eq("filter groups", await p.$$eval(".fgroup summary", (s) => s.map((x) => x.textContent.trim())), ["Category", "Size", "Colour", "Price", "Fabric", "Occasion", "Discount"]);
+  eq("filter groups", await p.$$eval(".fgroup summary", (s) => s.map((x) => x.textContent.trim())), ["Category", "Size", "Colour", "Price", "Fabric", "Occasion", "Discount", "Availability"]);
   await go(p, "/shop?show=1000");
   const stock = (x) => Object.values(x.stock).flatMap(Object.values).reduce((a, b) => a + b, 0);
   const flags = (await p.$$eval(".product-grid .card", (c) => c.map((x) => [x.dataset.id, x.querySelectorAll(".flag").length, x.querySelector(".flag")?.textContent || ""]))).map(([id, n, t]) => [n, t, stock(products.find((x) => x.id === id))]);
@@ -185,10 +185,12 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await p.hover('.card[data-id="p05"]'); await p.waitForTimeout(300);
   eq("second photo on hover", await p.$eval('.card[data-id="p05"] .photo-alt', (e) => getComputedStyle(e).opacity), "1");
   await go(p, PAGES.list + "?q=" + encodeURIComponent('<img src=x onerror="window.hacked=1">') + "&category=<b>x</b>");
-  ok("search text cannot inject code", !(await p.evaluate(() => window.hacked)) && !(await p.$("main img")));
-  ok("no results state", await p.isVisible(".empty"));
+  ok("search text cannot inject code", !(await p.evaluate(() => window.hacked)) && !(await p.$('img[src="x"]')) && (await p.textContent("h1")).includes("<img src=x"));
+  ok("no results state offers somewhere to go", await p.isVisible(".empty") && (await p.$$(".popular .card")).length === 4 && (await p.$$(".popular-links a")).length === 8);
   await go(p, "/shop?category=nope&category=sarees&category=sarees&sort=zzz&show=-5&price=1&q=" + "a".repeat(500));
   eq("bad address values are dropped", [await p.$$eval(".chip", (c) => c.map((x) => x.textContent.trim())), await p.inputValue("#sort")], [["Sarees"], "best"]);
+  await go(p, "/shop?category=tops&stock=in");
+  ok("in stock only hides what is sold out", !(await p.$('.card[data-id="p19"]')) && (await p.$$(".product-grid .card")).length === 3);
   /* Back returns to the filtered list, not a fresh one */
   await go(p, "/shop?category=sarees&sort=low");
   await p.click(".product-grid .card h3 a"); await p.waitForURL(/\/product\//); await p.waitForSelector(".details");
@@ -237,6 +239,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("no low-stock text at 14", await p.textContent(".stock"), "");
   await p.click("[data-add]");
   eq("add to bag", await p.textContent('[data-count="bag"]'), "1");
+  await p.click(".details [data-more-of]"); await p.click("[data-add]");
+  eq("quantity is added together", await p.textContent('[data-count="bag"]'), "3");
   await p.click(".swatch >> nth=1");
   ok("colour change updates photos", (await p.getAttribute(".gallery .photo img", "alt")).includes("in rust") && /-rust-/.test(await p.getAttribute(".gallery .photo img", "src")));
   const pin = async (v) => { await p.fill("#pincode", v); await p.click("#pin button"); await p.waitForFunction(() => !document.querySelector("#pin [aria-busy=true]")); return (await p.textContent("#pin-result")).replace(/\s+/g, " ").trim(); };
@@ -261,10 +265,14 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("gallery is full width", await p.$eval(".gallery .photo", (e) => e.getBoundingClientRect().width), 390);
   await p.$eval(".gallery", (g) => { g.scrollLeft = g.clientWidth * 2; }); await p.waitForTimeout(300);
   ok("position dots follow the swipe", await p.$eval(".pos i:nth-of-type(3)", (e) => e.classList.contains("is-on")));
-  await p.tap(".buy .btn");
+  await p.tap(".buy .btn:not(.btn-line)");
   ok("mobile Add to Bag asks for size", await p.isVisible("dialog.sheet"));
   await p.tap('dialog [data-size="L"]');
   eq("mobile add works", await p.textContent('[data-count="bag"]'), "1");
+  await p.tap(".buy .btn-line"); await p.waitForURL(/\/checkout/).catch(() => {}); await p.waitForSelector("dialog.sheet, main h1");
+  if (await p.$("dialog.sheet")) await p.tap('dialog [data-size="L"]');
+  await p.waitForURL(/\/checkout/); eq("Buy now goes to checkout and does not add it twice", await p.textContent('[data-count="bag"]'), "1");
+  await p.goBack(); await p.waitForSelector(".details");
   await p.tap("[data-search]");
   ok("mobile search opens", await p.isVisible("#q-mob"));
   await done(p);

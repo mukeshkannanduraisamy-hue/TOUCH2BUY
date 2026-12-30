@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { store } from "@/lib/config";
 import { useMySize } from "@/lib/device-store";
@@ -12,6 +12,7 @@ import { Photo, Price } from "./bits";
 import { Icon } from "./Icon";
 import { PhotoViewer } from "./PhotoViewer";
 import { PincodeCheck } from "./PincodeCheck";
+import { Qty } from "./Qty";
 import { QuickAdd } from "./QuickAdd";
 import { SizeGuideButton } from "./SizeGuide";
 import { LowStock, Sizes } from "./Sizes";
@@ -23,7 +24,9 @@ const WORN = ["Full length, front", "Full length, back", "Side view, walking", "
 const DRAPED = ["Full drape, front", "Full drape, back", "Pallu detail", "Border close-up", "Folded with blouse piece"];
 
 export function ProductView({ product: p, rating }: { product: Product; rating: { average: string; total: number } | null }) {
-  const { addToBag } = useStore();
+  const router = useRouter();
+  const { addToBag, ensureInBag } = useStore();
+  const [qty, setQty] = useState(1);
   const free = isFreeSize(p);
   const inStock = totalStock(p) > 0;
   const [colour, setColour] = useState(() => leadColour(p));
@@ -32,15 +35,18 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
   const [picked, setPicked] = useState(false);
   const [missing, setMissing] = useState(false);
   const mine = useMySize();
+  const left = size ? stock[size] : 0;
+  const most = Math.min(size ? left : store.maxQty, store.maxQty);
+  const amount = Math.max(1, Math.min(qty, most));
   const details = useRef<HTMLDivElement>(null);
   useStickyColumn(details);
 
-  const add = () => {
-    if (size) return addToBag(p, colour, size);
+  const buy = (c: string, s: string) => { if (ensureInBag({ product: p, colour: c, size: s, qty: amount })) router.push("/checkout"); };
+  const act = (now?: boolean) => {
+    if (size) return now ? buy(colour, size) : addToBag(p, colour, size, amount);
     setMissing(true);
     details.current?.querySelector<HTMLElement>(".size:not(:disabled)")?.focus();
   };
-  const left = size ? stock[size] : 0;
   const colourLeft = Object.values(stock).some((n) => n > 0);
   /* Keep the chosen size if the new colour has it. */
   const pickColour = (c: string) => { setColour(c); if (size && !p.stock[c][size]) setSize(free && Object.values(p.stock[c])[0] ? size : null); };
@@ -68,7 +74,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
             {free && <p className="note">{p.category === "Sarees" ? "Saree 5.5 m, with a 0.8 m unstitched blouse piece." : "2.3 m long, 0.9 m wide."}</p>}
           </div>
 
-          {colourLeft ? <button className="btn btn-full only-desktop-flex" type="button" data-add onClick={add}>Add to Bag</button> : <p className="sold"><b>Sold out in {inStock ? colour.toLowerCase() : "every size"}.</b> {inStock ? "Choose another colour, or tap" : "Tap"} the heart to save it for later.</p>}
+          {colourLeft ? <div className="buy-row"><Qty value={amount} most={most} label={p.name} onChange={setQty} /><button className="btn only-desktop-flex" type="button" data-add onClick={() => act()}>Add to Bag</button><button className="btn btn-line only-desktop-flex" type="button" data-buy onClick={() => act(true)}>Buy now</button></div> : <p className="sold"><b>Sold out in {inStock ? colour.toLowerCase() : "every size"}.</b> {inStock ? "Choose another colour, or tap" : "Tap"} the heart to save it for later.</p>}
 
           <PincodeCheck slug={p.slug} />
 
@@ -80,10 +86,9 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
       </div>
 
       <div className="bottom-bar buy only-mobile">
-        <Price product={p} />
-        {!colourLeft ? <button className="btn" type="button" disabled>Sold out</button>
-          : size ? <button className="btn" type="button" onClick={add}>Add to Bag</button>
-          : <QuickAdd product={p} colour={colour} className="btn">Add to Bag</QuickAdd>}
+        {!colourLeft ? <><Price product={p} /><button className="btn" type="button" disabled>Sold out</button></>
+          : size ? <><button className="btn btn-line" type="button" onClick={() => act(true)}>Buy now</button><button className="btn" type="button" onClick={() => act()}>Add to Bag</button></>
+          : <><QuickAdd product={p} colour={colour} className="btn btn-line" does="Buy" onChoose={buy}>Buy now</QuickAdd><QuickAdd product={p} colour={colour} className="btn" onChoose={(c, s) => addToBag(p, c, s, amount)}>Add to Bag</QuickAdd></>}
       </div>
     </>
   );

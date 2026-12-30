@@ -9,11 +9,13 @@ import { pictureOf } from "@/lib/pictures";
 import type { Product, ProductPhoto } from "@/lib/types";
 import { Photo } from "./bits";
 
-type Choice = { product: Product; colour: string; size: string };
+export type Choice = { product: Product; colour: string; size: string; qty?: number };
 type Message = { text: string; /** Set when something went into the bag. */ added?: { photos: ProductPhoto[]; pieces: number } };
 type Store = {
   say: (text: string) => void;
-  addToBag: (p: Product, colour: string, size: string) => void;
+  addToBag: (p: Product, colour: string, size: string, qty?: number) => void;
+  /** Puts it in the bag if it is not there yet, without a message. False when that is not possible. */
+  ensureInBag: (choice: Choice) => boolean;
   addAll: (choices: Choice[]) => void;
   toggleWish: (id: string) => void;
 };
@@ -25,16 +27,18 @@ export function useStore() {
   return s;
 }
 
-/** Puts one piece in the bag. Returns why not when it cannot. */
-function put({ product: p, colour, size }: Choice): string | null {
+/** Puts pieces in the bag. Returns why not when it cannot. */
+function put({ product: p, colour, size, qty = 1 }: Choice): string | null {
   const lines = bagStore.get();
   const line = { id: p.id, colour, size };
   const have = lines.find((l) => sameLine(l, line))?.qty ?? 0;
   const what = `${colour.toLowerCase()}, ${sizeText(size)}`;
-  if (have >= p.stock[colour][size]) return `You already have all ${have} we have in ${what}.`;
-  if (have >= rules.maxQty) return `${rules.maxQty} is the most of one item in one order.`;
+  const left = p.stock[colour][size];
+  if (have >= left) return `You already have all ${have} we have in ${what}.`;
+  if (have + qty > left) return `We have ${left} in ${what}${have ? `, and ${have} ${have === 1 ? "is" : "are"} in your bag` : ""}.`;
+  if (have + qty > rules.maxQty) return `${rules.maxQty} is the most of one item in one order.`;
   if (!have && lines.length >= rules.maxLines) return `Your bag is full. ${rules.maxLines} different items is the most in one order.`;
-  bagStore.set(have ? lines.map((l) => (sameLine(l, line) ? { ...l, qty: have + 1 } : l)) : [...lines, { ...line, qty: 1 }]);
+  bagStore.set(have ? lines.map((l) => (sameLine(l, line) ? { ...l, qty: have + qty } : l)) : [...lines, { ...line, qty }]);
   return null;
 }
 
@@ -61,13 +65,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const problem = results.find((r) => r.problem)?.problem;
       if (!done.length) return show({ text: problem ?? "" });
       const [one] = done;
-      const text = done.length > 1 ? `Added to bag: ${done.length} pieces` : `Added to bag: ${one.product.name}, ${one.colour.toLowerCase()}, ${sizeText(one.size)}`;
+      const text = done.length > 1 ? `Added to bag: ${done.length} pieces` : `Added to bag: ${one.qty && one.qty > 1 ? `${one.qty} of ` : ""}${one.product.name}, ${one.colour.toLowerCase()}, ${sizeText(one.size)}`;
       show({ text: problem ? `${text}. ${problem}` : text, added: { photos: done.flatMap((c) => pictureOf(c.product, c.colour) ?? []), pieces: bagStore.get().reduce((a, l) => a + l.qty, 0) } });
     };
     return {
       say: (text) => show({ text }),
       addAll,
-      addToBag: (product, colour, size) => addAll([{ product, colour, size }]),
+      addToBag: (product, colour, size, qty) => addAll([{ product, colour, size, qty }]),
+      ensureInBag(choice) {
+        if (bagStore.get().some((l) => sameLine(l, { id: choice.product.id, colour: choice.colour, size: choice.size }))) return true;
+        const problem = put(choice);
+        if (problem) show({ text: problem });
+        return !problem;
+      },
       toggleWish(id) {
         const w = wishStore.get();
         const saved = w.includes(id);

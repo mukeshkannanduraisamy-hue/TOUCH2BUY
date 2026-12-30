@@ -7,6 +7,7 @@ import { picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { Photo, Price } from "./bits";
 import { ColourDots } from "./ColourDots";
+import { Icon } from "./Icon";
 import { AddButton, QuickAdd } from "./QuickAdd";
 import { WishButton } from "./WishButton";
 
@@ -30,7 +31,7 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
       </div>
       <div className="card-text">
         <h3><Link href={productHref(p, colour)}>{p.name}</Link></h3>
-        <Price product={p} />
+        <div className="card-price"><Price product={p} />{p.rating && <p className="card-rate"><Icon name="star" full /><span className="sr">Rated </span>{p.rating.average}<span className="sr"> out of 5, from {p.rating.total} sample reviews</span></p>}</div>
         <ColourDots product={p} colour={colour} onPick={setPicked} />
         {big && canBuy && <p className="card-sizes">In stock: {Object.keys(p.stock[colour]).filter((s) => p.stock[colour][s] > 0).join(", ")}</p>}
         {big && canBuy && <QuickAdd product={p} colour={colour} className="btn btn-line">Choose size</QuickAdd>}

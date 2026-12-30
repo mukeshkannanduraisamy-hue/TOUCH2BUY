@@ -9,10 +9,10 @@ import { useStickyColumn } from "@/lib/use-sticky-column";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 
-type Props = { title: string; total: number; selection: Selection; groups: FilterGroup[]; chips: Chip[]; children: React.ReactNode[] };
+type Props = { title: string; total: number; selection: Selection; groups: FilterGroup[]; chips: Chip[]; children: React.ReactNode[]; /** Shown when nothing matches a search. */ instead?: React.ReactNode };
 
 /** The address holds the filters. Ticking a box shows at once; the list follows when the server answers. */
-export function FilterableList({ title, total, selection, groups, chips, children }: Props) {
+export function FilterableList({ title, total, selection, groups, chips, children, instead }: Props) {
   const router = useRouter();
   const path = usePathname();
   const [pending, start] = useTransition();
@@ -48,7 +48,7 @@ export function FilterableList({ title, total, selection, groups, chips, childre
       <div className="list-head">
         <div>
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
-          <p className="count" role="status">{plural(total, "item", "items")}. Sample prices, inclusive of all taxes.</p>
+          <p className="count" role="status">{plural(total, "item", "items")}{total > 0 && ". Sample prices and ratings. Prices include all taxes"}.</p>
         </div>
         <label className="sort only-desktop">Sort by <select id="sort" value={now.sort} onChange={(e) => sort(e.target.value)}>{SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
       </div>
@@ -73,6 +73,7 @@ export function FilterableList({ title, total, selection, groups, chips, childre
               </div>
             )}
           </div>
+          {!seen && instead}
           {seen > 0 && (
             <div className="more">
               <p>Showing {seen} of {plural(total, "item", "items")}</p>
@@ -122,7 +123,7 @@ function Group({ group: g, chosen, onChange }: { group: FilterGroup; chosen: str
       <summary>{g.name}<Icon name="chevron-down" /></summary>
       <fieldset className={`opts opts-${g.key}`}>
         <legend className="sr">{g.name}</legend>
-        {g.single && <label className="opt"><input type="radio" name={g.key} value="" checked={!chosen.length} onChange={() => onChange(g, "", false)} /><span>Any price</span></label>}
+        {g.single && <label className="opt"><input type="radio" name={g.key} value="" checked={!chosen.length} onChange={() => onChange(g, "", false)} /><span>Any</span></label>}
         {g.options.map((o) => {
           const on = chosen.includes(o.value);
           return (

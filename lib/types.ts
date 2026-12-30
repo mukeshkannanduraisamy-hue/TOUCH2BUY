@@ -21,6 +21,8 @@ export type Product = {
   newRank?: number;
   /** 1 = best seller. */
   bestRank?: number;
+  /** Average stars and how many reviews. Absent when there are none. */
+  rating?: { average: string; total: number };
   /** Real photos. They always come first. */
   photos?: ProductPhoto[];
   /** There is a sample drawing of it in every colour. */

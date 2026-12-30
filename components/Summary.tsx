@@ -30,14 +30,15 @@ export function CouponBox({ quote: q, code, pending }: { quote: Quote; code: str
   const [text, setText] = useState("");
   if (q.coupon) return <p className="coupon-on"><Icon name="check" /><span><b>{q.coupon.code}</b> applied</span><button className="link" type="button" onClick={() => codeStore.set("")}>Remove<span className="sr"> coupon {q.coupon.code}</span></button></p>;
   return (
+    <details className="coupon" open={Boolean(code)}><summary>Have a coupon code?<Icon name="chevron-down" /></summary>
     <form className="field" noValidate onSubmit={(e) => { e.preventDefault(); codeStore.set(text.trim().toUpperCase()); }}>
-      <label htmlFor="coupon">Coupon code</label>
+      <label className="sr" htmlFor="coupon">Coupon code</label>
       <div className="pin-row">
         <input id="coupon" value={text} maxLength={30} autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-describedby="coupon-error" aria-invalid={Boolean(code && q.couponError)} onChange={(e) => setText(e.target.value)} />
         <button className="btn btn-line" type="submit" aria-busy={pending}>Apply</button>
       </div>
       <div id="coupon-error" role="status">{code && !pending && q.couponError && <p className="error"><Icon name="circle-alert" />{q.couponError}</p>}</div>
-    </form>
+    </form></details>
   );
 }
 

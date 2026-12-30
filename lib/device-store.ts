@@ -5,7 +5,7 @@ import type { BagLine } from "./types";
 /* Bag, wishlist and pincode, kept on this device so shopping needs no login.
    Only choices are kept here. Prices and stock always come from the server. */
 
-function deviceStore<T>(key: string, empty: T, valid: (v: unknown) => v is T) {
+export function deviceStore<T>(key: string, empty: T, valid: (v: unknown) => v is T) {
   let cache: { raw: string | null; value: T } = { raw: null, value: empty };
   const listeners = new Set<() => void>();
   const get = () => {

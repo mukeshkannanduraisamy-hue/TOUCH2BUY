@@ -12,8 +12,8 @@ import { Photo, Price } from "./bits";
 const KEEP = 12, SHOW = 6;
 
 /** Products opened before on this device, newest first. `now` is the one on screen: it is added to the list and left out of the row. */
-export function Recent({ now }: { now?: string }) {
-  const ids = useDeviceStore(recentStore).filter((id) => id !== now).slice(-SHOW).join(" ");
+export function Recent({ now, without = [] }: { now?: string; without?: string[] }) {
+  const ids = useDeviceStore(recentStore).filter((id) => id !== now && !without.includes(id)).slice(-SHOW).join(" ");
   const [products, setProducts] = useState<Product[]>([]);
   useEffect(() => { if (now) recentStore.set([...recentStore.get().filter((id) => id !== now), now].slice(-KEEP)); }, [now]);
   useEffect(() => {

@@ -12,7 +12,7 @@ export function AccountView() {
   const saved = useDeviceStore(wishStore).length;
   const pieces = useDeviceStore(bagStore).reduce((a, l) => a + l.qty, 0);
   const rows: [IconName, string, string, string][] = [
-    ["truck", "Your last order", order ? order : "No orders from this device yet", order ? `/order/${order}` : "/help#track"],
+    ["truck", "Your last order", order ? order : "Track one with its number", order ? `/order/${order}` : "/track"],
     ["heart", "Wishlist", saved ? `${plural(saved, "item", "items")} saved on this device` : "Nothing saved yet", "/wishlist"],
     ["shopping-bag", "Bag", pieces ? plural(pieces, "item", "items") : "Empty", "/bag"],
     ["rotate-ccw", "Returns and exchanges", "How to send something back", "/returns"],

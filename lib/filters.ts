@@ -32,6 +32,7 @@ export const GROUPS: Group[] = [
     options: ["10", "20", "30"].map((value) => ({ value, label: `${value}% off or more` })),
     match: (p, v) => percentOff(p) >= Number(v),
   },
+  { key: "stock", name: "Availability", options: [{ value: "in", label: "In stock only" }], match: (p) => totalStock(p) > 0 },
 ];
 
 const by = (rank: (p: Product) => number) => (a: Product, b: Product) => rank(a) - rank(b);

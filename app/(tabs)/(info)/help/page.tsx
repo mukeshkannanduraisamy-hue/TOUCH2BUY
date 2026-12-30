@@ -14,8 +14,8 @@ export default function HelpPage() {
     <>
       <h1>Help</h1>
       <section id="track"><h2>Track an order</h2>
-        <p>Your order page shows the delivery date, the address and how you paid. To keep addresses private, it opens only in the browser you ordered with.</p>
-        <LastOrder />
+        <p>Enter the order number and the mobile number you gave, on any phone or computer. The full order page, with the address, opens only in the browser you ordered with.</p>
+        <p className="actions"><Link className="btn" href="/track">Track an order</Link><LastOrder /></p>
       </section>
       <section><h2>Questions and answers</h2>
         <Question q="When will it arrive?"><p>Enter your pincode on any product to see the delivery date. The date is shown again at checkout, before you pay. <Link className="link" href="/shipping">More about shipping</Link></p></Question>

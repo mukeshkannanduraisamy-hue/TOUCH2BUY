@@ -57,6 +57,8 @@
 .card-big { grid-column: 1 / -1; }
 .card-big .card-text { display: grid; justify-items: start; }
 .card-big h3 { font: 400 24px/32px var(--font-heading); }
+/* Phones: the best seller beside its picture, so the block is no taller than one screen */
+@media (max-width: 767px) { .card-big { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: center; } }
 .card-big .btn { position: relative; z-index: 2; margin-top: var(--s2); }
 .card-sizes { color: var(--ink-secondary); }
 

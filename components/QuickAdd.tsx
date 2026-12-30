@@ -14,7 +14,7 @@ import { useStore } from "./StoreProvider";
 import { Swatches } from "./Swatches";
 
 /** Opens the size choice: a popover over the photo on desktop, a bottom sheet on mobile. */
-export function QuickAdd({ product, colour, children, className }: { product: Product; colour?: string; children: React.ReactNode; className: string }) {
+export function QuickAdd({ product, colour, children, className, onChoose, does = "Add" }: { product: Product; colour?: string; children: React.ReactNode; className: string; /** What to do with the chosen size. It goes in the bag when this is left out. */ onChoose?: (colour: string, size: string) => void; does?: string }) {
   /* In the sheet the colour can still be changed. Everywhere else it follows the card. */
   const [other, setOther] = useState<string | null>(null);
   const shade = other ?? colour ?? leadColour(product);
@@ -31,11 +31,11 @@ export function QuickAdd({ product, colour, children, className }: { product: Pr
     const place = el.closest(".card")?.querySelector<HTMLElement>(".card-media") ?? el.closest<HTMLElement>(".row-item");
     setOpen(place && matchMedia("(min-width: 1024px)").matches ? place : "sheet");
   }
-  const pick = (size: string) => { addToBag(product, shade, size); setOpen(null); if (open !== "sheet") button.current?.focus(); };
+  const pick = (size: string) => { setOpen(null); if (onChoose) return onChoose(shade, size); addToBag(product, shade, size); if (open !== "sheet") button.current?.focus(); };
 
   return (
     <>
-      <button ref={button} className={className} type="button" data-quick={product.id} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Add ${product.name}, choose size`} onClick={toggle}>{children}</button>
+      <button ref={button} className={className} type="button" data-quick={product.id} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`${does} ${product.name}, choose size`} onClick={toggle}>{children}</button>
       {open === "sheet" && (
         <Sheet title={title} titleId="pick-title" onClose={() => setOpen(null)}>
           <div className="pick-item"><Photo label="Photo" alt={product.name} photo={pictureOf(product, shade)} sizes="72px" /><div><p>{product.name}</p><Price product={product} /></div></div>

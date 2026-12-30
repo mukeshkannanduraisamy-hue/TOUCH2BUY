@@ -20,7 +20,7 @@ export async function SiteFrame({ tabs, children }: { tabs?: boolean; children: 
       <div className="offer"><div className="offer-in">
         <p>Free delivery over {inr(store.freeDeliveryOver)}</p>
         <p className="offer-test">Test store<span className="only-desktop">: products, prices and reviews are samples</span><span className="only-mobile">, sample products</span></p>
-        <p className="only-desktop offer-links"><Link href="/help#track">Track order</Link><Link href="/help">Help</Link></p>
+        <p className="only-desktop offer-links"><Link href="/track">Track order</Link><Link href="/help">Help</Link></p>
       </div></div>
       <Header tabs={tabs} menu={menu} />
       <main id="main" tabIndex={-1}>{children}</main>
@@ -35,9 +35,9 @@ function Footer({ menu }: { menu: MenuItem[] }) {
   return (
     <footer className="footer">
       <div className="wrap foot-grid">
-        <nav aria-label="Shop"><h2>Shop</h2><ul className="foot-shop">{menu.map((m) => <li key={m.name}><Link href={m.href}>{m.name}</Link></li>)}</ul></nav>
+        <nav aria-label="Shop" className="foot-nav-shop"><h2>Shop</h2><p className="only-mobile"><Link className="link" href="/categories">All categories</Link></p><ul className="foot-shop">{menu.map((m) => <li key={m.name}><Link href={m.href}>{m.name}</Link></li>)}</ul></nav>
         <nav aria-label="Help"><h2>Help</h2><ul>
-          <li><Link href="/help#track">Track an order</Link></li>
+          <li><Link href="/track">Track an order</Link></li>
           <li><SizeGuideButton className="" /></li>
           <li><Link href="/help">Questions and answers</Link></li>
           <li><Link href="/help#contact">Contact us</Link></li>

@@ -120,3 +120,11 @@ export const orderEvents = pgTable("order_events", {
   note: text(),
   at: at("at").notNull().defaultNow(),
 }, (t) => [index("order_events_order").on(t.orderId)]);
+
+/** One row for each try at something that is limited, such as tracking an order. Old rows are removed as new ones come in. */
+export const attempts = pgTable("attempts", {
+  id: serial().primaryKey(),
+  /** What was tried and by whom, for example "track:" and a code for the connection. Never an email address or a mobile number in plain text. */
+  key: text().notNull(),
+  at: at("at").notNull().defaultNow(),
+}, (t) => [index("attempts_key").on(t.key, t.at)]);
