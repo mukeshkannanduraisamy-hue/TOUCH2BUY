@@ -13,3 +13,9 @@ export function shopChanged(from: "action" | "route" = "action") {
   if (from === "action") updateTag("products"); else clear();
   after(() => Promise.all(AGAIN.map(async (ms) => { await new Promise((r) => setTimeout(r, ms)); clear(); })));
 }
+
+/** For the office: waits until pages that were already being built are done, then clears. So once the office says "Saved", the shop shows it. */
+export async function shopEdited() {
+  await new Promise((r) => setTimeout(r, 300));
+  shopChanged();
+}

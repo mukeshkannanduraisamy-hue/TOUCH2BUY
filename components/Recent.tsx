@@ -27,7 +27,7 @@ export function Recent({ now, without = [] }: { now?: string; without?: string[]
   return (
     <section className="wrap section recent" aria-labelledby="recent-title">
       <h2 id="recent-title">Recently viewed</h2>
-      <ul>{products.map((p) => <li key={p.id}><Link href={`/product/${p.slug}`}><Photo label="Photo" alt="" photo={pictureOf(p, leadColour(p)) && { ...pictureOf(p, leadColour(p))!, alt: "" }} sizes="(min-width: 1024px) 17vw, 38vw" /><b>{p.name}</b><Price product={p} /></Link></li>)}</ul>
+      <ul>{products.map((p) => <li key={p.id}><Link href={`/product/${p.slug}`}><Photo label="Photo" alt="" photo={pictureOf(p, leadColour(p)) && { ...pictureOf(p, leadColour(p))!, alt: "" }} sizes="(min-width: 1024px) 17vw, (min-width: 768px) 22vw, 38vw" /><b>{p.name}</b><Price product={p} /></Link></li>)}</ul>
     </section>
   );
 }

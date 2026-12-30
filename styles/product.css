@@ -86,7 +86,7 @@ a.rate { text-decoration: underline; text-underline-offset: 4px; }
 .viewer-foot [aria-current="true"] { border-color: var(--emerald); }
 
 /* Recently viewed */
-.wrap .recent { padding-inline: 0; }
+.wrap .recent { padding-inline: 0; width: 100%; min-width: 0; }
 .recent ul { display: grid; grid-auto-flow: column; grid-auto-columns: 38vw; gap: var(--gutter); overflow-x: auto; scrollbar-width: none; margin: var(--s3) calc(-1 * var(--margin)) 0; padding-inline: var(--margin); scroll-snap-type: x mandatory; scroll-padding-inline: var(--margin); }
 .recent li { scroll-snap-align: start; }
 .recent a { display: block; }
@@ -132,8 +132,13 @@ body:has(.buy) { --bar: 64px; }
 .buy .price > span:not(.sr) { display: none; }
 .buy .btn { padding: 0 var(--s1); }
 .buy > .btn:only-child { grid-column: 1 / -1; }
+/* Total and one button: the button takes the room it needs */
+.buy:has(> p) { grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); }
+.buy:has(> p) .btn { max-width: 360px; width: 100%; justify-self: end; white-space: nowrap; }
 
-@media (min-width: 768px) { .gallery > * { flex-basis: 50%; } .look-row { grid-auto-columns: 30vw; } }
+/* On a tablet the whole outfit still fits on one screen */
+@media (min-width: 768px) and (max-width: 1023.98px) { .board { width: 100%; max-width: 520px; margin-inline: auto; } }
+@media (min-width: 768px) { .recent ul { grid-auto-columns: 22vw; } .gallery > * { flex-basis: 50%; } .look-row { grid-auto-columns: 30vw; } }
 @media (min-width: 1024px) {
   body:has(.buy) { --bar: 0px; }
   .pdp { display: grid; grid-template-columns: 8fr 4fr; gap: var(--s8); }

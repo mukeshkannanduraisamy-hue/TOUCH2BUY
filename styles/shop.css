@@ -228,13 +228,16 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 
 @media (min-width: 640px) { .pair { grid-template-columns: 1fr 1fr; } .track-form { grid-template-columns: 1fr 1fr auto; align-items: end; gap: var(--s2); } }
 @media (min-width: 768px) {
+  .cat-grid { grid-template-columns: repeat(4, 1fr); }
   .progress { grid-template-columns: repeat(5, 1fr); }
   .progress li { grid-template-columns: 1fr; gap: var(--s1); min-height: 0; align-content: start; }
   .progress li:not(:last-child)::before { left: 24px; right: 0; top: 11px; bottom: auto; width: auto; height: 2px; }
 }
 @media (min-width: 1024px) {
   .page { padding-top: var(--s5); }
-  .cat-grid { grid-template-columns: repeat(4, 1fr); gap: var(--s5) var(--gutter); }
+  .cat-grid { gap: var(--s5) var(--gutter); }
+  /* The search box is narrow here, so the list under it is wider than the box */
+  .suggest { left: auto; width: max(100%, 360px); }
   .cat-more { grid-template-columns: 1fr 1fr; padding-top: var(--s6); }
   .account { padding-top: 0; }
   .account-out { grid-template-columns: 5fr 6fr; gap: var(--s10); padding-top: var(--s2); }

@@ -118,6 +118,11 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     eq(`home at ${w}: headline clear of the sarees, no gap above them, full rows, best seller not taller than a phone or tablet`, seen, { over: 0, gap: false, rows: 1, tall: false });
     await go(q, PAGES.product);
     eq(`product at ${w}: every button and size on one line`, await q.evaluate(() => [...document.querySelectorAll(".details .btn, .buy .btn")].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height > 52).map((e) => e.textContent).concat(new Set([...document.querySelectorAll(".details .sizes .size")].map((e) => Math.round(e.getBoundingClientRect().top))).size > 1 ? ["sizes"] : [])), []);
+    await go(q, "/bag"); await q.waitForSelector(".recent");
+    eq(`bag at ${w}: recently viewed starts where the page starts`, await q.evaluate(() => Math.round(document.querySelector(".recent h2").getBoundingClientRect().left - document.querySelector("h1").getBoundingClientRect().left)), 0);
+    await go(q, "/categories");
+    ok(`categories at ${w}: one category is no taller than the screen`, await q.$eval(".cat-grid li", (e) => e.getBoundingClientRect().height < innerHeight * 0.6));
+    if (w >= 1024) { await q.fill(".search-desk input", "lin"); await q.waitForSelector(".suggest li"); ok(`search at ${w}: names in the list have room`, await q.$$eval(".search-desk .suggest li", (l) => l.every((e) => e.getBoundingClientRect().height < 90))); }
     await q.context().close();
   }
   eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["banner", "categories", "arrivals", "occasions", "featured", "best", "reviews", "trust"]);

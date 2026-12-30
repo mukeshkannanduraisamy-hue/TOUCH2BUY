@@ -244,11 +244,11 @@
   .office-head .actions { justify-content: end; max-width: 640px; }
   .office-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6); }
   .office-main-side { grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s6); }
-  .product-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6); }
   .chart-plot { height: 256px; }
 }
 @media (min-width: 768px) { .photo-groups { grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); } }
 @media (min-width: 1280px) {
+  .product-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s6); }
   .wider { display: table-cell; }
   .todo { grid-template-columns: repeat(3, 1fr); }
   .stock-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s6); }

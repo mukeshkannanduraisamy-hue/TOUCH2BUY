@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
-import { shopChanged } from "@/lib/shop-changed";
+import { shopEdited } from "@/lib/shop-changed";
 import { team } from "@/lib/auth";
 import { isDay } from "@/lib/dates";
 import { expenses, orders } from "@/lib/db/schema";
@@ -22,9 +22,9 @@ const text = (form: FormData, key: string, most: number) => { const v = form.get
 const isId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v);
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0 && v < 2 ** 31;
 /** Ends every change: the page shows it, and so does the shop when products or stock changed. */
-function finish(r: Done, shop = false): Done {
+async function finish(r: Done, shop = false): Promise<Done> {
   if (!r.ok) return { ok: false, message: r.message };
-  if (shop) shopChanged();
+  if (shop) await shopEdited();
   refresh();
   return { ok: true, message: r.message };
 }
@@ -125,7 +125,7 @@ export async function saveOneProduct(id: unknown, raw: unknown): Promise<SavedPr
   if (errors) return { ok: false, errors };
   const r = await saveProduct(db, id, value);
   if (!r.ok) return r;
-  shopChanged();
+  await shopEdited();
   refresh();
   return { ok: true, id: r.id, message: r.parked ? `Saved. ${plural(r.parked, "piece", "pieces")} in colours or sizes you took off ${r.parked === 1 ? "is" : "are"} kept, but not for sale.` : "Product saved" };
 }
