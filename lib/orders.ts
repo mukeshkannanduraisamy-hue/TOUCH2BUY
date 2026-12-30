@@ -25,7 +25,7 @@ const newNumber = () => Array.from({ length: 8 }, () => LETTERS[randomInt(LETTER
 
 export async function loadProducts(db: Db | Tx, only?: { ids?: string[]; slug?: string }): Promise<Product[]> {
   const where = and(eq(t.products.active, true), only?.ids && inArray(t.products.id, only.ids), only?.slug ? eq(t.products.slug, only.slug) : undefined);
-  const rows = await db.select().from(t.products).innerJoin(t.variants, eq(t.variants.productId, t.products.id)).where(where).orderBy(t.products.createdAt, t.products.id, t.variants.colourOrder, t.variants.sizeOrder);
+  const rows = await db.select().from(t.products).innerJoin(t.variants, and(eq(t.variants.productId, t.products.id), eq(t.variants.active, true))).where(where).orderBy(t.products.createdAt, t.products.id, t.variants.colourOrder, t.variants.sizeOrder);
   const found = new Map<string, Product>();
   for (const { products: p, variants: v } of rows) {
     let product = found.get(p.id);

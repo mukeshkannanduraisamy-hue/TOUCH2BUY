@@ -32,7 +32,7 @@ const CARE: Record<string, string> = {
 };
 const DRY_CLEAN = "Dry clean only. Store folded in the cotton bag provided, away from direct light.";
 
-/* What to show under "Complete the look" for each kind of garment. The admin panel will let the owner choose for each product. */
+/* What to show under "Complete the look" for each kind of garment. */
 const LOOK: Record<string, { ids: string[]; text: string }> = {
   Kurtas: { ids: ["p23", "p21", "p30", "p29"], text: "The palazzo or the wide-leg trousers sit well under a kurta. Add the dupatta for contrast." },
   Sarees: { ids: ["p18", "p17", "p19"], text: "To wear in place of a stitched blouse: a rib-knit top, a pintucked shirt or eyelet cotton." },
@@ -69,7 +69,7 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
         <div><h2>Description</h2><p>{about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
         <div><h2>Fabric and care</h2><p>{p.fabric}. {about.care ?? CARE[p.fabric] ?? DRY_CLEAN}</p></div>
         <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
-        <div><h2>Details</h2><dl>{!isFreeSize(p) && <><dt>Model in the photos</dt><dd>173 cm (5 ft 8 in) tall, wears size S. Sample details.</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>SAMPLE-{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
+        <div><h2>Details</h2><dl>{p.drawn && !isFreeSize(p) && <><dt>Model in the photos</dt><dd>173 cm (5 ft 8 in) tall, wears size S. Sample details.</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
       </section>
 
       <Reviews reviews={reviews} product={p} />

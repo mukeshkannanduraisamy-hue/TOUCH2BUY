@@ -39,6 +39,8 @@ export const variants = pgTable("variants", {
   colourOrder: smallint("colour_order").notNull(),
   sizeOrder: smallint("size_order").notNull(),
   stock: integer().notNull(),
+  /** Sizes and colours are switched off, not deleted, because old orders point to them. */
+  active: boolean().notNull().default(true),
 }, (t) => [
   unique("variants_one_each").on(t.productId, t.colour, t.size),
   /* The last line of defence against overselling: the database refuses to go below zero. */
@@ -141,6 +143,8 @@ export const orders = pgTable("orders", {
   trackingNumber: text("tracking_number"),
   razorpayOrderId: text("razorpay_order_id").unique(),
   razorpayPaymentId: text("razorpay_payment_id").unique(),
+  /** Written by the team, for the team. The shopper never sees it. */
+  teamNote: text("team_note"),
   /** Scrambled internet address, only for spotting many orders from one place. */
   connection: text(),
   createdAt: at("created_at").notNull().defaultNow(),

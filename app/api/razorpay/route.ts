@@ -1,8 +1,8 @@
-import { revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 import { markRefunded } from "@/lib/orders";
 import { checkPayment, settle } from "@/lib/payments";
 import { webhookSigned } from "@/lib/razorpay";
+import { shopChanged } from "@/lib/shop-changed";
 
 type Event = { event?: string; payload?: { payment?: { entity?: { id?: string; order_id?: string; amount?: number } }; refund?: { entity?: { payment_id?: string } } } };
 
@@ -14,12 +14,12 @@ export async function POST(request: Request) {
   const p = payload?.payment?.entity;
   if (event === "payment.captured" && p?.id && p.order_id && typeof p.amount === "number") {
     await settle(db, { razorpayOrderId: p.order_id, paymentId: p.id, amount: p.amount });
-    revalidateTag("products", { expire: 0 });
+    shopChanged("route");
   }
   /* The bank has approved it but the money is not collected yet. Checking collects it. */
   if (event === "payment.authorized" && p?.order_id) {
     await checkPayment(db, p.order_id);
-    revalidateTag("products", { expire: 0 });
+    shopChanged("route");
   }
   if (event === "refund.processed" && payload?.refund?.entity?.payment_id) await markRefunded(db, payload.refund.entity.payment_id);
   return new Response("OK");

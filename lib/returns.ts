@@ -60,7 +60,7 @@ export async function askReturn(db: Db, orderId: string, ask: AskReturn, now = D
     for (const c of chosen) {
       let newVariantId: number | null = null;
       if (ask.kind === "exchange") {
-        const [v] = await tx.select().from(t.variants).where(and(eq(t.variants.productId, c.productId), eq(t.variants.colour, c.colour), eq(t.variants.size, c.size2 ?? ""))).for("update");
+        const [v] = await tx.select().from(t.variants).where(and(eq(t.variants.productId, c.productId), eq(t.variants.colour, c.colour), eq(t.variants.size, c.size2 ?? ""), eq(t.variants.active, true))).for("update");
         if (!v || v.size === c.size) throw new Stop("Choose the new size for each piece.");
         if (v.stock < c.back) throw new Stop(`${c.name} in ${sizeText(v.size)} has just sold out. Choose another size, or a refund.`);
         /* Kept aside from this moment, so the new size is still there when the old one arrives. */
@@ -94,7 +94,9 @@ export async function moveReturn(db: Db, id: number, to: ReturnStatus, more: Mov
     if (to === "received") for (const i of items) {
       const good = more.restock?.includes(i.id) ?? false;
       await tx.update(t.returnItems).set({ restocked: good }).where(eq(t.returnItems.id, i.id));
-      if (good) await moveStock(tx, i.variantId, i.qty, "return", { orderId: row.orderId, by: more.by, note: `Return ${id}` });
+      /* A piece that cannot be sold again comes in and goes straight out as damaged, so the history and the costs both show it. */
+      await moveStock(tx, i.variantId, i.qty, "return", { orderId: row.orderId, by: more.by, note: `Return ${id}` });
+      if (!good) await moveStock(tx, i.variantId, -i.qty, "damaged", { orderId: row.orderId, by: more.by, note: `Return ${id}, not fit to sell` });
     }
     await tx.update(t.returns).set({ status: to, answer: more.answer ?? row.answer, steps: [...row.steps, { status: to, at: new Date(now).toISOString(), ...(more.by && { by: more.by }) }] }).where(eq(t.returns.id, id));
     return { ok: true };

@@ -38,7 +38,7 @@ async function Results({ searchParams }: Pick<PageProps<"/shop">, "searchParams"
   return (
     <>
       <nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li>{title !== listTitle(parseSelection({})) && <li><Link href="/shop">Women</Link></li>}<li aria-current="page">{title}</li></ol></nav>
-      <FilterableList title={title} total={items.length} selection={selection} groups={groups} chips={chips} instead={<Popular products={products} />}>
+      <FilterableList title={title} total={items.length} samples={items.some((p) => p.drawn)} selection={selection} groups={groups} chips={chips} instead={<Popular products={products} />}>
         {items.slice(0, selection.show).map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 50vw" />)}
       </FilterableList>
     </>

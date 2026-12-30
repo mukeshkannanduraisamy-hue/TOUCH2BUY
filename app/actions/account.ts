@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { addLoose, CODE_MINUTES, finishSignIn, readEmail, removeAddress, saveAddress, saveProfile, startSignIn } from "@/lib/accounts";
 import { checkAddress, readMobile, type AddressErrors } from "@/lib/address";
-import { accountsReady, askedKey, dropAsked, dropSession, keepAsked, keepSession, me } from "@/lib/auth";
+import { accountsReady, askedKey, dropAsked, dropSession, keepAsked, keepKnown, keepSession, knownHere, me } from "@/lib/auth";
 import { store } from "@/lib/config";
 import { connectionId, scramble } from "@/lib/connection";
 import { db } from "@/lib/db";
@@ -25,7 +25,13 @@ export async function askCode(_: SignInState, form: FormData): Promise<SignInSta
   if (!email) return { step: "email", email: typed, problem: "Enter an email like name@example.com" };
   if (!accountsReady || !db) return { step: "email", email, problem: "Signing in is not open yet." };
   const from = await connectionId();
-  const ok = await allowed(db, [{ key: `code:to:${scramble(email)}`, most: 6, minutes: 60 }, ...(from ? [{ key: `code:from:${from}`, most: 20, minutes: 60 }] : [])]);
+  /* A stranger can ask for codes with anyone's email address. So the tight limit is on each connection, a browser that has signed in
+     to this account before has an allowance of its own, and the limit on the address itself only stops a flood of email. */
+  const to = scramble(email);
+  const ok = await allowed(db, [
+    ...((await knownHere(email)) ? [{ key: `code:known:${to}`, most: 10, minutes: 60 }] : [{ key: `code:to:${to}`, most: 30, minutes: 60 }, ...(from ? [{ key: `code:pair:${from}:${to}`, most: 5, minutes: 60 }] : [])]),
+    ...(from ? [{ key: `code:from:${from}`, most: 20, minutes: 60 }] : []),
+  ]);
   if (!ok) return { step: "email", email, problem: "Too many codes were asked for. Wait an hour and try again." };
   const { browserKey, code } = await startSignIn(db, email, scramble);
   try {
@@ -56,6 +62,7 @@ export async function enterCode(_: SignInState, form: FormData): Promise<SignInS
   }
   await dropAsked();
   await keepSession(result.key);
+  await keepKnown(result.customer.email);
   redirect(safeNext(text(form, "next")));
 }
 

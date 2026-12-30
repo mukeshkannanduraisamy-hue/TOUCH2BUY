@@ -29,6 +29,13 @@
       "when": 1798654475239,
       "tag": "0003_accounts_and_office",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798655166288,
+      "tag": "0004_office",
+      "breakpoints": true
     }
   ]
 }

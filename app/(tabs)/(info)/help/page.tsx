@@ -14,7 +14,7 @@ export default function HelpPage() {
     <>
       <h1>Help</h1>
       <section id="track"><h2>Track an order</h2>
-        <p>Enter the order number and the mobile number you gave, on any phone or computer. The full order page, with the address, opens only in the browser you ordered with.</p>
+        <p>Enter the order number and the mobile number you gave, on any phone or computer. The full order page, with the address, opens in the browser you ordered with, or from your account.</p>
         <p className="actions"><Link className="btn" href="/track">Track an order</Link><LastOrder /></p>
       </section>
       <section><h2>Questions and answers</h2>
@@ -22,7 +22,9 @@ export default function HelpPage() {
         <Question q="How much is delivery?"><p>Free when the items in your bag cost more than {inr(store.freeDeliveryOver)}. Otherwise it is {inr(store.deliveryFee)}.</p></Question>
         <Question q="How can I pay?"><p>By UPI, card or net banking through Razorpay, or with Cash on Delivery for orders up to {inr(store.codLimit)} in most pincodes. We never see your card number or UPI PIN.</p></Question>
         <Question q="Which size should I take?"><p>The size guide lists body measurements. If you are between two sizes, take the larger one. <SizeGuideButton /></p></Question>
-        <Question q="Can I return or exchange it?"><p>Yes, within {store.returnDays} days of delivery, unworn and with the tags on. <Link className="link" href="/returns">How returns work</Link></p></Question>
+        <Question q="Can I cancel my order?"><p>Yes, until we pack it. Open the order page and choose “Cancel order”. If you paid online, the full amount goes back to the account you paid from.</p></Question>
+        <Question q="Can I return or exchange it?"><p>Yes, within {store.returnDays} days of delivery, unworn and with the tags on. Open the order page and choose what to send back. <Link className="link" href="/returns">How returns work</Link></p></Question>
+        <Question q="Do I need an account?"><p>No. An account keeps your orders and addresses together, on any phone or computer. There is no password: we email you a 6-digit code each time you sign in. <Link className="link" href="/account">Your account</Link></p></Question>
         <Question q="My payment went through, but the order did not"><p>Open the order page again after a minute. It changes as soon as the bank confirms. If the items sold out before the payment reached us, we send the full amount back to the account you paid from.</p></Question>
       </section>
       <section id="contact"><h2>Contact us</h2>

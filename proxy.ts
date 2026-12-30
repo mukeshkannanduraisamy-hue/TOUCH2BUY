@@ -10,13 +10,15 @@ let known: { slugs: Set<string>; at: number } | null = null;
 
 async function exists(slug: string) {
   if (!db) return sample.some((p) => p.slug === slug);
-  /* Known products are answered from memory. An unknown one is looked up again at most every few seconds, in case it was just added. */
-  const age = known ? Date.now() - known.at : Infinity;
-  if (!known || age > MINUTE || (!known.slugs.has(slug) && age > 5000)) {
+  if (!known || Date.now() - known.at > MINUTE) {
     const rows = await db.query.products.findMany({ columns: { slug: true }, where: (p, { eq }) => eq(p.active, true) });
     known = { slugs: new Set(rows.map((r) => r.slug)), at: Date.now() };
   }
-  return known.slugs.has(slug);
+  if (known.slugs.has(slug)) return true;
+  /* It may have been added a moment ago. */
+  const [added] = slug.length > 200 ? [] : await db.query.products.findMany({ columns: { slug: true }, where: (p, { and, eq }) => and(eq(p.slug, slug), eq(p.active, true)), limit: 1 });
+  if (added) known.slugs.add(slug);
+  return Boolean(added);
 }
 
 export async function proxy(request: NextRequest) {

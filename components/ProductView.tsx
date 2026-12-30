@@ -61,7 +61,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
         <div className="details-col"><div ref={details} className="details">
           <div className="title-row"><h1>{p.name}</h1><WishButton id={p.id} name={p.name} /></div>
           {rating ? <a className="rate" href="#reviews"><Icon name="star" full />{rating.average} from {rating.total} sample reviews</a> : <p className="rate">No reviews yet</p>}
-          <div className="price-row"><Price product={p} /><p className="note">Inclusive of all taxes. Sample price.</p></div>
+          <div className="price-row"><Price product={p} /><p className="note">Inclusive of all taxes.{p.drawn && " Sample price."}</p></div>
 
           <div className="pick"><p className="pick-label">Colour: <b>{colour}</b></p><Swatches product={p} colour={colour} onPick={choose} /></div>
 

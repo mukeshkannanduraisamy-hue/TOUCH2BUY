@@ -1,6 +1,7 @@
 "use server";
 
-import { refresh, updateTag } from "next/cache";
+import { refresh } from "next/cache";
+import { shopChanged } from "@/lib/shop-changed";
 import { redirect } from "next/navigation";
 import { myOrder } from "@/lib/my-order";
 import { db } from "@/lib/db";
@@ -17,7 +18,7 @@ export async function cancelMyOrder(number: unknown): Promise<{ ok: boolean; mes
   const r = await cancelOrder(db, mine.order.id, { note: "Cancelled by the shopper" });
   if (!r.ok) return r;
   await refundOrder(db, r.order);
-  updateTag("products");
+  shopChanged();
   refresh();
   return { ok: true };
 }
@@ -34,7 +35,7 @@ export async function requestReturn(number: unknown, raw: { kind?: unknown; reas
   const comment = typeof raw.comment === "string" ? raw.comment.replace(/\p{C}/gu, " ").trim().slice(0, 500) || null : null;
   const r = await askReturn(db, mine.order.id, { kind, reason: raw.reason, comment, upi: upi || null, items });
   if (!r.ok) return { message: r.message };
-  if (kind === "exchange") updateTag("products");
+  if (kind === "exchange") shopChanged();
   redirect(`/order/${mine.order.number}#returns`);
 }
 
@@ -43,7 +44,7 @@ export async function withdrawReturn(number: unknown, id: unknown): Promise<{ ok
   if (!db || !mine || typeof id !== "number" || !(await returnsOf(db, mine.order.id)).some((r) => r.id === id)) return { ok: false, message: "We could not open this return." };
   const r = await moveReturn(db, id, "withdrawn");
   if (!r.ok) return { ok: false, message: "We are already working on this return. Contact us to stop it." };
-  updateTag("products");
+  shopChanged();
   refresh();
   return { ok: true };
 }

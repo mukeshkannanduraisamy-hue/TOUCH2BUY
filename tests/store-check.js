@@ -112,7 +112,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   ok("Esc closes the menu and focus returns", !(await p.$("#menu")) && await p.evaluate(() => "menu" in document.activeElement.dataset));
   await p.keyboard.press("Enter"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab"); await p.keyboard.press("Tab");
   ok("menu opens with the keyboard", await p.isVisible("#menu"));
-  await p.mouse.click(700, 850);
+  await p.mouse.click(10, 850);
   ok("clicking elsewhere closes the menu", !(await p.$("#menu")));
   await p.click("[data-menu]"); await p.click('.menu-tiles a:has-text("Sarees")'); await p.waitForURL(/category=sarees/); await p.waitForSelector(".product-grid .card");
   eq("menu link opens the list, closes the menu and marks the page", [await p.$$eval("#menu", (x) => x.length), await p.textContent('.nav [aria-current="page"]')], [0, "Sarees"]);

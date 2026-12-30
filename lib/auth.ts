@@ -1,9 +1,11 @@
 import "server-only";
+import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { cache } from "react";
 import { endAllSessions, endSession, findSession, CODE_MINUTES, type Customer } from "./accounts.ts";
 import { store } from "./config.ts";
+import { scramble } from "./connection.ts";
 import { db } from "./db/index.ts";
 import { emailReady } from "./email.ts";
 import type { Db } from "./orders.ts";
@@ -38,6 +40,16 @@ export async function dropSession(everywhere: boolean) {
 export const askedKey = async () => (await cookies()).get(ASKED)?.value ?? null;
 export const keepAsked = async (key: string) => { (await cookies()).set({ name: ASKED, value: key, ...options, maxAge: CODE_MINUTES * 60 }); };
 export const dropAsked = async () => { (await cookies()).delete(ASKED); };
+
+/** Marks a browser that has signed in to this account before. It has its own allowance of codes, so a stranger asking for codes
+    with someone's email address cannot use up the owner's. It signs nobody in. */
+const KNOWN = "known";
+const knownKey = (email: string) => scramble(`known:${email}`);
+export async function knownHere(email: string) {
+  const got = Buffer.from((await cookies()).get(KNOWN)?.value ?? ""), want = Buffer.from(knownKey(email));
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+export const keepKnown = async (email: string) => { (await cookies()).set({ name: KNOWN, value: knownKey(email), ...options, maxAge: 365 * 86_400 }); };
 
 /* The team: the email addresses in ADMIN_EMAILS, separated by commas. */
 const TEAM = new Set((process.env.ADMIN_EMAILS ?? "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean));

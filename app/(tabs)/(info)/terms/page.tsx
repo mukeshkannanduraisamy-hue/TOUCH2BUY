@@ -17,7 +17,7 @@ export default function TermsPage() {
         <p>One order can have up to {store.piecesPerOrder} pieces, and up to {store.maxQty} of the same one. One mobile number can place up to {store.ordersPerDay} orders a day. Cash on Delivery is for orders up to {inr(store.codLimit)}.</p>
       </section>
       <section><h2>Coupons</h2><p>One coupon can be used on each order. Its conditions are checked when you apply it and again when you order.</p></section>
-      <section><h2>Returns</h2><p>See <Link className="link" href="/returns">returns and exchanges</Link>.</p></section>
+      <section><h2>Cancelling and returns</h2><p>You can cancel an order until we pack it. After delivery, see <Link className="link" href="/returns">returns and exchanges</Link>.</p></section>
       <section><h2>Law and disputes</h2><p>[Governing law, courts, and how complaints are handled]</p></section>
     </>
   );

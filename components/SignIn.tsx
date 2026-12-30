@@ -1,13 +1,15 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { askCode, enterCode, type SignInState } from "@/app/actions/account";
 import { Icon } from "./Icon";
 
-/** Signing in: an email address, then the code sent to it. */
-export function SignIn() {
-  const next = useSearchParams().get("next") ?? "";
+/** Signing in: an email address, then the code sent to it. In the store office it leads back to the page it stands on. */
+export function SignIn({ intro = "We email you a 6-digit code. There is no password to remember, and new customers get an account the same way." }: { intro?: string }) {
+  const path = usePathname();
+  const wanted = useSearchParams().get("next") ?? "";
+  const next = path.startsWith("/admin") ? path : wanted;
   const [asked, ask, asking] = useActionState(askCode, { step: "email", email: "" } as SignInState);
   const [entered, enter, entering] = useActionState(enterCode, null as unknown as SignInState);
   /* Whichever answer came last decides what to show. */
@@ -26,7 +28,7 @@ export function SignIn() {
       <h2 id="sign-title">Sign in</h2>
       {last.step === "email" ? (
         <form action={ask} noValidate className="grid gap-2">
-          <p>We email you a 6-digit code. There is no password to remember, and new customers get an account the same way.</p>
+          <p>{intro}</p>
           <div className="field"><label htmlFor="sign-email">Email</label><input ref={field} key={last.email} id="sign-email" name="email" type="email" inputMode="email" autoComplete="email" maxLength={120} defaultValue={last.email} aria-invalid={Boolean(last.problem)} aria-describedby={described} /></div>
           {problem}
           <button className="btn" type="submit" aria-busy={asking}>{asking ? "Sending the code" : "Send me a code"}</button>

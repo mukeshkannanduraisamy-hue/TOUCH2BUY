@@ -9,10 +9,10 @@ import { useStickyColumn } from "@/lib/use-sticky-column";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 
-type Props = { title: string; total: number; selection: Selection; groups: FilterGroup[]; chips: Chip[]; children: React.ReactNode[]; /** Shown when nothing matches a search. */ instead?: React.ReactNode };
+type Props = { title: string; total: number; /** Some of these are the sample products. */ samples: boolean; selection: Selection; groups: FilterGroup[]; chips: Chip[]; children: React.ReactNode[]; /** Shown when nothing matches a search. */ instead?: React.ReactNode };
 
 /** The address holds the filters. Ticking a box shows at once; the list follows when the server answers. */
-export function FilterableList({ title, total, selection, groups, chips, children, instead }: Props) {
+export function FilterableList({ title, total, samples, selection, groups, chips, children, instead }: Props) {
   const router = useRouter();
   const path = usePathname();
   const [pending, start] = useTransition();
@@ -48,7 +48,7 @@ export function FilterableList({ title, total, selection, groups, chips, childre
       <div className="list-head">
         <div>
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
-          <p className="count" role="status">{plural(total, "item", "items")}{total > 0 && ". Sample prices and ratings. Prices include all taxes"}.</p>
+          <p className="count" role="status">{plural(total, "item", "items")}{total > 0 && `. ${samples ? "Sample prices and ratings. " : ""}Prices include all taxes`}.</p>
         </div>
         <label className="sort only-desktop">Sort by <select id="sort" value={now.sort} onChange={(e) => sort(e.target.value)}>{SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
       </div>

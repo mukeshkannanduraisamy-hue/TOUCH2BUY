@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { shopChanged } from "@/lib/shop-changed";
 import { checkAddress, type AddressErrors } from "@/lib/address";
 import { readBag, readCode, readUuid } from "@/lib/bag-input";
 import { saveAddress } from "@/lib/accounts";
@@ -40,7 +40,7 @@ export async function submitOrder(raw: { attempt?: unknown; lines?: unknown; add
   const { order, key } = placed;
   if (customer) await saveAddress(db, customer.id, address);
   await rememberOrder(order, key);
-  updateTag("products");
+  shopChanged();
   if (order.status !== "awaiting_payment") return { status: "placed", number: order.number };
   try {
     return { status: "pay", number: order.number, pay: await payDetails(db, order) };
@@ -57,7 +57,7 @@ export async function confirmPayment(raw: { orderId?: unknown; paymentId?: unkno
   if (!db || typeof orderId !== "string" || typeof paymentId !== "string" || typeof signature !== "string" || !paymentSigned(orderId, paymentId, signature)) return { paid: false };
   try {
     const result = await checkPayment(db, orderId);
-    updateTag("products");
+    shopChanged();
     return { paid: result === "paid" || result === "already" };
   } catch (e) {
     /* The order page checks again, and the webhook reports it too. */
@@ -73,7 +73,7 @@ export async function recheckPayment(number: unknown): Promise<{ paid: boolean; 
   if (mine.order.razorpayPaymentId) return { paid: true };
   try {
     const result = await checkPayment(db, mine.order.razorpayOrderId);
-    if (result !== "none") updateTag("products");
+    if (result !== "none") shopChanged();
     return { paid: result !== "none" };
   } catch {
     return { paid: false, failed: true };

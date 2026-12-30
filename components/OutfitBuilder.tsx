@@ -102,7 +102,7 @@ export function OutfitBuilder({ slots }: { slots: Slot[] }) {
         </ul>
         {missing && <p className="error" role="alert"><Icon name="circle-alert" />Choose a size for each piece first</p>}
         <SizeGuideButton icon />
-        <div className="outfit-total"><p aria-live="polite">{plural(chosen.length, "piece", "pieces")}, <b>{inr(total)}</b></p><p className="note">Inclusive of all taxes. Sample prices.</p></div>
+        <div className="outfit-total"><p aria-live="polite">{plural(chosen.length, "piece", "pieces")}, <b>{inr(total)}</b></p><p className="note">Inclusive of all taxes.{chosen.some((x) => x.drawn) && " Sample prices."}</p></div>
         <button className="btn btn-full only-desktop-flex" type="button" onClick={add}>Add outfit to bag</button>
       </div>
       <div className="bottom-bar buy only-mobile"><p><b>{inr(total)}</b> <span className="note">{plural(chosen.length, "piece", "pieces")}</span></p><button className="btn" type="button" onClick={add}>Add outfit to bag</button></div>
