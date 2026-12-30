@@ -1,18 +1,19 @@
 /* Checks the store against the brief, using the sample data.
    npm run build && npm start, then: npm test
-   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, layout2, home, list, product, states. The parts do not depend on each other.
+   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, layout2, home, list, product, play, play2, states. The parts do not depend on each other.
    For a site behind a login, set STORAGE_STATE to a saved Playwright session file (never commit that file). */
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 const { products } = require("../lib/sample-data.ts");
+const { sizeFor } = require("../lib/sizes.ts");
 const BASE = (process.argv[2] || "http://localhost:3000").replace(/\/$/, "");
 const PART = process.argv[3];
 const part = (n) => !PART || PART === n;
 const ROOT = path.join(__dirname, "..");
 const PAGES = { home: "/", list: "/shop", product: `/product/${products[0].slug}` };
 const MORE = { bag: "/bag", wishlist: "/wishlist", checkout: "/checkout" };
-const INFO = { categories: "/categories", account: "/account", help: "/help", shipping: "/shipping", returns: "/returns", privacy: "/privacy", terms: "/terms" };
+const INFO = { outfit: "/outfit", categories: "/categories", account: "/account", help: "/help", shipping: "/shipping", returns: "/returns", privacy: "/privacy", terms: "/terms" };
 const SAVED = { bag: [{ id: "p02", colour: "White", size: "M", qty: 2 }, { id: "p06", colour: "Rust", size: "Free size", qty: 1 }], wishlist: ["p02", "p05", "p19"] };
 const productPath = (id) => `/product/${products.find((x) => x.id === id).slug}`;
 let pass = 0; const fails = [];
@@ -73,7 +74,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         bars: [...document.querySelectorAll(".bottom-bar")].filter(seen).length,
         fonts: [getComputedStyle(document.querySelector("h1")).fontFamily.includes("Marcellus"), document.fonts.check("16px Figtree"), document.fonts.check("16px Marcellus")],
         /* A target may be the element itself or its ::after (card links cover the whole card). Links inside sentences are exempt, as in WCAG 2.5.8. */
-        touch: innerWidth < 800 ? all.filter((e) => e.matches("a,button,select,input:not([type=checkbox],[type=radio]),.opt,.swatch,summary") && !e.closest(".card h3, p, .short, .info-steps") && !e.matches(".logo,.skip")).map((e) => [e.getBoundingClientRect(), e.textContent.trim() || e.getAttribute("aria-label")]).filter(([r]) => r.height < 44 || r.width < 44).map(([r, t]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`) : [],
+        touch: innerWidth < 800 ? all.filter((e) => e.matches("a,button,select,input:not([type=checkbox],[type=radio]),.opt,.swatch,.dots label,summary") && !e.closest(".card h3, p, .short, .info-steps") && !e.matches(".logo,.skip")).map((e) => [e.getBoundingClientRect(), e.textContent.trim() || e.getAttribute("aria-label")]).filter(([r]) => r.height < 44 || r.width < 44).map(([r, t]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`) : [],
       };
     });
     const at = `${name} at ${w}: `;
@@ -268,6 +269,150 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   ok("mobile search opens", await p.isVisible("#q-mob"));
   await done(p);
 
+  }
+
+  /* The parts of the store people play with: the saree rail, shop the photo, colours on cards, and the bag message */
+  const bag = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("bag") || "[]"));
+  const calm = (p) => p.waitForTimeout(350);
+  if (part("play")) {
+  p = await open(PAGES.home);
+  eq("nine sarees on the rail, each one a product", await p.$$eval("[data-saree]", (a) => [a.length, a.every((x) => /₹[\d,]+$/.test(x.getAttribute("aria-label")))]), [9, true]);
+  const top = (k) => p.$eval(`[data-saree="${k}"]`, (e) => e.getBoundingClientRect().top);
+  const tag = (k) => p.$eval(`[data-saree="${k}"] .swing`, (e) => [getComputedStyle(e).opacity, e.textContent]);
+  const before = await top("p08-indigo");
+  await p.hover('[data-saree="p08-indigo"] img', { position: { x: 90, y: 560 } }); await calm(p);
+  eq("pointing at a saree lets it down", (await top("p08-indigo")) - before, 32);
+  eq("and shows its price", await tag("p08-indigo"), ["1", "Banarasi silk blend₹3,499"]);
+  eq("the other sarees stay up", (await tag("p05-maroon"))[0], "0");
+  await p.focus('[data-saree="p06-black"]'); await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Tab"); await calm(p);
+  eq("the rail works from the keyboard", await tag("p06-black"), ["1", "Chettinad checks₹1,299"]);
+  ok("heading does not lie on a saree at rest", await p.evaluate(() => { const h = document.querySelector(".banner h1").getBoundingClientRect(); return [...document.querySelectorAll(".saree-rail li")].every((li) => { const r = li.getBoundingClientRect(); return r.bottom <= h.top || r.left >= h.right || r.right <= h.left; }); }));
+  for (const [id, colour] of [["p25", "indigo"], ["p15", "rust"], ["p30", "rust"]]) {
+    await p.hover(`[data-spot="${id}"]`); await calm(p);
+    eq(`photo spot ${id} shows its name and price`, await p.$eval(`[data-spot="${id}"] span`, (e) => [getComputedStyle(e).opacity, /₹/.test(e.textContent)]), ["1", true]);
+    ok(`photo spot ${id} opens that colour`, new URLSearchParams((await p.getAttribute(`[data-spot="${id}"]`, "href")).split("?")[1]).get("colour") === colour || products.find((x) => x.id === id).colours[0].toLowerCase() === colour);
+  }
+  await p.click('[data-saree="p05-maroon"]'); await p.waitForURL(/\/product\//); await ready(p);
+  eq("a click opens the saree in that colour", [await p.textContent("h1"), await p.textContent(".pick-label b")], ["Kanchipuram silk saree with temple border", "Maroon"]);
+  await done(p);
+
+  p = await open(PAGES.home, 390, 844);
+  await p.tap('[data-saree="p05-mustard"]'); await calm(p);
+  eq("first tap on a phone shows the price", [new URL(p.url()).pathname, await tag("p05-mustard")], ["/", ["1", "Kanchipuram silk₹8,499"]]);
+  await p.tap('[data-saree="p05-mustard"]'); await p.waitForURL(/colour=mustard/); await ready(p);
+  await p.waitForFunction(() => document.querySelector(".pick-label b").textContent === "Mustard");
+  ok("second tap opens it in that colour", (await p.getAttribute(".gallery .photo img", "src")).includes("-mustard-"));
+  await done(p);
+
+  p = await open("/shop?category=tops");
+  const card = p.locator('.card[data-id="p18"]');
+  const shown = async () => [await card.locator(".photo img").first().getAttribute("src"), await card.locator("h3 a").getAttribute("href")];
+  const [, lead] = await shown();
+  await card.locator('[data-colour="Olive"]').hover();
+  eq("pointing at a colour changes the picture and the link", await shown(), ["/samples/p18-olive-front.svg", `${lead.split("?")[0]}?colour=olive`]);
+  await p.waitForTimeout(250);
+  eq("the front stays on show while choosing", await card.locator(".photo-alt").evaluate((e) => getComputedStyle(e).opacity), "0");
+  await card.locator('[data-colour="Rose"] input').focus(); await p.keyboard.press("ArrowLeft");
+  ok("arrow keys change the colour", /colour=(olive|ivory)|rib-knit-top$/.test((await shown())[1]));
+  await card.locator('[data-colour="Black"]').click();
+  await card.locator("[data-quick]").click();
+  await p.click(".popover [data-size]:not([disabled])");
+  eq("quick add takes the colour on the card", (await bag(p)).map((l) => [l.id, l.colour]), [["p18", "Black"]]);
+  await calm(p);
+  ok("the message shows what was added", await p.isVisible(".toast .photo img") && /^Added to bag: Rib-knit top, black, size /.test(await p.textContent(".toast [role=status]")));
+  await p.hover(".toast"); await p.waitForTimeout(6300);
+  ok("the message waits while pointed at", await p.$eval(".toast", (e) => e.classList.contains("is-on")));
+  await p.click(".toast a"); await p.waitForURL(/\/bag$/);
+  await p.waitForSelector(".bag-line, [data-line], main h2");
+  await done(p);
+
+  p = await open(PAGES.list, 390, 844);
+  await p.locator('.card[data-id="p02"] [data-colour="Black"]').tap();
+  ok("a tap on a colour stays on the list", new URL(p.url()).pathname === "/shop");
+  await p.tap('[data-quick="p02"]'); await p.waitForSelector("dialog .swatches");
+  eq("the sheet opens in that colour", await p.textContent("dialog h2"), "Choose a size in black");
+  await p.locator('dialog .swatch:has-text("Indigo")').tap();
+  eq("the colour can change in the sheet", await p.textContent("dialog h2"), "Choose a size in indigo");
+  await p.tap("dialog [data-size]:not([disabled])");
+  eq("the sheet adds that colour", (await bag(p)).map((l) => [l.id, l.colour]), [["p02", "Indigo"]]);
+  await done(p);
+  }
+
+  /* Photo viewer, size finder, outfit builder, recently viewed */
+  if (part("play2")) {
+  eq("size finder: exact, between, largest part decides, too large", [sizeFor({ bust: 36, waist: 30, hip: 39 }), sizeFor({ bust: 36.5, waist: 30, hip: 39 }), sizeFor({ bust: 32, waist: 26, hip: 43 }), sizeFor({ bust: 46, waist: 26, hip: 35 }), sizeFor({ bust: 28, waist: 22, hip: 30 })].map((x) => [x.size, x.by]), [["M", "bust"], ["L", "bust"], ["XL", "hip"], [null, "bust"], ["XS", "bust"]]);
+  p = await open(PAGES.product);
+  await p.click('[data-shot="1"]'); await p.waitForSelector("dialog.viewer[open]"); await calm(p);
+  const at = () => p.textContent(".viewer-foot p");
+  eq("viewer opens at the photo that was clicked", await at(), "2 of 5");
+  await p.keyboard.press("ArrowRight"); await p.waitForFunction(() => document.querySelector(".viewer-foot p").textContent === "3 of 5");
+  await p.click('[data-photo="-1"]'); await p.waitForFunction(() => document.querySelector(".viewer-foot p").textContent === "2 of 5");
+  await p.click('.viewer-foot li:nth-child(5) button'); await p.waitForFunction(() => document.querySelector(".viewer-foot p").textContent === "5 of 5");
+  ok("no next photo after the last", !(await p.isVisible('[data-photo="1"]')));
+  await calm(p);
+  const page = p.locator(".viewer-page:not([inert])");
+  const w0 = (await page.locator(".photo").boundingBox()).width;
+  await page.locator("button").click(); await calm(p);
+  eq("a click zooms in 2.5 times", Math.round((await page.locator(".photo").boundingBox()).width / w0 * 10) / 10, 2.5);
+  const vp = await page.boundingBox();
+  await p.mouse.move(vp.x + 4, vp.y + 4); await p.waitForTimeout(80); const s1 = await page.evaluate((e) => [e.scrollLeft, e.scrollTop]);
+  await p.mouse.move(vp.x + vp.width - 60, vp.y + vp.height - 4); await p.waitForTimeout(80); const s2 = await page.evaluate((e) => [e.scrollLeft, e.scrollTop]);
+  ok("moving the mouse looks around", s2[0] > s1[0] && s2[1] > s1[1], JSON.stringify([s1, s2]));
+  await p.click("[data-zoom]"); await calm(p);
+  eq("the zoom button zooms out", Math.round((await page.locator(".photo").boundingBox()).width), Math.round(w0));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(150);
+  ok("Esc closes the viewer and focus returns", !(await p.$("dialog")) && await p.evaluate(() => document.activeElement.dataset.shot === "1"));
+
+  await p.click(".details [data-guide]");
+  ok("no size suggested before measuring", (await p.textContent(".finder-answer")).startsWith("Move the sliders"));
+  await p.locator('[data-fit="waist"]').fill("31.5");
+  ok("size finder answers", /^Take L\..*waist decides/.test((await p.textContent(".finder-answer")).trim()), await p.textContent(".finder-answer"));
+  await p.keyboard.press("Escape");
+  ok("her size is marked but not chosen", await p.evaluate(() => { const s = document.querySelector('.details [data-size="L"]'); return s.classList.contains("is-mine") && s.getAttribute("aria-pressed") === "false" && document.querySelector(".mine").textContent.startsWith("Your size is L"); }));
+  await p.click(".details [data-guide]"); await p.click(".finder-answer .link"); await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  eq("measurements can be forgotten", [await p.$(".mine"), await p.evaluate(() => localStorage.getItem("fit"))], [null, "null"]);
+
+  await p.click('.swatch:has-text("Sage")');
+  eq("the address follows the colour", new URL(p.url()).search, "?colour=sage");
+  await p.reload(); await ready(p); await p.waitForFunction(() => document.querySelector(".pick-label b").textContent === "Sage");
+  await go(p, PAGES.product + "?colour=%3Cscript%3E");
+  eq("an unknown colour is ignored", await p.textContent(".pick-label b"), "Indigo");
+  await go(p, productPath("p17")); await p.waitForSelector(".recent");
+  eq("recently viewed shows the other product only", await p.$$eval(".recent li a", (a) => a.map((x) => x.getAttribute("href"))), [productPath("p01")]);
+  await done(p);
+
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    p = await open("/outfit", w, h);
+    const names = () => p.$$eval(".outfit-side h2", (x) => x.map((y) => y.textContent));
+    const inView = (k) => p.$eval(`.reel-${k} .reel-row`, (e) => Math.round(e.scrollLeft / e.clientWidth * 100) / 100);
+    const centre = async (k, i) => { await p.waitForFunction(([k, i]) => { const e = document.querySelector(`.reel-${k} .reel-row`); return Math.abs(e.scrollLeft / e.clientWidth - i) < 0.02; }, [k, i]); };
+    const first = await names();
+    eq(`outfit starts with three pieces at ${w}`, first.length, 3);
+    const i0 = await inView("top");
+    await p.click('.reel-top [data-reel="1"]'); await centre("top", i0 + 1); await p.waitForTimeout(250);
+    const second = await names();
+    ok(`next changes only the top at ${w}`, second[0] !== first[0] && second[1] === first[1] && second[2] === first[2]);
+    await p.$eval(".reel-bottom .reel-row", (e) => { e.scrollLeft = e.clientWidth * 2; }); await p.waitForFunction((n) => document.querySelectorAll(".outfit-side h2")[1].textContent !== n, second[1]);
+    ok(`a swipe changes the trousers at ${w}`, (await names())[1] !== second[1]);
+    await p.$eval(".reel-dupatta .reel-row", (e) => { e.scrollLeft = 0; }); await p.waitForFunction(() => document.querySelectorAll(".outfit-side li").length === 2);
+    const total = await p.evaluate(() => [...document.querySelectorAll(".outfit-side li strong")].reduce((a, e) => a + Number(e.textContent.replace(/\D/g, "")), 0));
+    eq(`total is the two prices at ${w}`, Number((await p.textContent(".outfit-total b")).replace(/\D/g, "")), total);
+    const add = w < 1024 ? ".buy .btn" : ".outfit-side .btn";
+    await p.click(add);
+    ok(`asks for sizes first at ${w}`, await p.isVisible(".outfit-side .error") && (await bag(p)).length === 0);
+    for (const s of await p.$$(".outfit-side select")) await s.selectOption(await s.$$eval("option:not(:disabled)", (o) => o[0].value));
+    await p.click(add);
+    eq(`adds the whole outfit at ${w}`, [(await bag(p)).length, await p.textContent(".toast [role=status]")], [2, "Added to bag: 2 pieces"]);
+    await p.click(".shuffle"); await p.waitForTimeout(700);
+    const mixed = await names(); const address = new URL(p.url()).search;
+    ok(`shuffle changes every piece at ${w}`, mixed[0] !== second[0]);
+    await p.goto(BASE + "/outfit" + address); await ready(p); await p.waitForSelector(".outfit-side h2");
+    eq(`the address keeps the outfit at ${w}`, await names(), mixed);
+    await done(p);
+  }
+  p = await open("/outfit?top=rib-knit-top.black&bottom=nope.black&dupatta=<b>");
+  eq("outfit ignores what it does not know", [await p.$eval(".outfit-side h2", (e) => e.textContent), await p.$$eval(".outfit-side li", (x) => x.length), await p.locator('.outfit-side [data-colour="Black"] input').first().isChecked()], ["Rib-knit top", 2, true]);
+  await done(p);
   }
 
   /* Links between pages */

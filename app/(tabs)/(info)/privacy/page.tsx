@@ -13,7 +13,7 @@ export default function PrivacyPage() {
         <p>To deliver an order we ask for a name, mobile number, address and pincode. Email is optional. We use these to deliver the order and to contact you about it.</p>
       </section>
       <section><h2>What stays on your device</h2>
-        <p>Your bag, wishlist, pincode, coupon code and last order number are kept in your browser, not on our servers. Clearing your browser’s site data removes them. One cookie lets this browser open your order page. There are no advertising or tracking cookies.</p>
+        <p>Your bag, wishlist, pincode, coupon code, last order number, the products you looked at and the measurements you give the size guide are kept in your browser, not on our servers. Clearing your browser’s site data removes them. One cookie lets this browser open your order page. There are no advertising or tracking cookies.</p>
       </section>
       <section><h2>Payments</h2>
         <p>Online payments are handled by Razorpay. Your card number, UPI PIN and bank login go to Razorpay and never reach us. We send Razorpay the amount, and your name, mobile number and email so you do not have to type them twice.</p>

@@ -13,7 +13,7 @@ export function CountLink({ page, name, icon }: { page: "bag" | "wishlist"; name
   return (
     <Link className="tap" href={`/${page}`} aria-label={n ? `${name}, ${plural(n, "item", "items")}` : name}>
       <Icon name={icon} />
-      {n > 0 && <em data-count={page}>{n}</em>}
+      {n > 0 && <em key={n} data-count={page}>{n}</em>}
     </Link>
   );
 }

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { sizeFor, type Fit } from "./sizes";
 import type { BagLine } from "./types";
 
 /* Bag, wishlist and pincode, kept on this device so shopping needs no login.
@@ -44,6 +45,11 @@ export const codeStore = deviceStore<string>("coupon", "", (v): v is string => t
 export const orderStore = deviceStore<string>("order", "", (v): v is string => typeof v === "string" && /^[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(v));
 export const pinStore = deviceStore<string>("pincode", "", (v): v is string => typeof v === "string" && /^\d{6}$/.test(v));
 
+/** Products opened on this device, oldest first. */
+export const recentStore = deviceStore<string[]>("recent", [], (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"));
+/** The shopper’s own measurements in inches, from the size guide. They never leave this device. */
+export const fitStore = deviceStore<Fit | null>("fit", null, (v): v is Fit | null => v === null || (typeof v === "object" && ["bust", "waist", "hip"].every((k) => typeof (v as Record<string, unknown>)[k] === "number")));
+
 export const useDeviceStore = <T,>(s: DeviceStore<T>) => useSyncExternalStore(s.subscribe, s.get, () => s.empty);
 
 /** False on the server and for the first moment in the browser, when saved things have not been read yet. */
@@ -52,3 +58,9 @@ export const useHydrated = () => useSyncExternalStore(() => () => {}, () => true
 export const sameLine = (a: Omit<BagLine, "qty">, b: Omit<BagLine, "qty">) => a.id === b.id && a.colour === b.colour && a.size === b.size;
 /** Changes the quantity of one line. 0 takes it out. */
 export const setQty = (line: Omit<BagLine, "qty">, qty: number) => bagStore.set(bagStore.get().flatMap((l) => (!sameLine(l, line) ? [l] : qty > 0 ? [{ ...l, qty }] : [])));
+
+/** The size the size guide worked out on this device, or null. */
+export function useMySize() {
+  const fit = useDeviceStore(fitStore);
+  return fit && sizeFor(fit).size;
+}

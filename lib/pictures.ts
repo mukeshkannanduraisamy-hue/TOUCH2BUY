@@ -17,6 +17,8 @@ export function picturesOf(p: Pictured, colour: string): ProductPhoto[] {
 }
 export const pictureOf = (p: Pictured, colour: string): ProductPhoto | undefined => picturesOf(p, colour)[0];
 
-/** Pictures that are not of one product. */
-export const BANNER: ProductPhoto = { src: "/samples/banner.svg", alt: "Nine silk and cotton sarees hanging from a rail at different lengths, their woven end pieces showing. Sample drawing" };
+/** The styled photo of the featured collection, and where each piece is in it, from 0 to 100 across and down. */
 export const BLOCK_PRINT: ProductPhoto = { src: "/samples/block-print.svg", alt: "An indigo shirt and trousers, a rust wrap dress and a folded rust dupatta, laid flat beside two wooden printing blocks. Sample drawing" };
+export const IN_PHOTO: { id: string; colour: string; x: number; y: number }[] = [
+  { id: "p25", colour: "Indigo", x: 41, y: 34 }, { id: "p15", colour: "Rust", x: 73, y: 38 }, { id: "p30", colour: "Rust", x: 70, y: 89 },
+];

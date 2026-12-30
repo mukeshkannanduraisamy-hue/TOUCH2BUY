@@ -1,18 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { store } from "@/lib/config";
-import { inr, isFreeSize, leadColour, LOW_STOCK, sizeText, totalStock } from "@/lib/format";
-import { pictureOf, picturesOf } from "@/lib/pictures";
+import { useMySize } from "@/lib/device-store";
+import { inr, isFreeSize, leadColour, LOW_STOCK, productHref, sizeText, slugify, totalStock } from "@/lib/format";
+import { picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { useStickyColumn } from "@/lib/use-sticky-column";
-import { Dot, Photo, Price } from "./bits";
+import { Photo, Price } from "./bits";
 import { Icon } from "./Icon";
+import { PhotoViewer } from "./PhotoViewer";
 import { PincodeCheck } from "./PincodeCheck";
 import { QuickAdd } from "./QuickAdd";
 import { SizeGuideButton } from "./SizeGuide";
 import { LowStock, Sizes } from "./Sizes";
 import { useStore } from "./StoreProvider";
+import { Swatches } from "./Swatches";
 import { WishButton } from "./WishButton";
 
 const WORN = ["Full length, front", "Full length, back", "Side view, walking", "Neckline and print close-up", "Hem and border detail"];
@@ -27,6 +31,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
   const [size, setSize] = useState<string | null>(free && inStock ? Object.keys(stock)[0] : null);
   const [picked, setPicked] = useState(false);
   const [missing, setMissing] = useState(false);
+  const mine = useMySize();
   const details = useRef<HTMLDivElement>(null);
   useStickyColumn(details);
 
@@ -39,9 +44,12 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
   const colourLeft = Object.values(stock).some((n) => n > 0);
   /* Keep the chosen size if the new colour has it. */
   const pickColour = (c: string) => { setColour(c); if (size && !p.stock[c][size]) setSize(free && Object.values(p.stock[c])[0] ? size : null); };
+  /* The address follows the colour, so a shared or saved link opens in the same one. */
+  const choose = (c: string) => { pickColour(c); history.replaceState(null, "", productHref(p, c) + location.hash); };
 
   return (
     <>
+      <Suspense fallback={null}><ColourFromAddress colours={p.colours} now={colour} onFound={pickColour} /></Suspense>
       <div className="wrap pdp">
         <Gallery key={colour} product={p} colour={colour} />
         <div className="details-col"><div ref={details} className="details">
@@ -49,14 +57,13 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
           {rating ? <a className="rate" href="#reviews"><Icon name="star" full />{rating.average} from {rating.total} sample reviews</a> : <p className="rate">No reviews yet</p>}
           <div className="price-row"><Price product={p} /><p className="note">Inclusive of all taxes. Sample price.</p></div>
 
-          <fieldset className="pick"><legend>Colour: <b>{colour}</b></legend>
-            <div className="swatches">{p.colours.map((c) => { const photo = pictureOf(p, c); return <label key={c} className={photo ? "swatch swatch-photo" : "swatch"}><input type="radio" name="colour" value={c} checked={c === colour} onChange={() => pickColour(c)} /><span>{photo && <Photo alt="" photo={{ ...photo, alt: "" }} sizes="72px" />}<b>{!photo && <Dot colour={c} />}{c}</b></span></label>; })}</div>
-          </fieldset>
+          <div className="pick"><p className="pick-label">Colour: <b>{colour}</b></p><Swatches product={p} colour={colour} onPick={choose} /></div>
 
           <div className="pick" role="group" aria-labelledby="size-label">
             <div className="pick-row"><p id="size-label">Size{size && <>: <b>{size}</b></>}</p>{!free && <SizeGuideButton icon />}</div>
             <Sizes stock={stock} chosen={size} onPick={(s) => { setSize(s); setPicked(true); setMissing(false); }} />
             <div className="stock note" role="status">{picked && size ? left <= LOW_STOCK && `Only ${left} left in ${sizeText(size)}` : <LowStock stock={stock} />}</div>
+            {!free && mine && <p className="note mine">Your size is {mine}, from the size guide.{stock[mine] === 0 && ` It is sold out in ${colour.toLowerCase()}.`}</p>}
             {missing && <p className="error" id="size-error" role="alert"><Icon name="circle-alert" />Choose a size first</p>}
             {free && <p className="note">{p.category === "Sarees" ? "Saree 5.5 m, with a 0.8 m unstitched blouse piece." : "2.3 m long, 0.9 m wide."}</p>}
           </div>
@@ -82,9 +89,21 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
   );
 }
 
+/** Opens the page in the colour named in its address, such as ?colour=rust. */
+function ColourFromAddress({ colours, now, onFound }: { colours: string[]; now: string; onFound: (colour: string) => void }) {
+  const wanted = useSearchParams().get("colour");
+  const found = colours.find((c) => slugify(c) === wanted);
+  /* Only a new address counts. Choosing another colour on the page must not be undone by the old one. */
+  const act = useRef<(colour: string) => void>(undefined);
+  useEffect(() => { act.current = (c) => { if (c !== now) onFound(c); }; });
+  useEffect(() => { if (found) act.current?.(found); }, [found]);
+  return null;
+}
+
 function Gallery({ product: p, colour }: { product: Product; colour: string }) {
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
+  const [open, setOpen] = useState<number | null>(null);
   const photos = picturesOf(p, colour);
   const shots = photos.length ? photos : (isFreeSize(p) ? DRAPED : WORN).map((view) => ({ view }));
   useEffect(() => {
@@ -97,9 +116,10 @@ function Gallery({ product: p, colour }: { product: Product; colour: string }) {
     <div className="gallery-box">
       <div ref={row} className="gallery" tabIndex={0} role="region" aria-label="Product photos">
         {shots.map((s, i) => "src" in s
-          ? <Photo key={s.src} photo={s} alt={s.alt} eager={i === 0} sizes="(min-width: 1024px) 40vw, 100vw" />
+          ? <button key={s.src} type="button" className="shot" data-shot={i} aria-label={`Open photo ${i + 1} full screen`} onClick={() => setOpen(i)}><Photo photo={s} alt={s.alt} eager={i === 0} sizes="(min-width: 1024px) 40vw, 100vw" /></button>
           : <Photo key={s.view} label={`Photo ${i + 1}: ${s.view}`} alt={`${p.name} in ${colour.toLowerCase()}. ${s.view}`} />)}
       </div>
+      {open !== null && <PhotoViewer photos={photos} start={open} name={p.name} onClose={() => setOpen(null)} />}
       {p.drawn && !p.photos?.length && <p className="note drawn">Sample drawings. Product photos will take their place.</p>}
       <p className="pos only-mobile"><span className="sr">Photo {at + 1} of {shots.length}</span>{shots.map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>
     </div>

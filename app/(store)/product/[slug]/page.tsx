@@ -5,9 +5,11 @@ import { Suspense } from "react";
 import { Photo, Stars } from "@/components/bits";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductView } from "@/components/ProductView";
+import { Recent } from "@/components/Recent";
 import { getAbout, getProduct, getProducts, getReviews } from "@/lib/catalogue";
 import { store } from "@/lib/config";
 import { isFreeSize, slugify } from "@/lib/format";
+import { outfitHref } from "@/lib/outfit";
 import { picturesOf } from "@/lib/pictures";
 import type { Product, ReviewSummary } from "@/lib/types";
 import ProductSkeleton from "./skeleton";
@@ -56,6 +58,7 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
   const [reviews, products] = await Promise.all([getReviews(p.id), getProducts()]);
   const { ids, text } = LOOK[p.category] ?? LOOK.Tops;
   const look = ids.flatMap((id) => products.find((x) => x.id === id && x.id !== p.id) ?? []).slice(0, 3);
+  const tryOut = outfitHref(p);
 
   return (
     <>
@@ -72,9 +75,10 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
       <Reviews reviews={reviews} product={p} />
 
       <section className="wrap section look">
-        <div className="look-text"><h2>Complete the look</h2><p>{text}</p></div>
+        <div className="look-text"><h2>Complete the look</h2><p>{text}</p>{tryOut && <Link className="link" href={tryOut}>Try it in an outfit</Link>}</div>
         <div className="look-row">{look.map((x) => <ProductCard key={x.id} product={x} />)}</div>
       </section>
+      <Recent now={p.id} />
     </>
   );
 }

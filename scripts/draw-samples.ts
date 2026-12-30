@@ -299,12 +299,12 @@ function fabric(cloth: Cloth) {
   return flat + turned;
 }
 
-/* ---------- Banner and featured picture ---------- */
+/* ---------- Saree rail and featured picture ---------- */
 
-/** A saree over a rail, end piece showing. */
+/** A saree hanging from the rail, end piece showing. It is drawn long: the page shows as much of it as it needs, from the bottom up. */
 function hang(x: number, w: number, len: number, cloth: Cloth, edge: string, rich = false, temple = false) {
-  const y = 26, b = len, side = w * 0.085, r = x + w;
-  const d = `M${x} ${y + 8}C${x} ${y - 10} ${r} ${y - 10} ${r} ${y + 8}L${r + 3} ${b}C${r - w * 0.3} ${b + 7} ${x + w * 0.3} ${b - 5} ${x - 3} ${b + 2}Z`;
+  const b = len, side = w * 0.085, r = x + w;
+  const d = `M${x} -20H${r}L${r + 3} ${b}C${r - w * 0.3} ${b + 7} ${x + w * 0.3} ${b - 5} ${x - 3} ${b + 2}Z`;
   const band = (up: number, h: number, colour = edge) => `<path d="M${x - 10} ${n(b - up)}H${r + 10}" stroke="${colour}" stroke-width="${h}"/>`;
   const end = band(14, 28) + band(14, 3, cloth.colour) + `<path d="M${x} ${n(b - 7)}H${r}M${x} ${n(b - 21)}H${r}" stroke="${cloth.colour}" stroke-width="4" stroke-dasharray="0 9" stroke-linecap="round"/>` + band(38, 4) + band(50, 10) + band(62, 3) + (rich ? band(84, 26) + band(84, 14, cloth.colour) + `<path d="M${x} ${n(b - 84)}H${r}" stroke="${edge}" stroke-width="8" stroke-dasharray="0 14" stroke-linecap="round"/>` + band(106, 3) : "");
   const sides = [x, r].map((v) => `<path d="M${v} 0V${b}" stroke="${edge}" stroke-width="${n(side * 2)}"/><path d="M${v} 0V${b}" stroke="${cloth.colour}" stroke-width="${n(side * 0.9)}"/><path d="M${v} 0V${b}" stroke="${edge}" stroke-width="${n(side * 0.4)}"/>`).join("") + (temple ? temples(x + side, b - 64, x + side, 20, Math.round(b / 15), 10, edge) + temples(r - side, 20, r - side, b - 64, Math.round(b / 15), 10, edge) : "");
@@ -312,14 +312,19 @@ function hang(x: number, w: number, len: number, cloth: Cloth, edge: string, ric
   const tassels = Array.from({ length: 15 }, (_, i) => { const tx = n(x + 4 + (i * (w - 8)) / 14); return `<path d="M${tx} ${b - 2}v17" stroke="${INK}" stroke-width="1.2"/><path d="M${tx} ${b + 10}v9" stroke="${edge === WHITE ? GREY : edge}" stroke-width="4" stroke-linecap="round"/>`; }).join("");
   return tassels + piece(d, cloth, sides + end + folds + fold(`M${x - 4} 0H${n(x + w * 0.07)}V${b + 9}H${x - 4}Z`, 0.16));
 }
-function banner() {
-  const maroon = dye("Maroon"), W = 176;
-  const row: [number, Cloth, string, boolean?, boolean?][] = [
-    [196, { colour: dye("Sage"), print: "linen" }, WHITE], [244, { colour: dye("Teal"), print: "linen" }, ZARI], [178, { colour: dye("Rust"), print: "checks" }, ZARI], [226, { colour: IVORY, print: "linen" }, ZARI],
-    [318, { colour: dye("Indigo"), print: "brocade" }, ZARI, true], [452, { colour: ZARI, print: "butis", motif: maroon }, maroon, true, true], [574, { colour: maroon, print: "butis" }, ZARI, true, true], [398, { colour: INK, print: "checks" }, ZARI], [524, { colour: dye("Rose"), print: "butis", motif: IVORY }, IVORY, true],
-  ];
-  return `<path d="M0 24H1440" stroke="${INK}" stroke-width="6"/>` + row.map(([len, cloth, edge, rich, temple], i) => hang(-12 + i * 163, W, len, cloth, edge, rich, temple)).join("");
-}
+const maroon = dye("Maroon");
+/* The sarees in lib/rail.ts, each in the cloth of the product it stands for. */
+const HANG: Record<string, [Cloth, string, boolean?, boolean?]> = {
+  "p31-rose": [{ colour: dye("Rose"), print: "sequin" }, IVORY],
+  "p05-mustard": [{ colour: ZARI, print: "butis", motif: maroon }, maroon, true, true],
+  "p07-teal": [{ colour: dye("Teal"), print: "linen" }, ZARI],
+  "p06-rust": [{ colour: dye("Rust"), print: "checks" }, ZARI],
+  "p08-indigo": [{ colour: dye("Indigo"), print: "brocade" }, ZARI, true],
+  "p07-ivory": [{ colour: IVORY, print: "linen" }, ZARI],
+  "p05-maroon": [{ colour: maroon, print: "butis" }, ZARI, true, true],
+  "p06-black": [{ colour: INK, print: "checks" }, ZARI],
+  "p09-sage": [{ colour: dye("Sage"), print: "linen" }, WHITE],
+};
 function flatLay() {
   const rust: Cloth = { colour: dye("Rust"), print: "buta" };
   const under = piece("M-20 -20H1220V1020H-20Z", { colour: IVORY }, "") + `<path d="M0 0H1200V1000H0Z" fill="${IVORY}"/>` + seam("M392 0C398 300 388 700 396 1000M804 0C798 320 808 660 802 1000M0 506C360 498 820 512 1200 502", IVORY, 1);
@@ -353,6 +358,6 @@ for (const p of products) for (const colour of p.colours) {
   save(`${name}-fabric.svg`, sheet(fabric(own.findLast((c) => c.print) ?? own[0])));
   CLOSE[p.category].forEach(([x, y, w], i) => save(`${name}-${i ? "edge" : "neck"}.svg`, sheet(draw(p.id, colour, false, 600 / w * 0.7), `${x} ${y} ${w} ${n((w * 4) / 3)}`)));
 }
-save("banner.svg", wide(1440, 620, banner()));
+for (const [name, [cloth, edge, rich, temple]] of Object.entries(HANG)) save(`hang-${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="660" viewBox="0 0 192 660">${hang(8, 176, 640, cloth, edge, rich, temple)}</svg>`);
 save("block-print.svg", wide(1200, 1000, flatLay()));
 console.log(`Drew ${files} sample pictures.`);

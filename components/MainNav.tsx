@@ -9,7 +9,7 @@ import { Photo } from "./bits";
 import { Icon } from "./Icon";
 
 const FIRST = ["New in", "/shop?sort=new"];
-const REST = [["Kurtas", "/shop?category=kurtas"], ["Sarees", "/shop?category=sarees"], ["Wedding", "/shop?occasion=wedding"], ["Sale", "/shop?discount=10"]];
+const REST = [["Kurtas", "/shop?category=kurtas"], ["Sarees", "/shop?category=sarees"], ["Outfits", "/outfit"], ["Sale", "/shop?discount=10"]];
 const FABRICS = ["Cotton", "Linen", "Silk", "Georgette", "Organza"];
 
 /** Desktop navigation. "Clothing" opens a panel with every category. It opens on click only, never by itself. */

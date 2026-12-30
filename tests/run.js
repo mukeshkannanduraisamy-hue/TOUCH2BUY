@@ -3,7 +3,7 @@
 const { spawn } = require("child_process");
 const path = require("path");
 const shop = process.env.TEST_DATABASE_URL ? ["bag", "cod", "pay"] : [];
-const parts = ["layout", "layout2", ...shop, "list", "product", "home", "states"];
+const parts = ["layout", "layout2", ...shop, "list", "product", "play", "play2", "home", "states"];
 const base = process.argv[2] || "http://localhost:3000";
 let failed = false;
 const next = () => new Promise((done) => {

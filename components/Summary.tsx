@@ -21,7 +21,9 @@ export function Totals({ of: q, paid }: { of: Money; paid?: boolean }) {
 }
 
 export function FreeDeliveryHint({ quote: q }: { quote: Quote }) {
-  return q.deliveryFee > 0 ? <p>Add items worth {inr(store.freeDeliveryOver + 1 - q.itemsTotal)} more for free delivery.</p> : null;
+  if (!q.deliveryFee) return null;
+  const reached = Math.min(100, Math.round((q.itemsTotal / (store.freeDeliveryOver + 1)) * 100));
+  return <div className="reach"><p>Add items worth {inr(store.freeDeliveryOver + 1 - q.itemsTotal)} more for free delivery.</p><i aria-hidden="true" style={{ "--w": `${reached}%` } as React.CSSProperties} /></div>;
 }
 
 export function CouponBox({ quote: q, code, pending }: { quote: Quote; code: string; pending: boolean }) {

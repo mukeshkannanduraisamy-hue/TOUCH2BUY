@@ -11,8 +11,12 @@ export const percentOff = (p: Pick<Product, "price" | "mrp">) => (p.mrp ? Math.r
 const sum = (s: SizeStock) => Object.values(s).reduce((a, b) => a + b, 0);
 export const totalStock = (p: Pick<Product, "stock">) => Object.values(p.stock).reduce((a, s) => a + sum(s), 0);
 export const isFreeSize = (p: Pick<Product, "stock">) => Object.values(p.stock).some((s) => FREE_SIZE in s);
+export const inStockIn = (p: Pick<Product, "stock">, colour: string) => sum(p.stock[colour]) > 0;
 /** The colour a card shows and adds: the first one that is in stock. */
 export const leadColour = (p: Pick<Product, "stock" | "colours">) => p.colours.find((c) => sum(p.stock[c]) > 0) ?? p.colours[0];
+
+/** The product page, opened in this colour. */
+export const productHref = (p: Pick<Product, "slug" | "stock" | "colours">, colour = leadColour(p)) => (colour === leadColour(p) ? `/product/${p.slug}` : `/product/${p.slug}?colour=${slugify(colour)}`);
 
 /** "Only N left" is worked out from stock, never typed in. */
 export const LOW_STOCK = 2;

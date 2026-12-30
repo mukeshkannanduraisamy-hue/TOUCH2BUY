@@ -1,7 +1,18 @@
-/* Banner. On a phone the text is under the picture. On a desktop it sits in the plain space the picture leaves at the bottom left:
-   a photo that replaces the drawing needs the same quiet corner. */
-.photo-banner { aspect-ratio: 5 / 4; width: 100%; }
-.photo-banner img { object-position: right top; }
+/* The saree rail. --u is one drawing unit across, --v one unit down: a wide screen shows wider sarees, not longer ones.
+   Each picture is anchored at its lower end and runs up behind the rail, so it can slide down without a gap. */
+.saree-rail { --u: 0.52px; --v: 0.52px; --drop: 24px; position: relative; overflow: hidden; background: var(--soft); height: calc(640 * var(--v)); }
+.saree-rail::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--ink); z-index: 5; }
+.saree-rail ul { display: flex; height: 100%; overflow: auto hidden; scrollbar-width: none; }
+.saree-rail li { flex: none; width: calc(163 * var(--u)); height: calc(var(--long-phone) * var(--v)); position: relative; }
+.saree-rail li:last-child { width: calc(180 * var(--u)); }
+.saree-rail a { position: absolute; inset: 0; transition: transform var(--ease); }
+.saree-rail img { position: absolute; left: calc(-8 * var(--u)); bottom: calc(-20 * var(--u)); width: calc(192 * var(--u)); max-width: none; height: auto; }
+.saree-rail li:has(:focus-visible, .is-down) { z-index: 3; }
+.saree-rail :is(a:focus-visible, .is-down) { transform: translateY(var(--drop)); }
+.saree-rail a:focus-visible { outline-offset: -4px; }
+.swing { position: absolute; left: 0; bottom: var(--s4); min-width: 100%; background: var(--white); border: 1px solid var(--ink); padding: var(--s1); font-size: var(--text-s); line-height: 16px; opacity: 0; transition: opacity var(--ease); }
+.swing b { display: block; margin-top: 4px; }
+.saree-rail :is(a:focus-visible, .is-down) .swing { opacity: 1; }
 .banner-text { display: grid; gap: var(--s2); justify-items: start; padding-block: var(--s3); }
 .banner h1 { font-size: 40px; line-height: 48px; }
 .banner .btn { margin-top: var(--s1); }
@@ -27,7 +38,18 @@
 .occ-photo { display: none; }
 
 .featured { background: var(--soft); margin-block: calc(var(--section) / 2); }
-.photo-feature { aspect-ratio: 1; }
+.featured-photo { position: relative; container-type: size; aspect-ratio: 1; overflow: hidden; }
+.photo-feature { aspect-ratio: auto; height: 100%; }
+/* Follows the piece in the photo however the photo is cropped. The photo is 1200 by 1000. */
+.spot { --s: max(100cqw / 1200, 100cqh / 1000); position: absolute; left: calc(50cqw + (var(--x) * 12 - 600) * var(--s) - 22px); top: calc(50cqh + (var(--y) * 10 - 500) * var(--s) - 22px); }
+.spot i { width: 28px; height: 28px; border-radius: 50%; border: 8px solid var(--white); background: var(--emerald); outline: 1px solid var(--ink); transition: background-color var(--ease); }
+.spot span { position: absolute; top: 44px; left: 50%; width: 176px; margin-left: -88px; background: var(--white); border: 1px solid var(--ink); padding: var(--s1); font-size: var(--text-s); line-height: 16px; opacity: 0; visibility: hidden; transition: opacity var(--ease), visibility var(--ease); }
+.spot span b { display: block; margin-top: 4px; }
+.spot[data-spot="p30"] span { top: auto; bottom: 44px; }
+.spot:focus-visible { z-index: 2; }
+.spot:focus-visible span { opacity: 1; visibility: visible; }
+.featured .actions { align-items: center; }
+.featured .actions .link { display: inline-flex; align-items: center; min-height: 44px; }
 .featured-text { padding: var(--s4) var(--margin) var(--s5); display: grid; gap: var(--s2); justify-items: start; align-content: center; }
 .featured-text ul { width: 100%; }
 
@@ -51,12 +73,15 @@
 .trust h3 { font-weight: 600; }
 .trust p { font-size: var(--text-s); line-height: 20px; color: var(--ink-secondary); }
 
-@media (min-width: 768px) { .rail { grid-auto-columns: 30vw; } .photo-feature { aspect-ratio: 4 / 3; } .photo-banner { aspect-ratio: 2 / 1; } }
+@media (min-width: 768px) { .rail { grid-auto-columns: 30vw; } .featured-photo { aspect-ratio: 4 / 3; } .saree-rail { --u: calc(100vw / 1100); --v: 0.62px; } }
 @media (min-width: 1024px) {
   .banner { position: relative; }
-  .photo-banner { aspect-ratio: 1440 / 620; min-height: 528px; max-height: 720px; }
-  .photo-banner img { object-position: left top; }
-  .banner-over { position: absolute; inset: auto 0 0; }
+  .saree-rail { --u: calc(100vw / 1440); --v: max(0.85px, min(100vw / 1440, 1.15px)); --drop: 32px; height: calc(620 * var(--v)); }
+  .saree-rail ul { overflow: hidden; }
+  .saree-rail li { height: calc(var(--long) * var(--v)); }
+  /* The text lies over the sarees behind it, so only its button takes the pointer. */
+  .banner-over { position: absolute; inset: auto 0 0; pointer-events: none; }
+  .banner-over .btn { pointer-events: auto; }
   .banner-text { width: 44%; padding: 0 0 var(--s5); }
   .banner h1 { font-size: 48px; line-height: 56px; }
   .tiles { grid-template-columns: repeat(6, 1fr); gap: var(--gutter); }
@@ -82,7 +107,7 @@
   .occ-list .is-on span { color: var(--emerald); }
 
   .featured { display: grid; grid-template-columns: 7fr 5fr; }
-  .photo-feature { aspect-ratio: auto; min-height: 640px; }
+  .featured-photo { aspect-ratio: auto; min-height: 640px; }
   .photo-feature span { left: var(--margin); }
   .featured-text { padding: var(--s8) max(var(--margin), (100vw - 1440px) / 2 + var(--margin)) var(--s8) var(--s8); gap: var(--s3); }
 
@@ -100,3 +125,13 @@
 }
 
 @media (min-width: 1280px) { .banner h1 { font-size: 64px; line-height: 72px; } .banner-text { padding-bottom: var(--s8); } }
+@media (hover: hover) {
+  .saree-rail li:hover { z-index: 3; }
+  .saree-rail a:hover { transform: translateY(var(--drop)); }
+  .saree-rail a:hover .swing { opacity: 1; }
+  .spot:hover { z-index: 2; }
+  .spot:hover span { opacity: 1; visibility: visible; }
+  /* The list and the photo point at each other. */
+  .featured:has([data-row="p25"]:hover) [data-spot="p25"] i, .featured:has([data-row="p15"]:hover) [data-spot="p15"] i, .featured:has([data-row="p30"]:hover) [data-spot="p30"] i, .spot:hover i { background: var(--ink); }
+  .featured:has([data-spot="p25"]:hover) [data-row="p25"] .row-text > span, .featured:has([data-spot="p15"]:hover) [data-row="p15"] .row-text > span, .featured:has([data-spot="p30"]:hover) [data-row="p30"] .row-text > span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+}

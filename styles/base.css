@@ -87,7 +87,17 @@ p > button.link { display: inline; min-height: 0; }
 .price s { color: var(--ink-secondary); }
 .price > span:not(.sr) { font-size: var(--text-s); }
 .is-sale { color: var(--sale); }
-.dots { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--s1); font-size: var(--text-s); color: var(--ink-secondary); line-height: 24px; }
+.dots { display: flex; align-items: center; flex-wrap: wrap; font-size: var(--text-s); color: var(--ink-secondary); line-height: 24px; }
+.dots-one { column-gap: var(--s1); min-height: 24px; }
+/* Each colour is 44px to touch, but only the dot shows. The first one lines up with the text above. */
+.dots:not(.dots-one) { margin: -10px 0 -10px -14px; position: relative; z-index: 2; width: fit-content; }
+.dots label { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.dots input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.dots label .dot { pointer-events: none; }
+.dots :checked + .dot { outline: 1px solid var(--ink); outline-offset: 3px; }
+.dots :focus-visible + .dot { outline: 2px solid var(--emerald); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .dots:not(.dots-one) { margin: -4px 0 -4px -8px; } .dots label { width: 32px; height: 32px; } }
+.photo.is-new { animation: fade 160ms ease-out; }
 .dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--ink-secondary); flex: none; }
 .dot-black { background: var(--dot-black); } .dot-white { background: var(--dot-white); } .dot-ivory { background: var(--dot-ivory); }
 .dot-beige { background: var(--dot-beige); } .dot-mustard { background: var(--dot-mustard); } .dot-rust { background: var(--dot-rust); }
@@ -106,6 +116,7 @@ p > button.link { display: inline; min-height: 0; }
 .size { min-height: 48px; padding: 0 var(--s1); border: 1px solid var(--ink-secondary); border-radius: var(--radius); background: var(--white); }
 .size:hover:not(:disabled) { border-color: var(--ink); }
 .size[aria-pressed="true"] { background: var(--emerald); border-color: var(--emerald); color: var(--white); font-weight: 600; }
+.size.is-mine { border-bottom-width: 4px; }
 .size:disabled { border-color: var(--line); color: var(--ink-secondary); text-decoration: line-through; text-decoration-thickness: 1px; }
 .size[data-size="Free size"], .units .size { grid-column: span 2; }
 
@@ -126,12 +137,28 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; font-weight: 400; padding: var(--s1) 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 thead th, tbody th { font-weight: 600; }
 .sheet .note { margin-top: var(--s1); }
+.sheet .swatches { margin-top: var(--s2); }
+
+/* Size finder */
+.finder { display: grid; gap: var(--s1); padding-bottom: var(--s2); }
+.finder legend { font-weight: 600; padding: 0; }
+.finder label { display: grid; grid-template-columns: 48px 1fr 56px; gap: var(--s2); align-items: center; }
+.finder input { width: 100%; height: 44px; margin: 0; accent-color: var(--emerald); cursor: pointer; }
+.finder output { text-align: right; font-variant-numeric: tabular-nums; }
+.finder-answer { min-height: 48px; }
+.is-mine > :is(th, td) { background: var(--soft); border-color: var(--emerald); }
+tbody .note { font-weight: 400; }
 .error { display: flex; gap: var(--s1); align-items: flex-start; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes up { from { transform: translateY(16px); opacity: 0; } }
 
 .toast { display: block; border: 0; height: fit-content; top: auto; position: fixed; left: var(--margin); right: var(--margin); bottom: calc(var(--bar) + var(--s2) + env(safe-area-inset-bottom)); z-index: 40; margin-inline: auto; width: fit-content; max-width: min(480px, 100% - 2 * var(--margin)); background: var(--ink); color: var(--white); padding: var(--s1) var(--s2); border-radius: var(--radius); opacity: 0; visibility: hidden; transition: opacity var(--ease), visibility var(--ease); }
 .toast.is-on { opacity: 1; visibility: visible; }
+.toast.has-item { display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s2); align-items: center; padding: var(--s2); }
+.toast-photos { display: flex; gap: 4px; }
+.toast-photos .photo { width: 48px; }
+.toast a { grid-column: 1 / -1; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--white); border-radius: var(--radius); font-weight: 600; }
+.toast :focus-visible { outline-color: var(--white); }
 
 /* One bottom bar at a time */
 .bottom-bar { position: fixed; inset: auto 0 0; z-index: 20; min-height: var(--bar); background: var(--white); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); display: grid; }
@@ -191,6 +218,8 @@ thead th, tbody th { font-weight: 600; }
   .search-desk { flex: 1; max-width: 360px; margin-left: auto; }
   .tools { margin-left: 0; }
   .toast { right: auto; margin-inline: 0; }
+  /* Under the bag it went into */
+  .toast.has-item { inset: calc(var(--header) + var(--s1)) max(var(--margin), (100vw - 1440px) / 2 + var(--margin)) auto auto; width: 336px; }
   .foot-grid { grid-template-columns: 4fr 2fr 3fr 3fr; }
   .foot-id { grid-column: auto; }
   .foot-end .logo { flex-basis: auto; margin: 0 auto 0 0; }
@@ -200,6 +229,8 @@ thead th, tbody th { font-weight: 600; }
 @media (hover: hover) and (min-width: 1024px) {
   .card-media .photo-alt { display: block; position: absolute; inset: 0; background: var(--soft); opacity: 0; transition: opacity var(--ease); }
   .card:hover .photo-alt { opacity: 1; }
+  /* Choosing a colour shows the front in that colour, not the back. */
+  .card:has(.dots:hover) .photo-alt { opacity: 0; }
   .card:hover h3 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

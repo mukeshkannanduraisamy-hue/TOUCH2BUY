@@ -30,17 +30,7 @@ export function Price({ product }: { product: Pick<Product, "price" | "mrp"> }) 
   );
 }
 
-export const Dot = ({ colour, title }: { colour: string; title?: boolean }) => <i className={`dot dot-${slugify(colour)}`} title={title ? colour : undefined} />;
-
-export function Dots({ colours }: { colours: string[] }) {
-  return (
-    <p className="dots">
-      <span className="sr">Colours: {colours.join(", ")}</span>
-      {colours.map((c) => <Dot key={c} colour={c} title />)}
-      <span aria-hidden="true">{colours.length > 1 ? `${colours.length} colours` : colours[0]}</span>
-    </p>
-  );
-}
+export const Dot = ({ colour }: { colour: string }) => <i className={`dot dot-${slugify(colour)}`} />;
 
 export function Stars({ stars }: { stars: number }) {
   return <p className="stars"><Icon name="star" full /><span className="sr">Rated </span>{stars} out of 5</p>;

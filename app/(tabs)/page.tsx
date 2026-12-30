@@ -5,11 +5,13 @@ import { Occasions } from "@/components/Occasions";
 import { ProductCard } from "@/components/ProductCard";
 import { AddButton } from "@/components/QuickAdd";
 import { Rail } from "@/components/Rail";
+import { SareeRail } from "@/components/SareeRail";
 import { getHomeReviews, getProducts } from "@/lib/catalogue";
 import { OCCASIONS, store } from "@/lib/config";
-import { inr, leadColour, plural, sizeText } from "@/lib/format";
+import { inr, leadColour, plural, productHref, sizeText } from "@/lib/format";
 import { categoryMenu, lowest } from "@/lib/menu";
-import { BANNER, BLOCK_PRINT, pictureOf, picturesOf } from "@/lib/pictures";
+import { BLOCK_PRINT, IN_PHOTO, pictureOf, picturesOf } from "@/lib/pictures";
+import { sareeRail } from "@/lib/rail";
 
 /* One outfit for each occasion. If it is no longer sold, the first piece for that occasion takes its place. */
 const LOOKS: Record<string, [id: string, colour: string]> = {
@@ -23,15 +25,15 @@ export default async function Home() {
   const fresh = products.filter((p) => p.newRank).sort((a, b) => a.newRank! - b.newRank!);
   const best = products.filter((p) => p.bestRank).sort((a, b) => a.bestRank! - b.bestRank!);
   const prints = products.filter((p) => /block-print/i.test(p.name));
-  const inPhoto = [["p25", "Indigo"], ["p15", "Rust"], ["p30", "Rust"]].flatMap(([id, colour]) => { const p = prints.find((x) => x.id === id); return p ? [{ p, colour }] : []; });
+  const inPhoto = IN_PHOTO.flatMap(({ id, ...spot }) => { const p = prints.find((x) => x.id === id); return p ? [{ p, ...spot }] : []; });
 
   return (
     <>
       <section className="banner" id="banner">
-        <Photo alt={BANNER.alt} photo={BANNER} className="photo-banner" sizes="100vw" eager />
+        <SareeRail sarees={sareeRail(products)} />
         <div className="wrap banner-over"><div className="banner-text">
           <h1>Sarees for Pongal and Sankranti</h1>
-          <p>Kanchipuram silk, Chettinad checks and Mangalagiri cotton, from {lowest(sarees)}.</p>
+          <p>Kanchipuram silk, Chettinad checks and Mangalagiri cotton, from {lowest(sarees)}. Pick one off the rail to see its price.</p>
           <Link className="btn" href="/shop?category=sarees">Shop sarees</Link>
         </div></div>
       </section>
@@ -66,17 +68,20 @@ export default async function Home() {
       </section>
 
       <section className="featured" id="featured">
-        <Photo alt={BLOCK_PRINT.alt} photo={BLOCK_PRINT} className="photo-feature" sizes="(min-width: 1024px) 60vw, 100vw" />
+        <div className="featured-photo">
+          <Photo alt={BLOCK_PRINT.alt} photo={BLOCK_PRINT} className="photo-feature" sizes="(min-width: 1024px) 60vw, 100vw" />
+          {inPhoto.map(({ p, colour, x, y }) => <Link key={p.id} className="tap spot" href={productHref(p, colour)} data-spot={p.id} aria-label={`${p.name}, ${inr(p.price)}, in this photo`} style={{ "--x": x, "--y": y } as React.CSSProperties}><i /><span>{p.name}<b>{inr(p.price)}</b></span></Link>)}
+        </div>
         <div className="featured-text">
           <h2>The block-print edit</h2>
           <p>Washed cotton in indigo and rust. The dupatta comes in both, to go with the shirt or the wrap dress.</p>
           <ul>{inPhoto.map(({ p, colour }) => (
-            <li key={p.id} className="row-item">
-              <Link href={`/product/${p.slug}`}><Photo alt="" photo={pictureOf(p, colour)} sizes="72px" /><div className="row-text"><span>{p.name}</span><Price product={p} /></div></Link>
+            <li key={p.id} className="row-item" data-row={p.id}>
+              <Link href={productHref(p, colour)}><Photo alt="" photo={pictureOf(p, colour)} sizes="72px" /><div className="row-text"><span>{p.name}</span><Price product={p} /></div></Link>
               <AddButton product={p} colour={colour} />
             </li>
           ))}</ul>
-          <Link className="btn btn-line" href="/shop?q=block-print">See all {prints.length} pieces</Link>
+          <div className="actions"><Link className="btn btn-line" href="/shop?q=block-print">See all {prints.length} pieces</Link><Link className="link" href="/outfit">Build your own outfit</Link></div>
         </div>
       </section>
 

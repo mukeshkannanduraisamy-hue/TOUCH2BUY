@@ -27,7 +27,7 @@
 .line .only-left { color: var(--ink); }
 .line-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); margin-top: var(--s1); }
 .qty { display: inline-flex; align-items: center; gap: var(--s1); }
-.qty select, .field select { height: 44px; border: 1px solid var(--ink-secondary); border-radius: var(--radius); background: var(--white); padding: 0 var(--s1); }
+.qty select, .field select, .pick-size select { height: 44px; border: 1px solid var(--ink-secondary); border-radius: var(--radius); background: var(--white); padding: 0 var(--s1); }
 .qty select { min-width: 64px; }
 .line-total { grid-column: 2; }
 
@@ -60,6 +60,10 @@
 .mini li { display: grid; grid-template-columns: 56px 1fr auto; gap: var(--s2); padding-block: var(--s1); }
 .mini .note { line-height: 16px; }
 
+.reach { display: grid; gap: var(--s1); }
+.reach i { height: 4px; background: var(--line); }
+.reach i::after { content: ""; display: block; height: 100%; width: var(--w); background: var(--emerald); }
+
 .order-head { display: grid; gap: var(--s2); max-width: 720px; padding-bottom: var(--s2); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .order-facts dl > div { border-top: 1px solid var(--line); padding-block: var(--s2); display: grid; grid-template-columns: 128px 1fr; gap: var(--s2); }
@@ -71,6 +75,7 @@
 .cat-grid a { display: block; }
 .cat-grid h2 { font-size: 24px; line-height: 32px; margin-top: var(--s1); }
 .cat-grid a:hover h2 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.cat-outfit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); padding-top: var(--s4); }
 .cat-more { display: grid; gap: var(--s4) var(--gutter); padding-top: var(--s4); }
 .cat-more ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gutter); border-top: 1px solid var(--line); margin-top: var(--s2); }
 .cat-more li a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); }

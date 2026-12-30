@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { isFreeSize, leadColour } from "@/lib/format";
+import { inStockIn, isFreeSize, leadColour } from "@/lib/format";
 import { pictureOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { Photo, Price } from "./bits";
@@ -11,10 +11,13 @@ import { Sheet } from "./Sheet";
 import { SizeGuideButton } from "./SizeGuide";
 import { LowStock, Sizes } from "./Sizes";
 import { useStore } from "./StoreProvider";
+import { Swatches } from "./Swatches";
 
 /** Opens the size choice: a popover over the photo on desktop, a bottom sheet on mobile. */
 export function QuickAdd({ product, colour, children, className }: { product: Product; colour?: string; children: React.ReactNode; className: string }) {
-  const shade = colour ?? leadColour(product);
+  /* In the sheet the colour can still be changed. Everywhere else it follows the card. */
+  const [other, setOther] = useState<string | null>(null);
+  const shade = other ?? colour ?? leadColour(product);
   /* Say which colour is being added when there is a choice. */
   const title = product.colours.length > 1 ? `Choose a size in ${shade.toLowerCase()}` : "Choose a size";
   const { addToBag } = useStore();
@@ -22,6 +25,7 @@ export function QuickAdd({ product, colour, children, className }: { product: Pr
   const [open, setOpen] = useState<"sheet" | HTMLElement | null>(null);
 
   function toggle() {
+    setOther(null);
     if (open) return setOpen(null);
     const el = button.current!;
     const place = el.closest(".card")?.querySelector<HTMLElement>(".card-media") ?? el.closest<HTMLElement>(".row-item");
@@ -35,6 +39,8 @@ export function QuickAdd({ product, colour, children, className }: { product: Pr
       {open === "sheet" && (
         <Sheet title={title} titleId="pick-title" onClose={() => setOpen(null)}>
           <div className="pick-item"><Photo label="Photo" alt={product.name} photo={pictureOf(product, shade)} sizes="72px" /><div><p>{product.name}</p><Price product={product} /></div></div>
+          {product.colours.length > 1 && <Swatches product={product} colour={shade} onPick={setOther} />}
+          {!inStockIn(product, shade) && <p className="note">Sold out in {shade.toLowerCase()}. Choose another colour.</p>}
           <Sizes stock={product.stock[shade]} onPick={pick} />
           <LowStock stock={product.stock[shade]} />
           {!isFreeSize(product) && <SizeGuideButton />}
