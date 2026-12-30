@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { checkAddress } from "../lib/address.ts";
 import * as t from "../lib/db/schema.ts";
+import { network } from "../lib/network.ts";
 import { cancelUnpaid, findOrder, loadProducts, markPaid, placeOrder, releaseExpired, switchToCod, type NewOrder } from "../lib/orders.ts";
 import { priceBag } from "../lib/pricing.ts";
 
@@ -112,6 +113,36 @@ eqv("paid online after changing to COD", [(await markPaid(db, { razorpayOrderId:
 const p5 = await online("dear", 5200, "order_5"); eqv("no COD switch above the limit", (await switchToCod(db, p5.id)).ok, false);
 left = await stock("dear"); await cancelUnpaid(db, p5.id, "test"); await cancelUnpaid(db, p5.id, "test");
 eqv("cancel gives stock back once", [await state(p5.id), await stock("dear")], [["cancelled", "pending"], left + 1]);
+
+/* Limits on unpaid orders */
+await add("bulk", 1000, 2000);
+const over = { ...order("bulk", 10, { expectedTotal: 50000 }), lines: ["bulk", "bulk", "low", "mid", "race2"].map((id) => ({ id, colour: "Indigo", size: "M", qty: 10 })) };
+eqv("more than 40 pieces refused", reason(await placeOrder(db, over)).includes("40 pieces is the most"), true);
+const slow = { ...address, mobile: "9333333333" };
+for (let i = 0; i < 5; i++) { await placeOrder(db, order("bulk", 1, { method: "online", expectedTotal: 1000, address: slow }), old); }
+eqv("five unpaid online orders: COD only for that number", [reason(await placeOrder(db, order("bulk", 1, { method: "online", expectedTotal: 1000, address: slow }))).includes("not paid for today"), (await placeOrder(db, order("bulk", 1, { expectedTotal: 1000, address: slow }))).ok], [true, true]);
+left = await stock("bulk");
+const hoard = await Promise.all(Array.from({ length: 7 }, () => placeOrder(db, order("bulk", 10, { method: "online", expectedTotal: 10000, connection: "same-place" }))));
+eqv("one connection can hold 40 unpaid pieces, whatever the numbers", [hoard.filter((r) => r.ok).length, await stock("bulk")], [4, left - 40]);
+eqv("another connection is not affected", (await placeOrder(db, order("bulk", 10, { method: "online", expectedTotal: 10000, connection: "elsewhere" }))).ok, true);
+const flood = await Promise.all(Array.from({ length: 34 }, () => placeOrder(db, order("bulk", 1, { expectedTotal: 1000, connection: "flood" }))));
+eqv("30 orders a day from one connection", flood.filter((r) => r.ok).length, 30);
+eqv("lapsed orders still count for a connection", await (async () => { for (let i = 0; i < 30; i++) await placeOrder(db, order("bulk", 1, { method: "online", expectedTotal: 1000, connection: "lapse" }), old); await releaseExpired(db); return reason(await placeOrder(db, order("bulk", 1, { method: "online", expectedTotal: 1000, connection: "lapse" }))).includes("this internet connection today"); })(), true);
+eqv("addresses are grouped by household", [network("203.0.113.9"), network("2001:db8:1:2:3:4:5:6"), network("2001:db8:1:2::9"), network("2001:db8::1"), network("::ffff:203.0.113.9"), network("nonsense"), network("")], ["203.0.113.9", "2001:db8:1:2", "2001:db8:1:2", "2001:db8:0:0", "203.0.113.9", null, null]);
+
+/* A lapsed order cannot be used to keep an old price or coupon */
+const paid = (n: string, amount: number, at = now) => markPaid(db, { razorpayOrderId: n, paymentId: `pay_${n}`, amount }, at).then((r) => r.result);
+const l1 = await online("bulk", 1000, "late_1", {}, old); await releaseExpired(db); left = await stock("bulk");
+eqv("paid two hours late: refund though in stock", [await paid("late_1", 100000, now + 2 * 3600_000), await state(l1.id), await stock("bulk")], ["refund_due", ["cancelled", "refund_due"], left]);
+left = await stock("bulk"); const l2 = await online("bulk", 1000, "late_2");
+eqv("the same when nobody had released it yet: stock comes back", [await paid("late_2", 100000, now + 2 * 3600_000), await state(l2.id), await stock("bulk")], ["refund_due", ["cancelled", "refund_due"], left]);
+const l3 = await online("bulk", 1000, "late_3", {}, old); await releaseExpired(db); await db.update(t.products).set({ price: 1200 }).where(eq(t.products.id, "bulk"));
+eqv("late, and the price went up: refund", [await paid("late_3", 100000), await state(l3.id)], ["refund_due", ["cancelled", "refund_due"]]);
+await db.update(t.products).set({ price: 1000 }).where(eq(t.products.id, "bulk"));
+await db.insert(t.coupons).values({ code: "ONE2", kind: "amount", value: 100, maxUses: 1 });
+const l4 = await online("bulk", 900, "late_4", { couponCode: "ONE2" }, old); await releaseExpired(db);
+eqv("the coupon goes to someone else", (await placeOrder(db, order("bulk", 1, { expectedTotal: 900, couponCode: "ONE2" }))).ok, true);
+eqv("late, and the coupon is used up: refund", [await paid("late_4", 90000), await state(l4.id), (await db.select().from(t.coupons).where(eq(t.coupons.code, "ONE2")))[0].used], ["refund_due", ["cancelled", "refund_due"], 1]);
 
 /* The database itself refuses bad data */
 const refused = async (f: () => Promise<unknown>) => { try { await f(); return false; } catch { return true; } };

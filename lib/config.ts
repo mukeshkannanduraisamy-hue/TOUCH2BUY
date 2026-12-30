@@ -11,8 +11,15 @@ export const store = {
   maxLines: 30,
   /** How long stock is held while someone pays online. */
   holdMinutes: 20,
-  /** Most orders from one mobile number in a day, so nobody can empty the shelves with unpaid orders. */
+  /** A payment that arrives later than this after the hold ended is refunded, whatever is in stock. */
+  latePaymentMinutes: 60,
+  /* Limits that stop anyone emptying the shelves with orders they never pay for.
+     Phones on one mobile network can share an internet connection, so those limits are higher. */
+  piecesPerOrder: 40,
   ordersPerDay: 5,
+  unpaidPerDay: 5,
+  ordersPerDayPerConnection: 30,
+  heldPiecesPerConnection: 40,
   business: {
     name: "[Registered business name]",
     address: ["[Street, area]", "[City, state, pincode]"],

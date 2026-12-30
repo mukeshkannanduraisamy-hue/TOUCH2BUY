@@ -77,7 +77,7 @@ function Heading({ order: o, items, held }: FullOrder) {
     </div>
   );
   if (o.paymentStatus === "refund_due" || o.paymentStatus === "refunded") return (
-    <div className="order-head"><h1>We could not complete this order</h1><p>The items sold out before your payment reached us. {o.paymentStatus === "refunded" ? `We have sent ${inr(o.total)} back to the account you paid from.` : `We are returning ${inr(o.total)} to the account you paid from.`}</p></div>
+    <div className="order-head"><h1>We could not complete this order</h1><p>Your payment reached us after we had stopped holding the items, and they were no longer available at the same price. {o.paymentStatus === "refunded" ? `We have sent ${inr(o.total)} back to the account you paid from.` : `We are returning ${inr(o.total)} to the account you paid from.`}</p></div>
   );
   if (o.status === "cancelled") return <div className="order-head"><h1>This order was cancelled</h1><p>Nothing was charged.</p></div>;
   return (

@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { checkAddress, type AddressErrors } from "@/lib/address";
 import { readBag, readCode, readUuid } from "@/lib/bag-input";
+import { connectionId } from "@/lib/connection";
 import { db } from "@/lib/db";
 import { myOrder, rememberOrder } from "@/lib/my-order";
 import { cancelUnpaid, placeOrder, switchToCod } from "@/lib/orders";
@@ -31,7 +32,7 @@ export async function submitOrder(raw: { attempt?: unknown; lines?: unknown; add
   const lines = readBag(raw.lines);
   if (!lines.length) return { status: "changed", message: "Your bag is empty." };
 
-  const placed = await placeOrder(db, { attempt, lines, address, method, couponCode: readCode(raw.code), expectedTotal: raw.expectedTotal });
+  const placed = await placeOrder(db, { attempt, lines, address, method, couponCode: readCode(raw.code), expectedTotal: raw.expectedTotal, connection: await connectionId() });
   if (!placed.ok) return { status: placed.reason, message: placed.message };
   const { order, key } = placed;
   await rememberOrder(order, key);

@@ -87,9 +87,12 @@ export const orders = pgTable("orders", {
   heldUntil: at("held_until"),
   razorpayOrderId: text("razorpay_order_id").unique(),
   razorpayPaymentId: text("razorpay_payment_id").unique(),
+  /** Scrambled internet address, only for spotting many orders from one place. */
+  connection: text(),
   createdAt: at("created_at").notNull().defaultNow(),
   updatedAt: at("updated_at").notNull().defaultNow(),
 }, (t) => [
+  index("orders_connection").on(t.connection, t.createdAt),
   index("orders_mobile").on(t.mobile, t.createdAt),
   index("orders_held").on(t.heldUntil).where(sql`${t.status} = 'awaiting_payment'`),
   check("orders_total", sql`${t.total} = ${t.itemsTotal} - ${t.discount} + ${t.deliveryFee} and ${t.discount} between 0 and ${t.itemsTotal}`),

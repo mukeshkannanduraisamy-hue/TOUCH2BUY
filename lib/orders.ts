@@ -6,7 +6,7 @@ import { store } from "./config.ts";
 import * as t from "./db/schema.ts";
 import { checkPincode } from "./delivery.ts";
 import { plural } from "./format.ts";
-import { priceBag, type Quote } from "./pricing.ts";
+import { couponDiscount, priceBag, type Quote } from "./pricing.ts";
 import type { BagLine, Product } from "./types.ts";
 
 export type Db = NodePgDatabase<typeof t>;
@@ -39,7 +39,7 @@ export const findCoupon = async (db: Db | Tx, code: string) => (await db.select(
 
 /* ---------- Placing an order ---------- */
 
-export type NewOrder = { attempt: string; lines: BagLine[]; address: Address; method: "online" | "cod"; couponCode: string; expectedTotal: number };
+export type NewOrder = { attempt: string; lines: BagLine[]; address: Address; method: "online" | "cod"; couponCode: string; expectedTotal: number; /** From connectionId(), or null when unknown. */ connection?: string | null };
 export type Placed =
   | { ok: true; order: Order; key: string }
   | { ok: false; reason: "changed"; message: string }
@@ -50,18 +50,36 @@ const changed = (message: string) => ({ ok: false, reason: "changed", message })
 
 export async function placeOrder(db: Db, input: NewOrder, now = Date.now()): Promise<Placed> {
   await releaseExpired(db, now);
-  const { address } = input;
+  const { address, connection = null } = input;
+  const online = input.method === "online";
+  const pieces = input.lines.reduce((a, l) => a + l.qty, 0);
+  if (pieces > store.piecesPerOrder) return refuse(`${store.piecesPerOrder} pieces is the most in one order. Call us to order more.`);
   const key = randomBytes(32).toString("base64url");
 
   return db.transaction(async (tx): Promise<Placed> => {
-    /* One order at a time for each mobile number. This makes the repeat check and the daily limit reliable. */
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${address.mobile}))`);
+    /* One order at a time for each mobile number, then for each connection. This makes the repeat check and the limits reliable. */
+    await tx.execute(sql`select pg_advisory_xact_lock(1, hashtext(${address.mobile}))`);
+    if (connection) await tx.execute(sql`select pg_advisory_xact_lock(2, hashtext(${connection}))`);
 
     const [repeat] = await tx.update(t.orders).set({ keyHash: hashKey(key) }).where(and(eq(t.orders.attempt, input.attempt), eq(t.orders.mobile, address.mobile))).returning();
     if (repeat) return { ok: true, order: repeat, key };
 
     const today = await tx.$count(t.orders, and(eq(t.orders.mobile, address.mobile), gt(t.orders.createdAt, new Date(now - 86_400_000)), notInArray(t.orders.status, ["expired", "cancelled"])));
     if (today >= store.ordersPerDay) return refuse(`This mobile number has placed ${store.ordersPerDay} orders today. Call us to place another.`);
+
+    if (online) {
+      const unpaid = await tx.$count(t.orders, and(eq(t.orders.mobile, address.mobile), gt(t.orders.createdAt, new Date(now - 86_400_000)), eq(t.orders.status, "expired")));
+      if (unpaid >= store.unpaidPerDay) return refuse("Several online orders from this number were not paid for today. Choose Cash on Delivery, or try again tomorrow.");
+    }
+    if (connection) {
+      /* Every order counts here, unpaid ones too, because a new mobile number costs nothing to invent. */
+      const here = await tx.$count(t.orders, and(eq(t.orders.connection, connection), gt(t.orders.createdAt, new Date(now - 86_400_000))));
+      if (here >= store.ordersPerDayPerConnection) return refuse("Too many orders have come from this internet connection today. Try another connection, or call us.");
+      if (online) {
+        const [{ held }] = await tx.select({ held: sql<number>`coalesce(sum(${t.orderItems.qty}), 0)::int` }).from(t.orderItems).innerJoin(t.orders, eq(t.orders.id, t.orderItems.orderId)).where(and(eq(t.orders.connection, connection), eq(t.orders.status, "awaiting_payment")));
+        if (held + pieces > store.heldPiecesPerConnection) return refuse(`Too many unpaid orders are open from this internet connection. Pay for one, or try again in ${store.holdMinutes} minutes.`);
+      }
+    }
 
     /* Lock the exact stock being bought, always in the same order so two shoppers cannot block each other. */
     const wanted = or(...input.lines.map((l) => and(eq(t.variants.productId, l.id), eq(t.variants.colour, l.colour), eq(t.variants.size, l.size))));
@@ -79,9 +97,8 @@ export async function placeOrder(db: Db, input: NewOrder, now = Date.now()): Pro
     for (const l of quote.lines) await tx.update(t.variants).set({ stock: sql`${t.variants.stock} - ${l.qty}` }).where(eq(t.variants.id, variantOf(l).id));
     if (quote.coupon) await tx.update(t.coupons).set({ used: sql`${t.coupons.used} + 1` }).where(eq(t.coupons.code, quote.coupon.code));
 
-    const online = input.method === "online";
     const [order] = await tx.insert(t.orders).values({
-      ...address, number: newNumber(), keyHash: hashKey(key), attempt: input.attempt,
+      ...address, connection, number: newNumber(), keyHash: hashKey(key), attempt: input.attempt,
       status: online ? "awaiting_payment" : "placed", paymentMethod: input.method, paymentStatus: online ? "pending" : "due",
       itemsTotal: quote.itemsTotal, couponCode: quote.coupon?.code, discount: quote.coupon?.discount ?? 0, deliveryFee: quote.deliveryFee, total: quote.total,
       deliverBy: new Date(delivery.day), heldUntil: online ? new Date(now + store.holdMinutes * 60_000) : null, createdAt: new Date(now),
@@ -173,18 +190,34 @@ export async function markPaid(db: Db, pay: { razorpayOrderId: string; paymentId
     };
     const paid = { paymentStatus: "paid", paymentMethod: "online" } as const;
 
+    /* An old Razorpay order can still be paid days later. By then prices and coupons may have changed, so there is a limit. */
+    const tooLate = now > (order.heldUntil ?? order.createdAt).getTime() + store.latePaymentMinutes * 60_000;
+    const refund = async (why: string) => ({ result: "refund_due" as const, order: await save({ paymentStatus: "refund_due", status: "cancelled" }, `${why} Full refund due.`) });
+
+    if (order.status === "awaiting_payment" && tooLate) {
+      await putBack(tx, order);
+      return refund("Payment received too late.");
+    }
     if (order.status === "awaiting_payment") return { result: "paid", order: await save({ ...paid, status: "placed", heldUntil: null }, "Payment received") };
     if (order.status !== "expired" && order.status !== "cancelled") return { result: "paid", order: await save(paid, "Payment received") };
 
-    /* The money arrived after the stock was let go. Take the stock again if all of it is still there, otherwise refund. */
+    /* The money arrived after the stock was let go. Go ahead only if the same order could still be placed, otherwise refund. */
+    if (tooLate) return refund("Payment received too late.");
     const items = await tx.select().from(t.orderItems).where(eq(t.orderItems.orderId, order.id));
     const stock = await tx.select().from(t.variants).where(inArray(t.variants.id, items.map((i) => i.variantId))).orderBy(t.variants.id).for("update");
+    const products = await loadProducts(tx, { ids: [...new Set(items.map((i) => i.productId))] });
+    if (items.some((i) => (products.find((p) => p.id === i.productId)?.price ?? Infinity) > i.price)) return refund("Payment received after a price went up.");
+    if (order.couponCode) {
+      const [coupon] = await tx.select().from(t.coupons).where(eq(t.coupons.code, order.couponCode)).for("update");
+      const still = couponDiscount(coupon, order.itemsTotal, now);
+      if ("error" in still || still.discount < order.discount) return refund("Payment received after the coupon ended.");
+    }
     if (items.every((i) => stock.find((v) => v.id === i.variantId)!.stock >= i.qty)) {
       for (const i of items) await tx.update(t.variants).set({ stock: sql`${t.variants.stock} - ${i.qty}` }).where(eq(t.variants.id, i.variantId));
       if (order.couponCode) await tx.update(t.coupons).set({ used: sql`${t.coupons.used} + 1` }).where(eq(t.coupons.code, order.couponCode));
       return { result: "paid", order: await save({ ...paid, status: "placed", heldUntil: null }, "Payment received late. Stock was still available.") };
     }
-    return { result: "refund_due", order: await save({ paymentStatus: "refund_due", status: "cancelled" }, "Payment received after the items sold out. Full refund due.") };
+    return refund("Payment received after the items sold out.");
   });
 }
 

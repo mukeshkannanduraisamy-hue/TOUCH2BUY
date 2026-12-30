@@ -8,7 +8,7 @@ const BASE = (process.argv[2] || "http://localhost:3000").replace(/\/$/, "");
 const PART = process.argv[3];
 const FAKE = "http://localhost:4191";
 if (!process.env.TEST_DATABASE_URL || !/^http:\/\/localhost/.test(BASE)) throw new Error("Needs TEST_DATABASE_URL and a store on localhost");
-let now; // the page being tested, to describe it if a test stops
+let now; let shopper = 0; // the page being tested, to describe it if a test stops
 const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 2 });
 const sql = async (q, v) => (await pool.query(q, v)).rows;
 const part = (n) => !PART || PART === n;
@@ -28,7 +28,8 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
 (async () => {
   const b = await chromium.launch(); 
   const open = async (path, bag = [], { w = 1440, h = 900, act = "pay", wish = [] } = {}) => {
-    const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 800, hasTouch: w < 800 });
+    /* Each shopper gets their own internet address, as in real life */
+    const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 800, hasTouch: w < 800, extraHTTPHeaders: { "x-forwarded-for": `198.51.${part("pay") ? 100 : 101}.${++shopper}` } });
     const p = await c.newPage(); p.setDefaultTimeout(8000); p.act = act; now = p;
     p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_FAILED/.test(m.text())) ok(`no console error on ${path}`, false, m.text()); });
     p.on("pageerror", (e) => ok(`no script error on ${path}`, false, e.message));
@@ -143,6 +144,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     const seen = p.locator('button[form="checkout"] >> visible=true'); await seen.dblclick(); await arrive(p);
     const o = await orderRow(p);
     eq("COD order saved", [o.status, o.payment_method, o.payment_status, o.items_total, o.delivery_fee, o.total, o.city], ["placed", "cod", "due", 1998, 0, 1998, "Chennai"]);
+    ok("the internet address is stored only as a code", /^[\w-]{24}$/.test(o.connection) && !JSON.stringify(o).includes("198.51."));
     eq("double tap made one order", [(await sql("select count(*)::int n from orders where mobile=$1", [o.mobile]))[0].n, await stock("p04", "Sage", "M")], [1, before - 2]);
     ok("order page", (await text(p, "h1")) === "Order placed" && (await text(p, "main")).includes("Cash on Delivery: ₹1,998") && (await text(p, "main")).includes(o.number));
     eq("bag emptied", await p.evaluate(() => localStorage.getItem("bag")), "[]");
