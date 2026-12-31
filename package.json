@@ -9,11 +9,13 @@
     "prebuild": "npm run draw",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "node tests/run.js",
     "db:generate": "drizzle-kit generate",
     "db:setup": "node --no-warnings scripts/setup-db.ts",
+    "db:seed-demo": "node --no-warnings scripts/seed-demo.ts",
+    "db:reset-demo": "node --no-warnings scripts/reset-demo.ts",
     "vercel-build": "npm run db:setup && npm run build"
   },
   "dependencies": {

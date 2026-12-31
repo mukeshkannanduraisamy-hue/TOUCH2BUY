@@ -31,7 +31,7 @@ export function useQuote(pincode = "") {
     quoteBag(lines, code, pincode).then((quote) => {
       if (!live) return;
       const news = correct(lines, quote);
-      if (news.length) setNotes(news);
+      setNotes(news);
       setGot({ quote, failed: false, from });
     }, () => { if (live) setGot((g) => ({ ...g, failed: true, from })); });
     return () => { live = false; };
