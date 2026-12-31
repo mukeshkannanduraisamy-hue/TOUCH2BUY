@@ -12,6 +12,7 @@ import { departmentHref, departmentOf, departmentsIn } from "@/lib/departments";
 import { reviewCount, sizeText, slugify, totalStock } from "@/lib/format";
 import { canBuild, outfitHref, slots } from "@/lib/outfit";
 import { picturesOf } from "@/lib/pictures";
+import { similarTo } from "@/lib/similar";
 import type { Product, ReviewSummary } from "@/lib/types";
 import ProductSkeleton from "./skeleton";
 
@@ -67,6 +68,7 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
   const { ids, text } = LOOK[p.category] ?? { ids: [], text: "" };
   const picked = ids.flatMap((id) => products.find((x) => x.id === id && x.id !== p.id && totalStock(x) > 0) ?? []).slice(0, 3);
   const look = picked.length ? picked : products.filter((x) => x.id !== p.id && GOES_WITH[p.category]?.includes(x.category) && totalStock(x) > 0).slice(0, 3);
+  const more = similarTo(products.filter((x) => !look.includes(x)), [p], 4);
   const department = departmentsIn(products).length > 1 ? departmentOf(p.category) : undefined;
   const tryOut = canBuild(slots(products)) && outfitHref(p);
 
@@ -79,7 +81,7 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
         <div><h2>Description</h2><p>{about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
         <div><h2>{CARE_FOR[p.category] ? "Material" : "Fabric"} and care</h2><p>{p.fabric}. {about.care ?? CARE_FOR[p.category] ?? CARE[p.fabric] ?? DRY_CLEAN}</p></div>
         <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
-        <div><h2>Details</h2><dl>{p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
+        <div><h2>Details</h2><dl>{p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Style code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
       </section>
 
       <Reviews reviews={reviews} product={p} />
@@ -87,6 +89,10 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
       {look.length > 0 && <section className="wrap section look">
         <div className="look-text"><h2>Complete the look</h2>{picked.length > 0 && <p>{text}</p>}{tryOut && <Link className="link" href={tryOut}>Try it in an outfit</Link>}</div>
         <div className="look-row">{look.map((x) => <ProductCard key={x.id} product={x} />)}</div>
+      </section>}
+      {more.length > 1 && <section className="wrap section" id="more" aria-labelledby="more-title">
+        <div className="head-row"><h2 id="more-title">More like this</h2><Link className="link" href={`/shop?category=${slugify(p.category)}`}>All {p.category.toLowerCase()}</Link></div>
+        <div className="best-grid">{more.map((x) => <ProductCard key={x.id} product={x} />)}</div>
       </section>}
       <Recent now={p.id} />
     </>

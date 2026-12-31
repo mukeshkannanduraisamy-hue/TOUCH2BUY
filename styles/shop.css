@@ -11,7 +11,9 @@
 .suggest a > span { margin-right: auto; }
 .suggest a { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); min-height: 44px; padding: var(--s1) var(--s2); }
 .suggest small { font-size: var(--text-s); color: var(--ink-secondary); white-space: nowrap; }
-.suggest a:hover, .suggest [aria-selected="true"] a { background: var(--soft); }
+.suggest a > .icon { width: 20px; height: 20px; color: var(--ink-secondary); }
+.suggest button { width: 100%; min-height: 44px; padding: var(--s1) var(--s2); text-align: left; font-size: var(--text-s); text-decoration: underline; text-underline-offset: 4px; }
+.suggest a:hover, .suggest button:hover, .suggest [aria-selected="true"] :is(a, button) { background: var(--soft); }
 .suggest [aria-selected="true"] a span { text-decoration: underline; text-underline-offset: 4px; }
 
 .split { display: grid; gap: var(--s4); transition: opacity var(--ease); }
@@ -236,6 +238,9 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 .info-steps { display: grid; gap: var(--s2); counter-reset: step; }
 .info-steps li { counter-increment: step; padding-left: var(--s4); position: relative; }
 .info-steps li::before { content: counter(step); position: absolute; left: 0; font: 400 24px/24px var(--font-heading); color: var(--emerald); }
+.about-parts { display: grid; gap: var(--s2); }
+.about-parts .link { display: inline-flex; align-items: center; min-height: 44px; font: 400 24px/32px var(--font-heading); }
+.about-ways { display: grid; gap: var(--s2); }
 .info-dl > div { display: grid; grid-template-columns: 128px 1fr; gap: var(--s2); border-top: 1px solid var(--line); padding-block: var(--s2); }
 .info-dl dd { overflow-wrap: anywhere; }
 .info-dl dt { color: var(--ink-secondary); }

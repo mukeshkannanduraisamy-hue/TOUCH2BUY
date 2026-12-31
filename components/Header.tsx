@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { plural } from "@/lib/format";
 import type { Menu } from "@/lib/menu";
 import { Brand } from "./Brand";
 import { CountLink } from "./CountLink";
@@ -37,7 +38,10 @@ export function Header({ tabs, menu }: { tabs?: boolean; menu: Menu }) {
   const [searching, setSearching] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => { if (searching) row.current?.querySelector("input")?.focus(); }, [searching]);
-  const search = (tabs || searching) && <div ref={row} id="search-row" className="search-row only-mobile"><SearchForm id="q-mob" /></div>;
+  /* The first department's categories, then the other departments: enough to start from, and it fits above a phone's keyboard */
+  const [first, ...others] = menu.parts;
+  const shortcuts = (first ? [...first.categories.slice(0, others.length ? 3 : 5), ...others] : []).map(({ href, name, count, photo }) => ({ href, name, note: count ? plural(count, "style", "styles") : "", photo }));
+  const search = (tabs || searching) && <div ref={row} id="search-row" className="search-row only-mobile"><SearchForm id="q-mob" shortcuts={shortcuts} /></div>;
   return (
     <>
       <Suspense fallback={null}><CountPages /></Suspense>
@@ -46,7 +50,7 @@ export function Header({ tabs, menu }: { tabs?: boolean; menu: Menu }) {
           {!tabs && <Suspense fallback={<Link className="tap back only-mobile" aria-label="Back" href="/"><Icon name="chevron-left" /></Link>}><BackLink /></Suspense>}
           <Link className="logo" href="/"><Brand /></Link>
           <MainNav menu={menu} />
-          <div className="only-desktop search-desk"><SearchForm id="q-desk" /></div>
+          <div className="only-desktop search-desk"><SearchForm id="q-desk" shortcuts={shortcuts} /></div>
           <div className="tools">
             {!tabs && <button className="tap only-mobile" type="button" data-search aria-expanded={searching} aria-controls="search-row" aria-label="Search" onClick={() => setSearching(!searching)}><Icon name="search" /></button>}
             <Link className="tap only-desktop" href="/account" aria-label="Account"><Icon name="user" /></Link>

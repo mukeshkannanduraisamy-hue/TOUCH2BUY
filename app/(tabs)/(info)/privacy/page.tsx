@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <p>You can shop without an account. If you make one, we keep your email address, and the name, mobile number and addresses you save. You can change or remove the saved details in your account.</p>
       </section>
       <section><h2>What stays on your device</h2>
-        <p>Your bag, wishlist, pincode, coupon code, last order number, the products you looked at and the measurements you give the size guide are kept in your browser, not on our servers. Clearing your browser’s site data removes them. One cookie lets this browser open your order page. If you sign in, another keeps you signed in for {store.signedInDays} days, and a third remembers for a year that this browser has signed in before, which stops strangers from using up your sign-in codes. There are no advertising or tracking cookies.</p>
+        <p>Your bag, wishlist, pincode, coupon code, last order number, the products you looked at, the last words you searched for and the measurements you give the size guide are kept in your browser, not on our servers. Clearing your browser’s site data removes them. One cookie lets this browser open your order page. If you sign in, another keeps you signed in for {store.signedInDays} days, and a third remembers for a year that this browser has signed in before, which stops strangers from using up your sign-in codes. There are no advertising or tracking cookies.</p>
       </section>
       <section><h2>Payments</h2>
         <p>Online payments are handled by Razorpay. Your card number, UPI PIN and bank login go to Razorpay and never reach us. We send Razorpay the amount, and your name, mobile number and email so you do not have to type them twice.</p>

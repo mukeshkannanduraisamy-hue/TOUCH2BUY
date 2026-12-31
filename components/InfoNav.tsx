@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const PAGES = [["/help", "Help"], ["/shipping", "Shipping"], ["/returns", "Returns"], ["/privacy", "Privacy"], ["/terms", "Terms"]];
+const PAGES = [["/help", "Help"], ["/shipping", "Shipping"], ["/returns", "Returns"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/about", "About us"]];
 
 export function InfoNav() {
   const path = usePathname();

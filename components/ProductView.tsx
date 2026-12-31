@@ -7,6 +7,7 @@ import { departmentOf } from "@/lib/departments";
 import { useMySize } from "@/lib/device-store";
 import { inr, isFreeSize, leadColour, LOW_STOCK, productHref, reviewCount, sizeText, slugify, totalStock } from "@/lib/format";
 import { isDrawing, isMade, picturesOf } from "@/lib/pictures";
+import { skuOf } from "@/lib/stock-code";
 import type { Product } from "@/lib/types";
 import { stickyColumn } from "@/lib/sticky-column";
 import { Photo, Price } from "./bits";
@@ -73,6 +74,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
             <div className="stock note" role="status">{picked && size ? left <= LOW_STOCK && `Only ${left} left in ${sizeText(size)}` : <LowStock stock={stock} />}</div>
             {!free && mine && <p className="note mine">Your size is {mine}, from the size guide.{stock[mine] === 0 && ` It is sold out in ${colour.toLowerCase()}.`}</p>}
             {missing && <p className="error" id="size-error" role="alert"><Icon name="circle-alert" />Choose a size first</p>}
+            {size && <p className="note">Product code <span data-sku>{p.drawn && "SAMPLE-"}{skuOf({ productId: p.id, colour, size })}</span></p>}
             {free && MEASURES[p.category] && <p className="note">{MEASURES[p.category]}</p>}
           </div>
 
