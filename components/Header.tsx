@@ -8,6 +8,7 @@ import { Brand } from "./Brand";
 import { CountLink } from "./CountLink";
 import { Icon } from "./Icon";
 import { MainNav } from "./MainNav";
+import { MenuDrawer } from "./MenuDrawer";
 import { SearchForm } from "./SearchForm";
 
 /* Pages opened in this tab, so Back returns to a filtered list instead of a fresh one. */
@@ -51,6 +52,7 @@ export function Header({ tabs, menu }: { tabs?: boolean; menu: Menu }) {
             <Link className="tap only-desktop" href="/account" aria-label="Account"><Icon name="user" /></Link>
             <CountLink page="wishlist" name="Wishlist" icon="heart" />
             <CountLink page="bag" name="Bag" icon="shopping-bag" />
+            <MenuDrawer menu={menu} />
           </div>
         </div>
         {!tabs && search}

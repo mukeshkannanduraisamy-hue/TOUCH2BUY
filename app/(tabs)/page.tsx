@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Photo, Price, Stars } from "@/components/bits";
+import { ClothStory } from "@/components/ClothStory";
 import { Hero } from "@/components/Hero";
 import { Icon } from "@/components/Icon";
 import { Occasions } from "@/components/Occasions";
@@ -8,7 +9,8 @@ import { ProductCard } from "@/components/ProductCard";
 import { AddButton } from "@/components/QuickAdd";
 import { Rail } from "@/components/Rail";
 import { SareeRail } from "@/components/SareeRail";
-import { getHomeReviews, getProducts } from "@/lib/catalogue";
+import { getHomeReviews, getProducts, getTrending } from "@/lib/catalogue";
+import { clothsOf } from "@/lib/cloth";
 import { OCCASIONS, store } from "@/lib/config";
 import { canBuild, slots } from "@/lib/outfit";
 import { inr, leadColour, plural, productHref, sizeText, slugify } from "@/lib/format";
@@ -23,7 +25,7 @@ const LOOKS: Record<string, [id: string, colour: string]> = {
 };
 
 export default async function Home() {
-  const [products, reviews] = await Promise.all([getProducts(), getHomeReviews()]);
+  const [products, reviews, ordered] = await Promise.all([getProducts(), getHomeReviews(), getTrending()]);
   /* Six tiles: the first department's categories, then one for each other department. */
   const [first, ...others] = departmentMenu(products);
   const tiles = first ? [...first.categories.slice(0, 6 - others.length), ...others] : [];
@@ -31,6 +33,7 @@ export default async function Home() {
   const sarees = products.filter((p) => p.category === "Sarees");
   const fresh = products.filter((p) => p.newRank).sort((a, b) => a.newRank! - b.newRank!);
   const best = products.filter((p) => p.bestRank).sort((a, b) => a.bestRank! - b.bestRank!);
+  const trending = ordered.flatMap((id) => products.find((p) => p.id === id) ?? []), cloths = clothsOf(products);
   const prints = products.filter((p) => /block-print/i.test(p.name));
   const inPhoto = BLOCK_PRINT.spots.flatMap(({ id, ...spot }) => { const p = prints.find((x) => x.id === id && x.drawn); return p ? [{ p, ...spot }] : []; });
 
@@ -99,6 +102,14 @@ export default async function Home() {
           <div className="actions"><Link className="btn btn-line" href="/shop?q=block-print">See all {prints.length} pieces</Link>{canBuild(slots(products)) && <Link className="link" href="/outfit">Build your own outfit</Link>}</div>
         </div>
       </section>}
+
+      {trending.length > 3 && <section className="section arrivals" id="trending">
+        <Rail label="Trending now" head={<><h2>Trending now</h2><p>Ordered most in the last 30 days.</p></>}>
+          {trending.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
+        </Rail>
+      </section>}
+
+      {cloths.length > 1 && <ClothStory cloths={cloths} />}
 
       {best.length > 0 && <section className="wrap section" id="best">
         <div className="head-row"><h2>Best sellers</h2><Link className="link" href="/shop">See all products</Link></div>

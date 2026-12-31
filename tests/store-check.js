@@ -1,6 +1,6 @@
 /* Checks the store against the brief, using the sample data.
    npm run build && npm start, then: npm test
-   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, layout2, home, list, dept, product, play, play2, states. The parts do not depend on each other.
+   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, layout2, layout3, layout4, home, hero, cards, menu, loader, list, dept, product, play, play2, states. The parts do not depend on each other.
    For a site behind a login, set STORAGE_STATE to a saved Playwright session file (never commit that file). */
 const { chromium } = require("playwright");
 const fs = require("fs");
@@ -59,8 +59,9 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   };
   const done = (p) => p.context().close();
 
-  const sized = { ...(part("layout") && { ...PAGES, ...MORE }), ...(part("layout2") && INFO) };
-  for (const [name, file] of Object.entries(sized)) for (const w of [320, 390, 768, 1024, 1440, 1920]) {
+  const WIDTHS = [320, 390, 768, 1024, 1440, 1920], BETWEEN = [360, 375, 430, 1280];
+  const sized = [["layout", { ...PAGES, ...MORE }, WIDTHS], ["layout2", INFO, WIDTHS], ["layout3", { ...PAGES, ...MORE }, BETWEEN], ["layout4", INFO, BETWEEN]].filter(([n]) => part(n)).flatMap(([, pages, widths]) => Object.entries(pages).flatMap(([name, file]) => widths.map((w) => [name, file, w])));
+  for (const [name, file, w] of sized) {
     const p = await open(file, w, 900, {}, name in MORE);
     const r = await p.evaluate(() => {
       const seen = (e) => { const s = getComputedStyle(e), b = e.getBoundingClientRect(); return e.checkVisibility({ visibilityProperty: true }) && b.width > 1 && s.opacity !== "0"; };
@@ -79,7 +80,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         broken: [...document.images].filter((e) => e.complete && !e.naturalWidth && e.checkVisibility()).map((e) => e.src),
         noAlt: [...document.images].filter((e) => !e.hasAttribute("alt")).length + [...document.querySelectorAll("[role=img]")].filter((e) => !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || "").trim() ).length,
         noName: all.filter((e) => e.matches("a,button,input,select") && !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length || e.querySelector("img[alt]")?.alt)).map((e) => e.outerHTML.slice(0, 80)),
-        ratio: all.filter((e) => e.matches(".photo:not(.photo-banner,.photo-feature)")).map((e) => e.getBoundingClientRect()).filter((r) => Math.abs(r.width / r.height - 0.75) > 0.01).length,
+        ratio: all.filter((e) => e.matches(".photo:not(.photo-banner,.photo-feature,.cloth-frame .photo)")).map((e) => e.getBoundingClientRect()).filter((r) => Math.abs(r.width / r.height - 0.75) > 0.01).length,
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
         closed: location.pathname === "/checkout" && !document.querySelector("#checkout"),
         h1: document.querySelectorAll("h1").length,
@@ -131,7 +132,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     if (w >= 1024) { await q.fill(".search-desk input", "lin"); await q.waitForSelector(".suggest li"); ok(`search at ${w}: names in the list have room`, await q.$$eval(".search-desk .suggest li", (l) => l.every((e) => e.getBoundingClientRect().height < 90))); }
     await q.context().close();
   }
-  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["hero", "categories", "arrivals", "banner", "occasions", "featured", "best", "reviews", "trust"]);
+  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["hero", "categories", "arrivals", "banner", "occasions", "featured", "cloth", "best", "reviews", "trust"]);
   ok("the first button is on the first screen, desktop", await p.$eval(".hero .btn", (e) => e.getBoundingClientRect().bottom <= innerHeight));
   await p.click('[data-move="1"]'); await p.waitForTimeout(600);
   ok("arrivals arrow scrolls", await p.$eval(".rail", (e) => e.scrollLeft > 200));
@@ -424,6 +425,35 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   p = await open(PAGES.home, 390, 844); ok("a row that is swiped itself keeps one picture on each card", await p.$eval(".rail .card-pics", (e) => getComputedStyle(e).overflowX === "hidden")); await done(p);
   p = await open(list, 1440, 900, { reducedMotion: "reduce" }); await p.hover(one); await p.waitForTimeout(200); const flat = await style(p, `${one} .card-tilt`, "transform"); await p.click(`${one} [data-quick]`); await p.click(".popover .size:not(:disabled)"); await p.waitForTimeout(100);
   eq("less motion: no leaning, no flight, and it is still added", [flat, await p.$$eval(".flyer", (x) => x.length), (await inBag(p)).length], ["none", 0, 1]); await done(p);
+  }
+
+  /* The menu on phones and tablets, and the story of the cloth */
+  if (part("menu")) {
+  for (const w of [320, 360, 390, 768]) {
+    p = await open("/shop?category=sarees", w, 800);
+    const top = await p.$eval(".header-in", (e) => { const x = [...e.querySelectorAll(".back, .logo, .tools > *")].filter((x) => x.checkVisibility()).map((x) => x.getBoundingClientRect()).sort((a, b) => a.left - b.left); return { apart: x.every((r, i) => !i || r.left >= x[i - 1].right - 0.5), inside: x.at(-1).right <= innerWidth, menu: x.length }; });
+    ok(`menu at ${w}: nothing in the header touches`, top.apart && top.inside, JSON.stringify(top));
+    await p.tap("[data-drawer]"); await p.waitForTimeout(450); const r = await p.$eval(".drawer", (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.right), r.width <= innerWidth - 40, Math.round(r.height), e.scrollWidth <= e.clientWidth]; });
+    eq(`menu at ${w}: it stands at the right edge, and a strip of the page stays in view`, r, [w, true, 800, true]);
+    await p.locator(".drawer summary").first().tap(); await p.waitForTimeout(300);
+    const kinds = DEPARTMENTS[0].categories, shown = await p.$$eval(".drawer details[open] li a", (x) => x.map((a) => [a.textContent, a.getBoundingClientRect().height >= 44]));
+    ok(`menu at ${w}: a department opens to its categories`, shown.length > 5 && shown.every(([n, big]) => kinds.includes(n) && big), JSON.stringify(shown));
+    await p.locator(".drawer summary").nth(1).tap(); await p.waitForTimeout(200); eq(`menu at ${w}: only one is open at a time`, await p.$$eval(".drawer details[open]", (x) => x.length), 1);
+    await p.locator(".drawer details[open] li a").first().tap(); await p.waitForURL((u) => /category=/.test(u.search) && !/sarees/.test(u.search)); await p.waitForTimeout(300); eq(`menu at ${w}: a link goes there and the menu closes`, await p.$$eval("dialog[open]", (x) => x.length), 0); await done(p);
+  }
+  p = await open("/shop", 390, 844); const before = await p.evaluate(() => scrollY); await p.focus("[data-drawer]"); await p.keyboard.press("Enter"); await p.waitForTimeout(400);
+  ok("the focus is inside the menu", await p.evaluate(() => Boolean(document.activeElement.closest(".drawer")))); for (let i = 0; i < 25; i++) await p.keyboard.press("Tab"); ok("and stays there", await p.evaluate(() => document.activeElement === document.body || Boolean(document.activeElement.closest(".drawer"))));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(350); eq("Escape closes it, and the focus and the page are where they were", [await p.$$eval("dialog[open]", (x) => x.length), await p.evaluate(() => document.activeElement.matches("[data-drawer]")), await p.evaluate(() => scrollY)], [0, true, before]);
+  await p.tap("[data-drawer]"); await p.waitForTimeout(400); for (const href of [...new Set(await p.$$eval(".drawer a", (x) => x.map((a) => a.getAttribute("href"))))]) ok(`the menu's link ${href} works`, (await p.request.get(BASE + href)).ok());
+  await p.touchscreen.tap(12, 400); await p.waitForTimeout(350); eq("a tap beside it closes it", await p.$$eval("dialog[open]", (x) => x.length), 0); await done(p);
+  p = await open("/", 1440); ok("wide screens keep the menu bar instead", !(await p.isVisible("[data-drawer]")) && await p.isVisible('.header a:has-text("New in")'));
+
+  const cloth = async (f) => products.filter((x) => x.fabric === f);
+  await p.locator("#cloth").scrollIntoViewIfNeeded(); const told = await p.$$eval(".cloth-list li", (x) => x.map((e) => [e.querySelector("h3").textContent, e.querySelector("a").textContent, e.querySelector("a").getAttribute("href")]));
+  eq("each cloth tells how many pieces there are and what they start at", told, await Promise.all(["Silk", "Cotton", "Linen"].map(async (f) => { const l = await cloth(f); return [f, `${l.length} styles in ${f.toLowerCase()}, from ₹${Math.min(...l.map((x) => x.price)).toLocaleString("en-IN")}`, `/shop?fabric=${f.toLowerCase()}`]; })));
+  for (const i of [0, 1, 2, 1]) { await p.$$eval(".cloth-list li", (x, i) => x[i].scrollIntoView({ block: "center", behavior: "instant" }), i); await p.waitForTimeout(950); const s = await p.$$eval(".cloth-frame .photo", (x) => x.map((e) => getComputedStyle(e).clipPath === "inset(0px)")), r = await p.$eval(".cloth-frame", (e) => { const r = e.getBoundingClientRect(); return r.bottom > innerHeight / 2 && r.top < innerHeight / 2; }); eq(`the picture follows the words: ${told[i][0]}`, [s.lastIndexOf(true), r, await p.$$eval(".cloth-frame img", (x, i) => x[i].naturalWidth > 300, i)], [i, true, true]); }
+  await p.locator(".cloth-list a").nth(2).click(); await p.waitForURL(/fabric=linen/); await p.waitForSelector("#cloth", { state: "hidden" }); await p.waitForSelector(".card >> visible=true"); eq("and its button opens those pieces", await p.$$eval(".card", (x) => x.filter((e) => e.checkVisibility()).length), (await cloth("Linen")).length); await done(p);
+  p = await open("/", 390, 844); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); eq("on a phone the cloths are a row to swipe, with nothing hidden", await p.$eval(".cloth-list", (e) => [e.scrollWidth > e.clientWidth + 100, getComputedStyle(e).scrollSnapType, document.querySelector(".cloth-frame").checkVisibility()]), [true, "x mandatory", false]); await done(p);
   }
 
   /* The first screen: a wall, the headline, the saree in front of it, and the words */

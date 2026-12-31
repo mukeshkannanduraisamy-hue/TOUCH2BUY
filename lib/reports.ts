@@ -1,6 +1,6 @@
-import { and, eq, gte, inArray, lt, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, notInArray, sql, sum } from "drizzle-orm";
 import { store } from "./config.ts";
-import { addDays, eachDay, startOf, type Range } from "./dates.ts";
+import { addDays, dayOf, eachDay, startOf, type Range } from "./dates.ts";
 import * as t from "./db/schema.ts";
 import { inr } from "./format.ts";
 import type { Db } from "./orders.ts";
@@ -14,6 +14,14 @@ import type { Db } from "./orders.ts";
 const NOT_SOLD = ["awaiting_payment", "expired", "cancelled"] as const;
 export const isSold = notInArray(t.orders.status, [...NOT_SOLD]);
 const within = (column: typeof t.orders.createdAt | typeof t.returns.refundedAt | typeof t.stockMoves.at, r: Range) => and(gte(column, startOf(r.from)), lt(column, startOf(addDays(r.to, 1))));
+
+/** The products of which the most pieces were ordered in the last days (today is one of them), most first. */
+export async function mostOrdered(db: Db, days: number, limit: number): Promise<string[]> {
+  const pieces = sum(t.orderItems.qty);
+  const rows = await db.select({ id: t.orderItems.productId }).from(t.orderItems).innerJoin(t.orders, eq(t.orders.id, t.orderItems.orderId))
+    .where(and(isSold, gte(t.orders.createdAt, startOf(addDays(dayOf(new Date()), 1 - days))))).groupBy(t.orderItems.productId).orderBy(desc(pieces), t.orderItems.productId).limit(limit);
+  return rows.map((r) => r.id);
+}
 
 export const gstRate = (unitPrice: number, category: string) => store.gst.fixed[category] ?? (unitPrice <= store.gst.upTo ? store.gst.low : store.gst.high);
 /** The GST inside a price that already includes it. */

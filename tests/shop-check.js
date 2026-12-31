@@ -192,9 +192,15 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
 
     /* Coming back to a shop that remembers the address, but only when asked to */
     p = await open("/checkout", [line("p02", "White", "M", 1)]); await fill(p); await p.check("[name=keep]"); await pays(p, "cod"); await submit(p); await arrive(p);
+    /* Four more pieces in that order: enough for "Trending now" on the home page, which is brought up to date by the next order */
+    await sql("insert into order_items select (jsonb_populate_record(i, to_jsonb(i) - 'id' || jsonb_build_object('id', nextval(pg_get_serial_sequence('order_items','id')), 'variant_id', v.id, 'product_id', v.product_id, 'colour', v.colour, 'size', v.size))).* from order_items i, lateral (select distinct on (product_id) * from variants where product_id in ('p05','p09','p14','p20') order by product_id) v where i.order_id = $1", [o.id]);
     await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line("p02", "White", "M")); await p.goto(BASE + "/checkout"); await p.waitForSelector(".address-row");
     ok("remembered address is offered", (await text(p, ".address-row")).includes("12 Test House") && !(await p.$("#f-name")));
     await pays(p, "cod"); await submit(p); await arrive(p); ok("second order without typing anything", (await text(p, "h1")) === "Order placed");
+    { /* Other tests may be ordering at the same moment, so it may take a second look */
+      const wanted = async () => (await sql("select i.product_id id from order_items i join orders o on o.id = i.order_id join products p on p.id = i.product_id where o.status not in ('awaiting_payment','expired','cancelled') and o.created_at > now() - interval '29 days' group by 1 order by sum(i.qty) desc, 1 limit 8")).map((r) => r.id);
+      const h = await p.context().newPage(); let shown, real; for (let i = 0; i < 5; i++) { real = await wanted(); await h.goto(BASE + "/"); await h.waitForSelector("#best"); shown = await h.$$eval("#trending .card", (x) => x.map((e) => e.dataset.id)); if (JSON.stringify(shown) === JSON.stringify(real)) break; await h.waitForTimeout(1000); }
+      eq("trending on the home page is what was ordered most", shown, real); ok("and it says what it counts", (await text(h, "#trending")).includes("Ordered most in the last 30 days")); await h.close(); }
     await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line("p02", "White", "M")); await p.goto(BASE + "/checkout"); await p.click("text=Edit this address"); await p.waitForSelector("#f-line1");
     eq("it can be edited", await p.inputValue("#f-line1"), "12 Test House"); await p.uncheck("[name=keep]"); await pays(p);
     eq("and forgotten", await p.evaluate(() => localStorage.getItem("address")), "null"); await done(p);

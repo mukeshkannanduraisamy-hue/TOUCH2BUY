@@ -5,6 +5,7 @@ import { db } from "./db/index.ts";
 import { photos, products } from "./db/schema.ts";
 import { loadProducts, nextRelease, releaseExpired } from "./orders.ts";
 import { pictureOf } from "./pictures.ts";
+import { mostOrdered } from "./reports.ts";
 import { about } from "./sample-about.ts";
 import { newestReviews, ratings, reviewsOf } from "./reviews.ts";
 import * as sample from "./sample-data.ts";
@@ -45,6 +46,15 @@ async function readProducts(): Promise<Product[]> {
   const seconds = next === null ? 3600 : Math.ceil((next - Date.now()) / 1000);
   cacheLife({ stale: 300, revalidate: Math.min(3600, Math.max(60, seconds)), expire: 86400 });
   return complete(await loadProducts(db), await ratings(db));
+}
+
+/** The pieces ordered most in the last 30 days, most first. None without a database, and none while fewer than four pieces were ordered: that is no trend. */
+export async function getTrending(): Promise<string[]> {
+  "use cache";
+  cacheTag("products");
+  cacheLife("hours");
+  const ids = db ? await mostOrdered(db, 30, 8) : [];
+  return ids.length < 4 ? [] : ids;
 }
 
 /** Stock and prices as they are this second, for the bag and checkout. Only call this from a Server Action. */

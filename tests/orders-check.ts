@@ -12,7 +12,7 @@ import { network } from "../lib/network.ts";
 import { cancelUnpaid, findOrder, loadProducts, markPaid, placeOrder, releaseExpired, switchToCod, takesPayment, type NewOrder } from "../lib/orders.ts";
 import { priceBag } from "../lib/pricing.ts";
 import { checkProduct, saveProduct } from "../lib/products-office.ts";
-import { gstRate } from "../lib/reports.ts";
+import { gstRate, mostOrdered } from "../lib/reports.ts";
 import { cancelOrder, moveOrder } from "../lib/returns.ts";
 import { skuOf } from "../lib/stock-code.ts";
 
@@ -215,6 +215,15 @@ eqv("wrong total refused", await refused(() => db.update(t.orders).set({ total: 
 const own = checkProduct({ name: "Handloom kurta", category: "Kurtas", fabric: "Khadi", price: "1200", occasions: ["Casual"], colours: ["Indigo"], sizes: ["M"], active: true });
 const made = own.value && (await saveProduct(db, null, own.value));
 eqv("a real product never gets the number of a sample", made && made.ok && made.id, "p46");
+
+/* Trending: only what was really ordered counts, and only lately */
+{
+  const counts = async () => Object.fromEntries((await db.execute<{ id: string; n: number }>(sql`select i.product_id id, sum(i.qty)::int n from order_items i join orders o on o.id = i.order_id where o.status not in ('awaiting_payment', 'expired', 'cancelled') group by 1`)).rows.map((r: { id: string; n: number }) => [r.id, r.n]));
+  const all = await counts(), top = await mostOrdered(db, 30, 50);
+  eqv("trending: every piece that was ordered, most first", [top.slice().sort(), top.every((id, i) => !i || all[top[i - 1]] >= all[id])], [Object.keys(all).sort(), true]);
+  await db.update(t.orders).set({ createdAt: new Date(Date.now() - 40 * 86_400_000) });
+  eqv("trending: orders of long ago do not count", [await mostOrdered(db, 30, 50), (await mostOrdered(db, 60, 2)).length], [[], 2]);
+}
 
 /* GST: clothing by the price of one piece, jewellery and bags at their own rate */
 eqv("GST rates", [[2500, "Kurtas"], [2501, "Kurtas"], [399, "Kids’ everyday wear"], [499, "Jewellery"], [9000, "Jewellery"], [599, "Bags"]].map(([price, category]) => gstRate(price as number, category as string)), [5, 18, 5, 3, 3, 18]);
