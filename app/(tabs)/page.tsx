@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Photo, Price, Stars } from "@/components/bits";
 import { ClothStory } from "@/components/ClothStory";
 import { Hero } from "@/components/Hero";
@@ -50,6 +51,7 @@ export default async function Home() {
   const hero = heroOf(products), lead = leadPiece(products), rail = sareeRail(products);
   if (!products.length) return <div className="wrap page empty"><h1>{store.name} opens soon</h1><p>The first pieces are being added. Nothing is for sale yet.</p></div>;
 
+  /* Each part below the first screen is on its own, so a slow phone gets them ready one after the other and stays able to scroll. */
   return (
     <>
       {hero ? <Hero {...hero} /> : lead ? <PlainHero title={others.length ? store.name : first.title} line={`${plural(products.length, "style", "styles")} from ${lowest(products)}.`} lead={lead} />
@@ -58,7 +60,7 @@ export default async function Home() {
       <section className="wrap section" id="categories">
         <div className="head-row"><h2>Shop by category</h2>{kinds > small.length - others.length && <Link className={large ? "link only-mobile" : "link"} href="/categories">All {kinds} categories</Link>}</div>
         <ul className={large ? "tiles tiles-led" : "tiles"}>
-          {large && <li className="tile-large"><Link href={large.href}><Photo label={large.name} alt="" photo={large.photo} sizes="(min-width: 1024px) 34vw, 100vw" /><b>{large.name}</b><span>{plural(large.count, "style", "styles")} from {large.from}</span></Link></li>}
+          {large && <li className="tile-large"><Link href={large.href}><Photo label={large.name} alt="" photo={large.photo} sizes="(min-width: 1024px) 34vw, (min-width: 600px) 40vw, 100vw" /><b>{large.name}</b><span>{plural(large.count, "style", "styles")} from {large.from}</span></Link></li>}
           {small.map((c) => (
             <li key={c.name} className={c === spare ? "only-desktop" : undefined}><Link href={c.href}><Photo label={c.name} alt="" photo={c.photo} sizes="(min-width: 1024px) 17vw, 33vw" /><b>{c.name}</b><span>From {c.from}</span></Link></li>
           ))}
@@ -66,13 +68,13 @@ export default async function Home() {
         </ul>
       </section>
 
-      {fresh.length > 0 && <section className="section arrivals" id="arrivals">
+      {fresh.length > 0 && <Suspense><section className="section arrivals" id="arrivals">
         <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added most recently{fresh.some((p) => p.drawn) && ", mostly cotton and linen"}.</p><Link className="link" href="/shop?sort=new">See all new in</Link></>}>
           {fresh.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
         </Rail>
-      </section>}
+      </section></Suspense>}
 
-      {rail.length > 0 && <section className="banner" id="banner">
+      {rail.length > 0 && <Suspense><section className="banner" id="banner">
         <SareeRail sarees={rail} />
         <SeasonSky />
         <div className="wrap banner-over"><div className="banner-text">
@@ -80,9 +82,9 @@ export default async function Home() {
           <p>Silk, checks and handloom cotton, from {lowest(sarees)}. Pick one off the rail to see its price.</p>
           <Magnet><Link className="btn" href="/shop?category=sarees&sort=low">Sarees, lowest price first</Link></Magnet>
         </div></div>
-      </section>}
+      </section></Suspense>}
 
-      {new Set(products.flatMap((p) => p.occasions)).size > 2 && <section className="wrap section occasions" id="occasions">
+      {new Set(products.flatMap((p) => p.occasions)).size > 2 && <Suspense><section className="wrap section occasions" id="occasions">
         <h2>Shop by occasion</h2>
         <Occasions rows={OCCASIONS.flatMap((name) => {
           const list = products.filter((p) => p.occasions.includes(name));
@@ -95,15 +97,15 @@ export default async function Home() {
             look: `${piece.name}, ${inr(piece.price)}`, photo: pictureOf(piece, look ? colour : leadColour(piece)),
           }];
         })} />
-      </section>}
+      </section></Suspense>}
 
-      {offers.length > 3 && <section className="section arrivals" id="offers">
+      {offers.length > 3 && <Suspense><section className="section arrivals" id="offers">
         <Rail label="On sale" head={<><h2>On sale</h2><p>Up to {most}% off {plural(count, "piece", "pieces")}. The price you see is the price you pay, without a code.</p><Link className="link" href="/shop?discount=10">See everything on sale</Link></>}>
           {offers.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
         </Rail>
-      </section>}
+      </section></Suspense>}
 
-      {inPhoto.length > 0 && <section className="featured" id="featured">
+      {inPhoto.length > 0 && <Suspense><section className="featured" id="featured">
         <div className="featured-photo">
           <div className="scene" style={{ "--ratio": BLOCK_PRINT.ratio } as React.CSSProperties}><Photo alt={BLOCK_PRINT.photo.alt} photo={BLOCK_PRINT.photo} className="photo-feature" sizes="(min-width: 1024px) 70vw, 120vw" />
           {inPhoto.map(({ p, colour, x, y }) => <Link key={p.id} className="tap spot" href={productHref(p, colour)} data-spot={p.id} aria-label={`${p.name}, ${inr(p.price)}, in this photo`} style={{ left: `${x}%`, top: `${y}%` }}><i /><span>{p.name}<b>{inr(p.price)}</b></span></Link>)}</div>
@@ -119,20 +121,20 @@ export default async function Home() {
           ))}</ul>
           <div className="actions"><Link className="btn btn-line" href="/shop?q=block-print">See all {prints.length} pieces</Link>{canBuild(slots(products)) && <Link className="link" href="/outfit">Build your own outfit</Link>}</div>
         </div>
-      </section>}
+      </section></Suspense>}
 
-      {trending.length > 3 && <section className="section arrivals" id="trending">
+      {trending.length > 3 && <Suspense><section className="section arrivals" id="trending">
         <Rail label="Trending now" head={<><h2>Trending now</h2><p>Ordered most in the last 30 days.</p></>}>
           {trending.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
         </Rail>
-      </section>}
+      </section></Suspense>}
 
-      {cloths.length > 1 && <ClothStory cloths={cloths} />}
+      {cloths.length > 1 && <Suspense><ClothStory cloths={cloths} /></Suspense>}
 
-      {best.length > 0 && <section className="wrap section" id="best">
+      {best.length > 0 && <Suspense><section className="wrap section" id="best">
         <div className="head-row"><h2>Best sellers</h2><Link className="link" href="/shop">See all products</Link></div>
         <div className="best-grid">{best.map((p, i) => <ProductCard key={p.id} product={p} big={i === 0} sizes={i === 0 ? "(min-width: 1024px) 50vw, 100vw" : undefined} />)}</div>
-      </section>}
+      </section></Suspense>}
 
       <Picked />
 

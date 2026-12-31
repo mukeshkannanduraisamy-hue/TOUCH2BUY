@@ -1,13 +1,16 @@
-/* Tests the rules behind the office's newer parts against a real PostgreSQL database: who may do what, coupons, reviews, and tax codes in reports.
+/* Tests the rules behind the office's newer parts against a real PostgreSQL database: who may do what, coupons, reviews, tax codes in reports, customers, and the wishlist of an account.
    Needs an EMPTY test database: TEST_DATABASE_URL=postgres://... node tests/team-check.ts */
 import { randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { eq, sql } from "drizzle-orm";
 import pg from "pg";
+import { syncWishes } from "../lib/accounts.ts";
+import { store } from "../lib/config.ts";
 import { addCoupon, changeCoupon, checkCoupon, couponList, couponSays, couponState } from "../lib/coupons.ts";
 import { addDays, dayOf } from "../lib/dates.ts";
 import * as t from "../lib/db/schema.ts";
+import { customerList, PAGE } from "../lib/office.ts";
 import { loadProducts, placeOrder, releaseExpired, type Order } from "../lib/orders.ts";
 import { couponDiscount } from "../lib/pricing.ts";
 import { checkProduct, saveProduct } from "../lib/products-office.ts";
@@ -147,6 +150,28 @@ eqv("a refund comes off its own code", [all.map((c) => [c.hsn, c.pieces]), near(
 eqv("still the same total", near(all.reduce((x, c) => x + c.gst, 0)), near(full.tax));
 const gone = await buy([{ id: b.id, size: "Free size", qty: 4 }], 1200); await cancelOrder(db, gone.id, { note: "Test" });
 eqv("a cancelled order is not in it", (await codes()).map((c) => c.pieces), [3, 1]);
+
+/* ---------- Customers: one line for each number ---------- */
+const people = (q = "", tab: "all" | "back" = "all") => customerList(db, { tab, q, page: 1 });
+const placed = await db.select().from(t.orders), paidFor = placed.filter((x) => !["awaiting_payment", "expired"].includes(x.status));
+const everyone = await people();
+eqv("every number that ordered is there once", [everyone.total, new Set(everyone.rows.map((r) => r.mobile)).size, everyone.rows.length], (() => { const n = new Set(paidFor.map((x) => x.mobile)).size; return [n, Math.min(n, PAGE), Math.min(n, PAGE)]; })());
+const [first] = paidFor; await db.update(t.orders).set({ mobile: first.mobile, name: "Zoya 100%_Test" }).where(eq(t.orders.id, gone.id)); const same = await people(first.mobile);
+eqv("two orders from one number are one person, with the newest name", same.rows.map((r) => [r.orders, r.name, r.cancelled]), [[paidFor.filter((x) => x.mobile === first.mobile || x.id === gone.id).length, "Zoya 100%_Test", 1]]);
+eqv("and they are the ones who came back", (await people("", "back")).rows.map((r) => r.mobile), [first.mobile]);
+eqv("signs in a search mean themselves", [(await people("100%_T")).total, (await people("1%T")).total, (await people("'; drop table orders; --")).total], [1, 0, 0]);
+await db.update(t.orders).set({ status: "awaiting_payment" }).where(eq(t.orders.id, gone.id));
+eqv("an order nobody paid for makes no customer", (await people("Zoya")).total, 0);
+
+/* ---------- The wishlist of an account ---------- */
+const [w1, w2] = await db.insert(t.customers).values([{ email: "one@example.com" }, { email: "two@example.com" }]).returning();
+eqv("only pieces of this shop are kept, once each, in the order they were saved", await syncWishes(db, w1.id, [b.id, "nothing", a.id, b.id], []), [b.id, a.id]);
+eqv("saving again changes nothing", await syncWishes(db, w1.id, [a.id], []), [b.id, a.id]);
+eqv("someone else sees none of it and cannot take it away", [await syncWishes(db, w2.id, [], [a.id, b.id]), await syncWishes(db, w1.id, [], [])], [[], [b.id, a.id]]);
+eqv("removed is removed", await syncWishes(db, w1.id, [], [b.id]), [a.id]);
+eqv("two phones at once lose nothing", (await Promise.all([syncWishes(db, w1.id, [b.id], []), syncWishes(db, w1.id, [b.id], [])]), await syncWishes(db, w1.id, [], [])), [a.id, b.id]);
+const cap = store.maxWishes; Object.assign(store, { maxWishes: 1 }); eqv("a full list drops the oldest", [await syncWishes(db, w1.id, [], []), await db.$count(t.wishes)], [[b.id], 1]); Object.assign(store, { maxWishes: cap });
+await db.delete(t.customers).where(eq(t.customers.id, w1.id)); eqv("a deleted account takes its list with it", await db.$count(t.wishes), 0);
 
 console.log(`team: ${pass} passed, ${fails.length} failed`);
 await pool.end();

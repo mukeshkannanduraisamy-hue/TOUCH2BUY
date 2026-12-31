@@ -157,7 +157,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await p.goBack(); await p.waitForSelector("#f-pincode"); eq("Back returns to the typed address", await p.inputValue("#f-name"), "Test Person");
     await p.fill("#f-pincode", "781001"); await settled(p); await pays(p);
     ok("no COD where it is not offered", await p.isDisabled("[value=cod]") && (await text(p, "#checkout")).includes("Not offered in Guwahati 781001"));
-    await p.click("text=Change"); await p.waitForSelector("#f-pincode"); await p.fill("#f-pincode", "600001"); await settled(p); await pays(p, "cod");
+    await p.click("main >> text=Change"); await p.waitForSelector("#f-pincode"); await p.fill("#f-pincode", "600001"); await settled(p); await pays(p, "cod");
     ok("everything to check is on the payment stage", (await text(p, "#checkout")).includes("12 Test House") && /Delivery by \w{3}, \d+ \w+/.test(await text(p, "#checkout")) && (await text(p, "#checkout")).includes("Mulmul A-line kurta"));
     eq("button says what it does", await p.locator('button[form="checkout"] >> visible=true').textContent(), "Place order");
     const seen = p.locator('button[form="checkout"] >> visible=true'); await seen.dblclick(); await arrive(p);

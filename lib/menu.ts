@@ -12,9 +12,9 @@ export type MenuPart = MenuItem & { title: string; categories: MenuItem[]; occas
 /** What the header and footer lead to. Nothing in it opens an empty page. */
 export type Menu = { parts: MenuPart[]; sale: boolean };
 
-/* The piece that stands for each category, chosen so the row shows different colours. Any other product works too. */
+/* The piece that stands for each category, chosen so the row shows different colours, and not the saree that opens the home page. Any other product works too. */
 const FACE: Record<string, [id: string, colour: string]> = {
-  Kurtas: ["p01", "Indigo"], Sarees: ["p05", "Maroon"], Lehengas: ["p12", "Ivory"], Dresses: ["p14", "Olive"],
+  Kurtas: ["p01", "Rust"], Sarees: ["p08", "Indigo"], Lehengas: ["p12", "Ivory"], Dresses: ["p14", "Olive"],
   Tops: ["p20", "Beige"], Trousers: ["p23", "Mustard"], "Co-ord sets": ["p25", "Indigo"], Dupattas: ["p29", "Rose"],
   "Men’s kurtas": ["p34", "Maroon"], "Men’s shirts": ["p35", "Indigo"], "Men’s T-shirts": ["p37", "Olive"], "Men’s trousers": ["p38", "Beige"],
   "Kids’ festive wear": ["p40", "Rose"], "Kids’ everyday wear": ["p42", "Mustard"], Jewellery: ["p43", "Teal"], Bags: ["p44", "Indigo"],

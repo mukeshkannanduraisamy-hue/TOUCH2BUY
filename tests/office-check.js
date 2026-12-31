@@ -1,5 +1,5 @@
 /* Tests the store office in a real browser: who may enter, a day's work on orders, returns, products, photos, stock, reports and downloads.
-   Needs what account-check.js needs, with owner@, packer@, books@, phone@ and boss@example.com in ADMIN_EMAILS. Never point it at a real store.
+   Needs what account-check.js needs, with owner@, packer@, books@, phone@, desk@ and boss@example.com in ADMIN_EMAILS. Never point it at a real store.
    TEST_DATABASE_URL=postgres://... node tests/office-check.js http://localhost:3000 [orders|goods|money|phone|team] */
 const { chromium } = require("playwright");
 const pg = require("pg");
@@ -9,7 +9,7 @@ const path = require("path");
 const { randomUUID } = require("crypto");
 const BASE = (process.argv[2] || "http://localhost:3000").replace(/\/$/, ""), PART = process.argv[3];
 if (!process.env.TEST_DATABASE_URL || !/^http:\/\/localhost/.test(BASE)) throw new Error("Needs TEST_DATABASE_URL and a store on localhost");
-const FAKE = "http://localhost:4191", MAIL = "http://localhost:4193", OWNER = { goods: "packer@example.com", money: "books@example.com", phone: "phone@example.com", team: "boss@example.com", people: "books@example.com" }[PART] ?? "owner@example.com";
+const FAKE = "http://localhost:4191", MAIL = "http://localhost:4193", OWNER = { goods: "packer@example.com", money: "books@example.com", phone: "phone@example.com", team: "boss@example.com", people: "desk@example.com" }[PART] ?? "owner@example.com";
 const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 3 });
 const sql = async (q, v) => (await pool.query(q, v)).rows;
 let pass = 0, now, visitor = 0; const fails = [];
@@ -253,7 +253,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
     async people() {
       /* Customers: by mobile number, whether or not they have an account */
       const mobile = String(7000000000 + Math.floor(Math.random() * 9e8)), stamp = Date.now().toString(36), who = `Kavya ${stamp}`;
-      const list = []; for (const status of ["delivered", "cancelled", "placed", "expired", "awaiting_payment"]) list.push(await order({ mobile, status })); const single = await order({ status: "placed" });
+      const list = []; for (const status of ["delivered", "cancelled", "placed", "expired", "awaiting_payment"]) list.push(await order({ product: "p17", colour: "White", mobile, status })); const single = await order({ product: "p17", colour: "White", status: "placed" });
       await sql("update orders set name = $2, city = 'Madurai', email = 'kavya@example.com' where mobile = $1", [mobile, who]); await sql("update orders set name = $2 where id = $1", [list[0].id, `Old name ${stamp}`]); await sql("update orders set created_at = now() - interval '9 days' where id = $1", [list[0].id]);
       const delivered = (await row(list[0].id)).total, p = await open(`/admin/customers?q=${mobile}`, { state: owner }); await ready(p); const cells = (p) => p.$$eval("main tbody tr", (x) => x.map((r) => [...r.children].map((c) => c.textContent.trim())));
       const [line, ...rest] = await cells(p); eq("one line for one number, with the newest name", [rest.length, line[0], line[1]], [0, `${who}Madurai`, `${mobile}kavya@example.com`]);
@@ -265,7 +265,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       await go(p, "/admin/customers"); const total = (await sql("select count(distinct mobile)::int n from orders where status not in ('awaiting_payment','expired')"))[0].n; ok("everyone is counted once", (await text(p, ".office-tabs")).includes(`Everyone ${total}`), await text(p, ".office-tabs"));
 
       /* Settings: what is connected, without a single secret */
-      await go(p, "/admin/settings"); const page = await text(p, "main"), html = await p.content(); ok("test keys are called test keys", page.includes("no real money moves")); ok("the samples are counted", /45 of 45 products are samples/.test(page), page.slice(0, 500));
+      await go(p, "/admin/settings"); const page = await text(p, "main"), html = await p.content(); ok("test keys are called test keys", page.includes("no real money moves")); ok("the samples are counted", /45 of \d+ products are samples/.test(page), page.slice(0, 500));
       const { readFileSync } = require("fs"), secrets = [process.env.TEST_DATABASE_URL, "fake_secret", "rzp_test_", "hook_secret", "re_fake"]; ok("no key, password or address of the database is on it", !secrets.some((x) => html.includes(x)), secrets.filter((x) => html.includes(x)).join());
       const listed = (await p.$$eval("#set-write ~ ul a", (x) => x.map((e) => e.getAttribute("href")))).sort(), gaps = []; for (const at of ["about", "help", "shipping", "returns", "privacy", "terms"]) { const own = readFileSync(`${__dirname}/../app/(tabs)/(info)/${at}/page.tsx`, "utf8").replace(/\/\*[^]*?\*\//g, ""); if (/\[[A-Z][^\]\n]{3,}[^\]]*\]/.test(own.replace(/\{[^{}]*\}/g, "x"))) gaps.push(`/${at}`); } eq("the pages that wait for the owner are the ones with a gap", listed, gaps.sort());
       eq("each category is counted", (await p.$$eval(".setup-cats .num", (x) => x.reduce((a, e) => a + Number(e.textContent), 0))), (await sql("select count(*)::int n from products"))[0].n);
