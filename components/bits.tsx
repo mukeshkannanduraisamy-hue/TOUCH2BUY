@@ -3,45 +3,78 @@ import { inr, percentOff, slugify } from "@/lib/format";
 import type { Product, ProductPhoto } from "@/lib/types";
 import { Icon } from "./Icon";
 
-/** The picture when there is one, otherwise a plain labelled placeholder of the same shape. */
-export function Photo({ label = "", alt, className = "", photo, sizes = "50vw", eager }: { label?: string; alt: string; className?: string; photo?: ProductPhoto; sizes?: string; eager?: boolean }) {
+/** Renders the photo when present, preferring caller-supplied `alt` (including `""` for decorative images). */
+export function Photo({
+  label = "",
+  alt,
+  className = "",
+  photo,
+  sizes = "50vw",
+  eager,
+}: {
+  label?: string;
+  alt?: string;
+  className?: string;
+  photo?: ProductPhoto;
+  sizes?: string;
+  eager?: boolean;
+}) {
   if (photo) {
+    const resolvedAlt = alt !== undefined ? alt : photo.alt;
     return (
-      <div className={`photo ${className}`}>
-        <Image src={photo.src} alt={photo.alt} fill sizes={sizes} preload={eager} />
+      <div className={`photo ${className}`.trim()}>
+        <Image src={photo.src} alt={resolvedAlt} fill sizes={sizes} preload={eager} />
       </div>
     );
   }
   return (
-    <div className={`photo ${className}`} role="img" aria-label={alt}>
+    <div className={`photo photo-box ${className}`.trim()} role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={alt === "" ? true : undefined}>
       <span>{label}</span>
     </div>
   );
 }
 
 export function Price({ product }: { product: Pick<Product, "price" | "mrp"> }) {
-  if (!product.mrp) return <p className="price"><strong>{inr(product.price)}</strong></p>;
+  if (!product.mrp) {
+    return (
+      <p className="price">
+        <b>{inr(product.price)}</b>
+      </p>
+    );
+  }
   return (
     <p className="price">
-      <span className="sr">Sale price </span><strong className="is-sale">{inr(product.price)}</strong>
-      <span className="sr"> MRP </span><s>{inr(product.mrp)}</s>
-      {" "}<span>{percentOff(product)}% off</span>
+      <span className="sr">Sale price </span>
+      <b>{inr(product.price)}</b>
+      <span className="sr"> MRP </span>
+      <s>{inr(product.mrp)}</s>
+      <span className="off">{percentOff(product)}% off</span>
     </p>
   );
 }
 
-export const Dot = ({ colour, title }: { colour: string; title?: boolean }) => <i className={`dot dot-${slugify(colour)}`} title={title ? colour : undefined} />;
+export const Dot = ({ colour, title }: { colour: string; title?: boolean }) => (
+  <i className={`dot dot-${slugify(colour)}`} title={title ? colour : undefined} />
+);
 
 export function Dots({ colours }: { colours: string[] }) {
   return (
-    <p className="dots">
-      <span className="sr">Colours: {colours.join(", ")}</span>
-      {colours.map((c) => <Dot key={c} colour={c} title />)}
-      <span aria-hidden="true">{colours.length > 1 ? `${colours.length} colours` : colours[0]}</span>
-    </p>
+    <div className="dots" aria-label={`Colours: ${colours.join(", ")}`}>
+      {colours.slice(0, 4).map((c) => (
+        <Dot key={c} colour={c} title />
+      ))}
+      {colours.length > 4 && <span className="note">+{colours.length - 4}</span>}
+    </div>
   );
 }
 
 export function Stars({ stars }: { stars: number }) {
-  return <p className="stars"><Icon name="star" full /><span className="sr">Rated </span>{stars} out of 5</p>;
+  return (
+    <p className="stars">
+      <Icon name="star" full />
+      <span className="sr">Rated </span>
+      <span>{stars.toFixed ? stars.toFixed(1) : stars}</span>
+      <span className="sr"> out of 5</span>
+    </p>
+  );
 }

@@ -9,13 +9,15 @@
 @source "../app";
 @source "../components";
 
-/* Tailwind only knows the brand. Its own colours, shadows and radii are switched off,
-   so a class such as bg-blue-500 or shadow-lg does nothing. */
 @theme inline {
   --color-*: initial;
   --color-white: var(--white);
+  --color-paper: var(--paper);
+  --color-ivory: var(--ivory);
   --color-ink: var(--ink);
   --color-emerald: var(--emerald);
+  --color-velvet: var(--velvet);
+  --color-champagne: var(--champagne);
   --color-secondary: var(--ink-secondary);
   --color-line: var(--line);
   --color-soft: var(--soft);

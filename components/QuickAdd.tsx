@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isFreeSize, leadColour } from "@/lib/format";
 import { pictureOf } from "@/lib/pictures";
@@ -12,11 +12,21 @@ import { SizeGuideButton } from "./SizeGuide";
 import { LowStock, Sizes } from "./Sizes";
 import { useStore } from "./StoreProvider";
 
-/** Opens the size choice: a popover over the photo on desktop, a bottom sheet on mobile. */
-export function QuickAdd({ product, colour, children, className }: { product: Product; colour?: string; children: React.ReactNode; className: string }) {
+/** Opens size selector: popover on desktop card media, native bottom sheet on mobile. */
+export function QuickAdd({
+  product,
+  colour,
+  children,
+  className,
+}: {
+  product: Product;
+  colour?: string;
+  children: React.ReactNode;
+  className: string;
+}) {
   const shade = colour ?? leadColour(product);
-  /* Say which colour is being added when there is a choice. */
-  const title = product.colours.length > 1 ? `Choose a size in ${shade.toLowerCase()}` : "Choose a size";
+  const title = product.colours.length > 1 ? `Choose a size (${shade})` : "Choose a size";
+  const titleId = useId();
   const { addToBag } = useStore();
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState<"sheet" | HTMLElement | null>(null);
@@ -27,30 +37,68 @@ export function QuickAdd({ product, colour, children, className }: { product: Pr
     const place = el.closest(".card")?.querySelector<HTMLElement>(".card-media") ?? el.closest<HTMLElement>(".row-item");
     setOpen(place && matchMedia("(min-width: 1024px)").matches ? place : "sheet");
   }
-  const pick = (size: string) => { addToBag(product, shade, size); setOpen(null); if (open !== "sheet") button.current?.focus(); };
+
+  const pick = (size: string) => {
+    addToBag(product, shade, size, 1);
+    setOpen(null);
+    if (open !== "sheet") button.current?.focus();
+  };
 
   return (
     <>
-      <button ref={button} className={className} type="button" data-quick={product.id} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`Add ${product.name}, choose size`} onClick={toggle}>{children}</button>
+      <button
+        ref={button}
+        className={className}
+        type="button"
+        data-quick={product.id}
+        aria-haspopup="dialog"
+        aria-expanded={Boolean(open)}
+        aria-label={`Add ${product.name}, choose size`}
+        onClick={toggle}
+      >
+        {children}
+      </button>
       {open === "sheet" && (
-        <Sheet title={title} titleId="pick-title" onClose={() => setOpen(null)}>
-          <div className="pick-item"><Photo label="Photo" alt={product.name} photo={pictureOf(product, shade)} sizes="72px" /><div><p>{product.name}</p><Price product={product} /></div></div>
-          <Sizes stock={product.stock[shade]} onPick={pick} />
-          <LowStock stock={product.stock[shade]} />
-          {!isFreeSize(product) && <SizeGuideButton />}
+        <Sheet title={title} titleId={titleId} onClose={() => setOpen(null)}>
+          <div className="mini" style={{ marginBottom: 14 }}>
+            <li style={{ listStyle: "none", display: "grid", gridTemplateColumns: "58px 1fr", gap: 12, alignItems: "center" }}>
+              <Photo label="Photo" alt={product.name} photo={pictureOf(product, shade)} sizes="72px" />
+              <div>
+                <p style={{ fontWeight: 500 }}>{product.name}</p>
+                <Price product={product} />
+              </div>
+            </li>
+          </div>
+          <Sizes stock={product.stock[shade] ?? {}} onPick={pick} />
+          <div className="stock"><LowStock stock={product.stock[shade] ?? {}} /></div>
+          {!isFreeSize(product) && <div style={{ marginTop: 12 }}><SizeGuideButton /></div>}
         </Sheet>
       )}
       {open && open !== "sheet" && createPortal(
-        <Popover title={title} opener={button} onClose={() => setOpen(null)}>
-          <Sizes stock={product.stock[shade]} onPick={pick} />
-          <LowStock stock={product.stock[shade]} />
-          {!isFreeSize(product) && <SizeGuideButton />}
-        </Popover>, open)}
+        <Popover title={title} titleId={titleId} opener={button} onClose={() => setOpen(null)}>
+          <Sizes stock={product.stock[shade] ?? {}} onPick={pick} />
+          <div className="stock"><LowStock stock={product.stock[shade] ?? {}} /></div>
+          {!isFreeSize(product) && <div style={{ marginTop: 8 }}><SizeGuideButton /></div>}
+        </Popover>,
+        open,
+      )}
     </>
   );
 }
 
-function Popover({ title, opener, onClose, children }: { title: string; opener: React.RefObject<HTMLButtonElement | null>; onClose: () => void; children: React.ReactNode }) {
+function Popover({
+  title,
+  titleId,
+  opener,
+  onClose,
+  children,
+}: {
+  title: string;
+  titleId: string;
+  opener: React.RefObject<HTMLButtonElement | null>;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
@@ -61,7 +109,7 @@ function Popover({ title, opener, onClose, children }: { title: string; opener: 
       close.current();
       opener.current?.focus();
     };
-    const outside = (e: PointerEvent) => {
+    const outside = (e: Event) => {
       const t = e.target as Node;
       if (!box.current?.contains(t) && !opener.current?.contains(t) && !document.querySelector("dialog[open]")) close.current();
     };
@@ -69,17 +117,34 @@ function Popover({ title, opener, onClose, children }: { title: string; opener: 
     const resize = () => close.current();
     document.addEventListener("keydown", key);
     document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
     desktop.addEventListener("change", resize);
-    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", outside); desktop.removeEventListener("change", resize); };
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      desktop.removeEventListener("change", resize);
+    };
   }, [opener]);
+
   return (
-    <div ref={box} className="popover" role="dialog" aria-labelledby="pick-title">
-      <div className="pick-head"><h2 id="pick-title">{title}</h2><button className="tap" type="button" aria-label="Close" onClick={() => { onClose(); opener.current?.focus(); }}><Icon name="x" /></button></div>
+    <div ref={box} className="popover" role="dialog" aria-labelledby={titleId}>
+      <div className="popover-head">
+        <span id={titleId}>{title}</span>
+        <button className="tap" style={{ minWidth: 32, minHeight: 32 }} type="button" aria-label="Close" onClick={() => { onClose(); opener.current?.focus(); }}>
+          <Icon name="x" />
+        </button>
+      </div>
       {children}
     </div>
   );
 }
 
 export function AddButton({ product, colour }: { product: Product; colour?: string }) {
-  return <QuickAdd product={product} colour={colour} className="tap quick"><b><Icon name="plus" />Add</b></QuickAdd>;
+  return (
+    <QuickAdd product={product} colour={colour} className="card-quick">
+      <Icon name="plus" />
+      <span>Add</span>
+    </QuickAdd>
+  );
 }
