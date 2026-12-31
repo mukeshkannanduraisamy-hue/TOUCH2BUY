@@ -22,8 +22,18 @@
     if (d.readyState === "loading") return false;
     return Array.prototype.every.call(d.images, function (i) { if (i.complete) return true; var r = i.getBoundingClientRect(); return !r.width || r.top >= w.innerHeight || r.bottom <= 0; });
   }
-  function check() { if (drawn && there()) leave(); }
+  var hurried = false, gone = false;
+  function check() {
+    if (gone || !there()) return;
+    if (drawn) return leave();
+    /* The page is there before the logo: the rest of the drawing goes twice as fast, so nobody waits for it */
+    if (hurried || !el.getAnimations) return;
+    hurried = true;
+    el.getAnimations({ subtree: true }).forEach(function (a) { if (a.animationName !== "t2b-leave") a.updatePlaybackRate(2); });
+  }
   function leave() {
+    if (gone) return;
+    gone = true;
     clearTimeout(most);
     skips.forEach(function (s) { w.removeEventListener(s, leave); });
     ["load", "error"].forEach(function (s) { w.removeEventListener(s, check, true); });

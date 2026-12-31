@@ -68,7 +68,7 @@ import { BrandLoader } from "@/brand/react/BrandLoader";
 ### How it behaves
 
 - It shows on the first page of a visit only. Reloads, other pages and new tabs do not show it again for 12 hours.
-- The page loads underneath, so nothing is slowed down and nothing moves. It leaves when the logo is complete and the first screen of the page has its pictures, about 2 seconds in our tests.
+- The page loads underneath, so nothing is slowed down and nothing moves. It leaves when the logo is complete and the first screen of the page has its pictures, under 2 seconds in our tests. When the page is ready before the logo, the rest of the drawing goes twice as fast.
 - A tap, a scroll or a key ends it at once. That first tap does not press anything underneath.
 - It never stays longer than 4 seconds.
 - It is hidden until its script shows it. Without JavaScript, or on a page that failed on the server, there is no loading screen.
