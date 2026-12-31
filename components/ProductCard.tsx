@@ -1,36 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, ViewTransition } from "react";
 import { cardLabel, inStockIn, leadColour, productHref, reviewCount, totalStock } from "@/lib/format";
+import { tilt, untilt } from "@/lib/motion";
 import { picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { Photo, Price } from "./bits";
 import { ColourDots } from "./ColourDots";
 import { Icon } from "./Icon";
+import { PeekButton } from "./Peek";
 import { AddButton, QuickAdd } from "./QuickAdd";
 import { WishButton } from "./WishButton";
 
-/** The colour chosen on the card changes its pictures, what "Add" adds, and the colour the product page opens in. */
+/** The colour chosen on the card changes its pictures, what "Add" adds, and the colour the product page opens in.
+    With a mouse the photo leans towards the pointer, comes closer and shows the second picture. On a touch screen its pictures are swiped. */
 export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw, 50vw" }: { product: Product; big?: boolean; sizes?: string }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [at, setAt] = useState(0);
+  /* Only the card that was opened hands its photo to the next page. The same piece can be on one page twice. */
+  const [opened, setOpened] = useState(false);
   const colour = picked && p.colours.includes(picked) ? picked : leadColour(p);
   const canBuy = inStockIn(p, colour);
   const label = !canBuy && totalStock(p) > 0 ? `Sold out in ${colour.toLowerCase()}` : cardLabel(p);
   const shade = colour.toLowerCase();
-  const [front, back] = picturesOf(p, colour);
-  const fresh = picked ? "is-new" : "";
+  const [front, ...others] = picturesOf(p, colour);
+  const more = front ? others.slice(0, 2) : [undefined];
   return (
-    <article className={big ? "card card-big" : "card"} data-id={p.id}>
+    <article className={big ? "card card-big" : "card"} data-id={p.id} onPointerMove={tilt} onPointerLeave={untilt}>
       <div className="card-media">
-        <Photo key={`${colour}-front`} label="Photo: front" alt={`${p.name} in ${shade}, front view`} photo={front} sizes={sizes} className={fresh} />
-        {(back || !front) && <Photo key={`${colour}-back`} label="Photo: back" alt="" photo={back} sizes={sizes} className="photo-alt" />}
-        {label && <span className="flag">{label}</span>}
+        <div className="card-tilt">
+          {/* On a touch screen this row lies above the link of the card, so it can be swiped. A tap still opens the product. */}
+          <div className="card-pics" onScroll={(e) => { const row = e.currentTarget; setAt(Math.round(row.scrollLeft / row.clientWidth)); }} onClick={(e) => e.currentTarget.closest(".card")?.querySelector<HTMLElement>("h3 a")?.click()}>
+            <ViewTransition name={opened ? `photo-${p.id}` : undefined} share="morph" default="none">
+              <Photo key={`${colour}-front`} label="Photo: front" alt={`${p.name} in ${shade}, front view`} photo={front} sizes={sizes} className={picked ? "is-new" : ""} />
+            </ViewTransition>
+            {more.map((photo, i) => <Photo key={`${colour}-${i}`} label="Photo: back" alt="" photo={photo} sizes={sizes} className={i ? "photo-alt photo-more" : "photo-alt"} />)}
+          </div>
+          {label && <span className="flag">{label}</span>}
+        </div>
+        {front && more.length > 0 && <p className="card-at" aria-hidden="true">{[front, ...more].map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>}
         <WishButton id={p.id} name={p.name} />
+        <PeekButton product={p} colour={colour} />
         {canBuy && !big && <AddButton product={p} colour={colour} />}
       </div>
       <div className="card-text">
-        <h3><Link href={productHref(p, colour)}>{p.name}</Link></h3>
+        <h3><Link href={productHref(p, colour)} onClick={() => setOpened(true)}>{p.name}</Link></h3>
         <div className="card-price"><Price product={p} />{p.rating && <p className="card-rate"><Icon name="star" full /><span className="sr">Rated </span>{p.rating.average}<span className="sr"> out of 5, from {reviewCount(p.rating)}</span></p>}</div>
         <ColourDots product={p} colour={colour} onPick={setPicked} />
         {big && canBuy && <p className="card-sizes">In stock: {Object.keys(p.stock[colour]).filter((s) => p.stock[colour][s] > 0).join(", ")}</p>}

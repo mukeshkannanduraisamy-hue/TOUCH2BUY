@@ -219,6 +219,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await p.click('[data-wish="p02"]');
   eq("wishlist saved", await p.getAttribute('[data-wish="p02"]', "aria-pressed"), "true");
   await p.hover('.card[data-id="p05"]'); await p.waitForTimeout(300);
+  await p.waitForTimeout(250);
   eq("second photo on hover", await p.$eval('.card[data-id="p05"] .photo-alt', (e) => getComputedStyle(e).opacity), "1");
   await go(p, PAGES.list + "?q=" + encodeURIComponent('<img src=x onerror="window.hacked=1">') + "&category=<b>x</b>");
   ok("search text cannot inject code", !(await p.evaluate(() => window.hacked)) && !(await p.$('img[src="x"]')) && (await p.textContent("h1")).includes("<img src=x"));
@@ -236,7 +237,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
 
   p = await open(PAGES.list, 390, 844);
   eq("mobile shows 2 columns", await p.$eval(".product-grid", (g) => getComputedStyle(g).gridTemplateColumns.split(" ").length), 2);
-  ok("no hover photo on mobile", !(await p.isVisible(".photo-alt")));
+  ok("no second photo beside the first on mobile", await p.$eval(".card", (c) => { const m = c.querySelector(".card-pics").getBoundingClientRect(); return c.querySelector(".photo-alt").getBoundingClientRect().left >= m.right - 1; }));
   await p.tap('[data-quick="p03"]'); await p.waitForTimeout(300);
   ok("mobile quick add is a bottom sheet", await p.evaluate(() => { const r = document.querySelector("dialog.sheet[open]").getBoundingClientRect(); return Math.round(r.bottom) === innerHeight && r.width === innerWidth; }));
   await p.tap('dialog [data-size="M"]'); await p.waitForTimeout(100);
@@ -378,6 +379,53 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   }
   }
 
+  /* The cards: what answers the mouse, what answers a finger, the quick view, and the way into the bag */
+  if (part("cards")) {
+  const list = "/shop?category=sarees", inBag = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("bag") || "[]")), style = (p, s, k) => p.$eval(s, (e, k) => getComputedStyle(e)[k], k);
+  p = await open(list); const one = '.card[data-id="p05"]', r = await p.locator(`${one} .card-media`).boundingBox();
+  eq("the quick view button waits for the mouse", await style(p, `${one} [data-peek]`, "opacity"), "0");
+  await p.mouse.move(r.x + r.width * 0.9, r.y + r.height * 0.15, { steps: 4 }); await p.waitForTimeout(900);
+  const lean = await style(p, `${one} .card-tilt`, "transform"), near = await style(p, `${one} .card-pics .photo img`, "scale");
+  ok("the photo leans towards the mouse and comes closer", /^matrix3d/.test(lean) && near === "1.05", `${lean} ${near}`);
+  eq("the second picture and the quick view button show", [await style(p, `${one} .photo-alt`, "opacity"), await style(p, `${one} [data-peek]`, "opacity")], ["1", "1"]);
+  await p.mouse.move(5, 5); await p.waitForTimeout(800); eq("it goes back when the mouse leaves", [await style(p, `${one} .card-pics .photo img`, "scale"), await p.$eval(`${one} .card-media`, (e) => e.style.cssText)], ["1", ""].map((x, i) => (i ? x : "none")));
+  await p.click(`${one} [data-wish]`); ok("the heart beats when it is pressed", await p.$eval(`${one} [data-wish] b`, (e) => e.classList.contains("is-beat"))); await p.waitForTimeout(700);
+  eq("then it is still, and the piece is saved", [await p.$eval(`${one} [data-wish] b`, (e) => e.classList.contains("is-beat")), await p.getAttribute(`${one} [data-wish]`, "aria-pressed")], [false, "true"]);
+
+  /* Quick view: another colour, a sold-out size, no size chosen, then into the bag */
+  await go(p, "/shop?category=kurtas"); await p.focus('[data-peek="p01"]'); eq("the button can be reached with the keyboard", await p.waitForTimeout(300).then(() => style(p, '[data-peek="p01"]', "opacity")), "1"); await p.keyboard.press("Enter"); await p.waitForSelector(".peek-in");
+  const first = products.find((x) => x.id === "p01");
+  eq("quick view shows the same name and price as the shop", [await p.textContent(".peek-text h3"), (await p.textContent(".peek-text .price")).includes(first.price.toLocaleString("en-IN"))], [first.name, true]);
+  await p.click(`.peek-text .swatch:has-text("${first.colours[1]}")`); await p.waitForTimeout(300);
+  ok("another colour changes its pictures and its link", (await p.getAttribute(".peek-pics img", "src")).includes(first.colours[1].toLowerCase()) && (await p.getAttribute(".peek-text > .link", "href")).includes(`colour=${first.colours[1].toLowerCase()}`));
+  eq("sizes that are sold out cannot be chosen", await p.$$eval(".peek-text .size", (x) => x.filter((e) => e.disabled).map((e) => e.dataset.size)), Object.entries(first.stock?.[first.colours[1]] ?? first.sizes).filter(([, n]) => !n).map(([s]) => s));
+  await p.click("[data-peek-add]"); eq("it asks for a size first", [(await p.textContent(".peek-text .error")).trim(), (await inBag(p)).length], ["Choose a size first", 0]);
+  await p.locator(".peek-text .size:not(:disabled)").first().click(); await p.click("[data-peek-add]"); const flew = await p.waitForSelector(".flyer", { state: "attached", timeout: 1000 }).then(() => true, () => false); ok("the picture flies to the bag", flew);
+  await p.waitForSelector(".flyer", { state: "detached" }); const b1 = await inBag(p); eq("it is in the bag in that colour, once, and the quick view has closed", [b1.length, b1[0].id, b1[0].colour, b1[0].qty, await p.$$eval("dialog[open]", (x) => x.length)], [1, "p01", first.colours[1], 1, 0]);
+  eq("the number on the bag follows", await p.textContent('.header [data-count="bag"]'), "1");
+  await p.focus('[data-peek="p02"]'); await p.keyboard.press("Enter"); await p.waitForSelector(".peek-in"); await p.keyboard.press("Escape"); await p.waitForTimeout(200); eq("Escape closes it and the focus returns", [await p.$$eval("dialog[open]", (x) => x.length), await p.evaluate(() => document.activeElement.dataset.peek)], [0, "p02"]);
+  await done(p);
+  p = await open("/shop?q=schiffli"); await p.hover('.card[data-id="p19"]'); await p.click('[data-peek="p19"]'); await p.waitForSelector(".peek-in"); eq("a sold-out piece has no button in the quick view", [await p.$$eval("[data-peek-add]", (x) => x.length), /Sold out/.test(await p.textContent(".peek-text"))], [0, true]); await done(p);
+
+  /* From the card to its page */
+  { const c = await b.newContext({ viewport: { width: 1440, height: 900 }, storageState: process.env.STORAGE_STATE }); await c.addInitScript(() => { localStorage.setItem("t2b-loader", String(Date.now())); window.moves = []; const start = document.startViewTransition?.bind(document); if (start) document.startViewTransition = (x) => { const t = start(x); t.ready.then(() => window.moves.push([...new Set(document.getAnimations().map((a) => a.effect.pseudoElement).filter(Boolean))].filter((s) => /group\(/.test(s))), () => {}); return t; }; });
+    p = await c.newPage(); const wrong = []; p.on("pageerror", (e) => wrong.push(e.message)); p.on("console", (m) => m.type() === "error" && wrong.push(m.text())); await go(p, list); await p.waitForLoadState("networkidle"); await p.click(`${one} h3 a`); await p.waitForURL(/\/product\//); await ready(p); await p.waitForTimeout(700);
+    ok("the photo of the card travels to its page", (await p.evaluate(() => window.moves.flat())).some((s) => s.includes("photo-p05")) && !wrong.length, JSON.stringify([await p.evaluate(() => window.moves), wrong])); await p.goBack(); await p.waitForSelector(one); ok("back returns to the list", /category=sarees/.test(p.url())); await done(p); }
+
+  /* A finger instead of a mouse */
+  for (const w of [360, 390, 768]) {
+    p = await open(list, w, 844); await p.waitForTimeout(300);
+    const t = await p.$eval(one, (c) => { const m = c.querySelector(".card-media").getBoundingClientRect(), b = [...c.querySelectorAll(".card-media button")].map((x) => x.getBoundingClientRect()); return { seen: [...c.querySelectorAll(".card-media button")].every((x) => x.checkVisibility() && getComputedStyle(x).opacity === "1"), big: b.every((x) => x.width >= 44 && x.height >= 44), apart: b.every((x, i) => b.every((y, j) => i === j || x.right <= y.left + 0.5 || y.right <= x.left + 0.5 || x.bottom <= y.top + 0.5 || y.bottom <= x.top + 0.5)), inside: b.every((x) => x.left >= m.left - 1 && x.right <= m.right + 1) }; });
+    eq(`touch at ${w}: the buttons are always there, large enough and apart`, t, { seen: true, big: true, apart: true, inside: true });
+    await p.$eval(`${one} .card-pics`, (e) => e.scrollTo({ left: e.clientWidth })); await p.waitForTimeout(500); eq(`touch at ${w}: a swipe shows the second picture`, await p.$eval(one, (c) => [[...c.querySelectorAll(".card-at i")].findIndex((i) => i.classList.contains("is-on")), c.querySelectorAll(".card-pics img")[1].naturalWidth > 0]), [1, true]);
+    if (w === 390) { await p.tap(`${one} [data-peek]`); await p.waitForSelector(".peek-in"); await p.waitForTimeout(300); ok("quick view on a phone: the button is in view", await p.$eval("[data-peek-add]", (e) => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight && r.height >= 44; })); await p.tap("[data-peek-add]"); await p.waitForTimeout(900); eq("and it adds", (await inBag(p)).map((x) => x.id), ["p05"]); }
+    await p.locator(`${one} .card-pics`).tap({ position: { x: 60, y: 90 } }); await p.waitForURL(/\/product\/kanchipuram/); ok(`touch at ${w}: a tap on the picture opens the piece`, true); await done(p);
+  }
+  p = await open(PAGES.home, 390, 844); ok("a row that is swiped itself keeps one picture on each card", await p.$eval(".rail .card-pics", (e) => getComputedStyle(e).overflowX === "hidden")); await done(p);
+  p = await open(list, 1440, 900, { reducedMotion: "reduce" }); await p.hover(one); await p.waitForTimeout(200); const flat = await style(p, `${one} .card-tilt`, "transform"); await p.click(`${one} [data-quick]`); await p.click(".popover .size:not(:disabled)"); await p.waitForTimeout(100);
+  eq("less motion: no leaning, no flight, and it is still added", [flat, await p.$$eval(".flyer", (x) => x.length), (await inBag(p)).length], ["none", 0, 1]); await done(p);
+  }
+
   /* The first screen: a wall, the headline, the saree in front of it, and the words */
   if (part("hero")) {
   for (const [w, h] of [[360, 740], [375, 667], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
@@ -449,7 +497,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await card.locator('[data-colour="Olive"]').hover();
   eq("pointing at a colour changes the picture and the link", await shown(), ["/samples/p18-olive-front.svg", `${lead.split("?")[0]}?colour=olive`]);
   await p.waitForTimeout(250);
-  eq("the front stays on show while choosing", await card.locator(".photo-alt").evaluate((e) => getComputedStyle(e).opacity), "0");
+  eq("the front stays on show while choosing", await card.locator(".photo-alt").first().evaluate((e) => getComputedStyle(e).opacity), "0");
   await card.locator('[data-colour="Rose"] input').focus(); await p.keyboard.press("ArrowLeft");
   ok("arrow keys change the colour", /colour=(olive|ivory)|rib-knit-top$/.test((await shown())[1]));
   await card.locator('[data-colour="Black"]').click();

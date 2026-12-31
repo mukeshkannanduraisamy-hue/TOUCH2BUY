@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 import { store as rules } from "@/lib/config";
 import { bagStore, sameLine, wishStore } from "@/lib/device-store";
 import { plural, sizeText } from "@/lib/format";
+import { flyToBag } from "@/lib/motion";
 import { pictureOf } from "@/lib/pictures";
 import type { Product, ProductPhoto } from "@/lib/types";
 import { Photo } from "./bits";
@@ -13,7 +14,8 @@ export type Choice = { product: Product; colour: string; size: string; qty?: num
 type Message = { text: string; /** Set when something went into the bag. */ added?: { photos: ProductPhoto[]; pieces: number } };
 type Store = {
   say: (text: string) => void;
-  addToBag: (p: Product, colour: string, size: string, qty?: number) => void;
+  /** False when it could not be added. `from` holds the picture that flies to the bag. */
+  addToBag: (p: Product, colour: string, size: string, qty?: number, from?: Element | null) => boolean;
   /** Puts it in the bag if it is not there yet, without a message. False when that is not possible. */
   ensureInBag: (choice: Choice) => boolean;
   addAll: (choices: Choice[]) => void;
@@ -63,15 +65,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const results = choices.map((c) => ({ c, problem: put(c) }));
       const done = results.filter((r) => !r.problem).map((r) => r.c);
       const problem = results.find((r) => r.problem)?.problem;
-      if (!done.length) return show({ text: problem ?? "" });
+      if (!done.length) { show({ text: problem ?? "" }); return false; }
       const [one] = done;
       const text = done.length > 1 ? `Added to bag: ${done.length} pieces` : `Added to bag: ${one.qty && one.qty > 1 ? `${one.qty} of ` : ""}${one.product.name}, ${one.colour.toLowerCase()}, ${sizeText(one.size)}`;
       show({ text: problem ? `${text}. ${problem}` : text, added: { photos: done.flatMap((c) => pictureOf(c.product, c.colour) ?? []), pieces: bagStore.get().reduce((a, l) => a + l.qty, 0) } });
+      return true;
     };
     return {
       say: (text) => show({ text }),
       addAll,
-      addToBag: (product, colour, size, qty) => addAll([{ product, colour, size, qty }]),
+      addToBag(product, colour, size, qty, from) { const done = addAll([{ product, colour, size, qty }]); if (done) flyToBag(from); return done; },
       ensureInBag(choice) {
         if (bagStore.get().some((l) => sameLine(l, { id: choice.product.id, colour: choice.colour, size: choice.size }))) return true;
         const problem = put(choice);

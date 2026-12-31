@@ -35,7 +35,7 @@ export function QuickAdd({ product, colour, children, className, onChoose, does 
     const place = el.closest(".card")?.querySelector<HTMLElement>(".card-media") ?? el.closest<HTMLElement>(".row-item");
     setOpen(place && matchMedia("(min-width: 1024px)").matches ? place : "sheet");
   }
-  const pick = (size: string) => { setOpen(null); if (onChoose) return onChoose(shade, size); addToBag(product, shade, size); if (open !== "sheet") button.current?.focus(); };
+  const pick = (size: string) => { setOpen(null); if (onChoose) return onChoose(shade, size); addToBag(product, shade, size, 1, button.current?.closest(".card")?.querySelector(".card-pics") ?? button.current?.closest(".row-item")); if (open !== "sheet") button.current?.focus(); };
 
   return (
     <>

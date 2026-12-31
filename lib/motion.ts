@@ -29,3 +29,40 @@ export function useDrift(ref: RefObject<HTMLElement | null>) {
     return () => { cancelAnimationFrame(frame); eye.disconnect(); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", rest); };
   }, [ref]);
 }
+
+/** The photo of a card leans towards the mouse, at most 4 degrees. --rx and --ry go from -1 to 1. */
+export function tilt(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType !== "mouse" || calm()) return;
+  const media = e.currentTarget.querySelector<HTMLElement>(".card-media"), r = media?.getBoundingClientRect();
+  if (!media || !r) return;
+  const within = (n: number) => Math.max(-1, Math.min(1, n)).toFixed(3);
+  media.style.setProperty("--rx", within(((e.clientX - r.left) / r.width) * 2 - 1));
+  media.style.setProperty("--ry", within(((e.clientY - r.top) / r.height) * 2 - 1));
+}
+export function untilt(e: React.PointerEvent<HTMLElement>) {
+  const style = e.currentTarget.querySelector<HTMLElement>(".card-media")?.style;
+  style?.removeProperty("--rx"); style?.removeProperty("--ry");
+}
+
+/** A small copy of the picture flies to the bag in the header, which gives a nod when it arrives. `from` holds the picture. */
+export function flyToBag(from?: Element | null) {
+  const bag = [...document.querySelectorAll<HTMLElement>('.header a[href="/bag"]')].find((a) => a.checkVisibility());
+  const img = [...(from?.querySelectorAll("img") ?? [])].find((i) => { const r = i.getBoundingClientRect(), box = from!.getBoundingClientRect(); return i.naturalWidth && i.checkVisibility() && r.width > 20 && r.right > box.left + 8 && r.left < box.right - 8; });
+  if (!bag || !img || calm()) return;
+  const a = img.getBoundingClientRect(), b = bag.getBoundingClientRect();
+  if (a.bottom < 0 || a.top > innerHeight) return;
+  /* From a large picture only a part as big as a thumbnail sets off. */
+  const w = Math.min(a.width, 200), h = w / 0.75, x = a.left + (a.width - w) / 2, y = Math.max(8, a.top + (a.height - h) / 2);
+  const copy = document.createElement("img");
+  copy.src = img.currentSrc || img.src; copy.alt = ""; copy.className = "flyer"; copy.setAttribute("aria-hidden", "true");
+  Object.assign(copy.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+  document.body.append(copy);
+  const dx = b.left + b.width / 2 - (x + w / 2), dy = b.top + b.height / 2 - (y + h / 2);
+  const end = () => { if (!copy.isConnected) return; copy.remove(); bag.animate([{ transform: "none" }, { transform: "scale(1.22)" }, { transform: "none" }], { duration: 280, easing: "ease-out" }); };
+  copy.animate([
+    { transform: "none", opacity: 1 },
+    { transform: `translate(${dx * 0.12}px, ${dy * 0.02 - 24}px) scale(0.72)`, opacity: 1, offset: 0.3 },
+    { transform: `translate(${dx}px, ${dy}px) scale(0.1)`, opacity: 0.6 },
+  ], { duration: 640, easing: "cubic-bezier(0.45, 0, 0.25, 1)", fill: "forwards" }).onfinish = end;
+  setTimeout(end, 1000);
+}

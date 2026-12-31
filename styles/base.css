@@ -76,20 +76,41 @@ body:has(> .t2b-loader.is-landing:not(.is-done)) .header .logo img { opacity: 0;
 /* Product card */
 .card { position: relative; }
 .card-media { position: relative; }
-.photo-alt { display: none; }
+.card-pics { position: relative; overflow: hidden; }
+.card-at { display: none; }
+/* Touch: the pictures lie in a row that is swiped, above the link of the card. In a row of cards that is swiped itself, only the first one shows. */
+@media (hover: none) {
+  .card-pics { z-index: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .card-pics > .photo { flex: 0 0 100%; scroll-snap-align: center; }
+  .card-at { position: absolute; z-index: 1; inset: auto 0 14px; display: flex; justify-content: center; gap: 4px; pointer-events: none; }
+  .card-at i { width: 6px; height: 6px; border-radius: 50%; background: var(--white); border: 1px solid var(--ink-secondary); }
+  .card-at .is-on { background: var(--ink); border-color: var(--ink); }
+  .rail .card-pics, .card-big .card-pics { overflow: hidden; }
+  .rail .photo-alt, .card-big .photo-alt, .rail .card-at, .card-big .card-at { display: none; }
+}
+@media (hover: hover) { .photo-alt { display: none; } }
 .card h3 { line-height: 24px; }
 .card h3 a::after { content: ""; position: absolute; inset: 0; }
 .card h3 a:focus-visible { outline: none; }
 .card h3 a:focus-visible::after { outline: 2px solid var(--emerald); outline-offset: 2px; }
 .card-text { padding-top: var(--s1); }
 .flag { position: absolute; left: 0; top: var(--s1); background: var(--white); padding: 0 var(--s1); font-size: var(--text-s); line-height: 24px; }
-.heart, .quick { z-index: 2; }
+.heart, .quick, .glance { z-index: 2; }
 .photo img { object-fit: cover; }
 .photo:has(img) { background: var(--soft); }
 .card .heart { position: absolute; right: 0; top: 0; }
-.heart b, .quick b { display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 32px; background: var(--white); border-radius: var(--radius); font-weight: 400; }
-.heart .icon, .quick .icon { width: 20px; height: 20px; }
+.heart b, .quick b, .glance b { display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 32px; background: var(--white); border-radius: var(--radius); font-weight: 400; }
+.heart .icon, .quick .icon, .glance .icon { width: 20px; height: 20px; }
 .heart[aria-pressed="true"] .icon { fill: var(--emerald); stroke: var(--emerald); }
+/* Pressed: the heart fills, swells and settles, and a ring leaves it */
+.heart b { position: relative; }
+.heart .is-beat .icon { animation: beat 420ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.heart .is-beat::after { content: ""; position: absolute; width: 20px; height: 20px; border: 1.5px solid var(--emerald); border-radius: 50%; animation: ring 420ms ease-out both; }
+@keyframes beat { 0% { transform: scale(0.7); } 45% { transform: scale(1.28); } 100% { transform: none; } }
+@keyframes ring { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.9); opacity: 0; } }
+.glance { position: absolute; left: 0; bottom: 0; width: auto; min-width: 44px; }
+.glance b { padding: 0 6px; gap: 6px; font-size: var(--text-s); }
+.glance span { display: none; }
 .quick { position: absolute; right: 8px; bottom: 0; width: auto; }
 .quick b { padding: 0 var(--s1); gap: 2px; font-size: var(--text-s); }
 .quick .icon { width: 16px; height: 16px; }
@@ -254,14 +275,43 @@ tbody .note { font-weight: 400; }
 @media (min-width: 1024px) and (max-width: 1279.98px) { .logo img { width: 148px; } .nav > button .icon { display: none; } }
 @media (min-width: 1440px) { .logo img { width: 192px; } }
 @media (min-width: 1280px) { .header-in { gap: var(--s5); } .nav { gap: var(--s3); } .foot-grid { grid-template-columns: 4fr 2fr 3fr 4fr; } }
+/* With a mouse: the photo leans towards the pointer, comes closer, and the second picture takes over */
+@media (hover: hover) and (pointer: fine) {
+  .card-tilt { transition: transform 260ms ease-out; transform: perspective(900px) rotateX(calc(var(--ry, 0) * -3deg)) rotateY(calc(var(--rx, 0) * 4deg)); }
+  .card:has(.popover) .card-tilt { transform: none; }
+  .card-pics .photo img { transition: scale 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .card:hover .card-pics .photo img { scale: 1.05; }
+}
 @media (hover: hover) and (min-width: 1024px) {
-  .card-media .photo-alt { display: block; position: absolute; inset: 0; background: var(--soft); opacity: 0; transition: opacity var(--ease); }
+  .card-media .photo-alt:not(.photo-more) { display: block; position: absolute; inset: 0; background: var(--soft); opacity: 0; transition: opacity 320ms ease-out; }
+  .glance { opacity: 0; transition: opacity var(--ease); }
+  .glance b { padding: 0 var(--s1); margin-left: 8px; }
+  .glance .icon { display: none; }
+  .glance span { display: inline; }
+  .card:hover .glance, .glance:focus-visible { opacity: 1; }
   .card:hover .photo-alt { opacity: 1; }
   /* Choosing a colour shows the front in that colour, not the back. */
   .card:has(.dots:hover) .photo-alt { opacity: 0; }
   .card:hover h3 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* From a card to its page: the photo travels, the rest crosses over. The header stays where it is. */
+.header { view-transition-name: site-header; }
+::view-transition { pointer-events: none; }
+::view-transition-group(site-header) { z-index: 2; }
+::view-transition-group(.morph) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.4, 0, 0.1, 1); }
+::view-transition-old(.morph), ::view-transition-new(.morph) { height: 100%; width: 100%; object-fit: cover; overflow: clip; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+
+/* On its way to the bag */
+.flyer { position: fixed; z-index: 30; object-fit: cover; border-radius: var(--radius); pointer-events: none; will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .card-tilt { transform: none; }
+  .card:hover .card-pics .photo img { scale: none; }
+}
 
 /* Loading shapes: same size as the real thing, no shimmer */
 .bone { background: var(--soft); border-radius: var(--radius); }

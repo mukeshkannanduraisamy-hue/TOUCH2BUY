@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, ViewTransition } from "react";
 import { store } from "@/lib/config";
 import { departmentOf } from "@/lib/departments";
 import { useMySize } from "@/lib/device-store";
@@ -45,7 +45,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
 
   const buy = (c: string, s: string) => { if (ensureInBag({ product: p, colour: c, size: s, qty: amount })) router.push("/checkout"); };
   const act = (now?: boolean) => {
-    if (size) return now ? buy(colour, size) : addToBag(p, colour, size, amount);
+    if (size) return now ? buy(colour, size) : void addToBag(p, colour, size, amount, document.querySelector(".gallery"));
     setMissing(true);
     details.current?.querySelector<HTMLElement>(".size:not(:disabled)")?.focus();
   };
@@ -90,7 +90,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
       <div className="bottom-bar buy only-mobile">
         {!colourLeft ? <><Price product={p} /><button className="btn" type="button" disabled>Sold out</button></>
           : size ? <><button className="btn btn-line" type="button" onClick={() => act(true)}>Buy now</button><button className="btn" type="button" onClick={() => act()}>Add to Bag</button></>
-          : <><QuickAdd product={p} colour={colour} className="btn btn-line" does="Buy" onChoose={buy}>Buy now</QuickAdd><QuickAdd product={p} colour={colour} className="btn" onChoose={(c, s) => { if (c !== colour) choose(c); setSize(s); setPicked(true); setMissing(false); addToBag(p, c, s, amount); }}>Add to Bag</QuickAdd></>}
+          : <><QuickAdd product={p} colour={colour} className="btn btn-line" does="Buy" onChoose={buy}>Buy now</QuickAdd><QuickAdd product={p} colour={colour} className="btn" onChoose={(c, s) => { if (c !== colour) choose(c); setSize(s); setPicked(true); setMissing(false); addToBag(p, c, s, amount, document.querySelector(".gallery")); }}>Add to Bag</QuickAdd></>}
       </div>
     </>
   );
@@ -123,7 +123,10 @@ function Gallery({ product: p, colour }: { product: Product; colour: string }) {
     <div className="gallery-box">
       <div ref={row} className="gallery" tabIndex={0} role="region" aria-label="Product photos">
         {shots.map((s, i) => "src" in s
-          ? <button key={s.src} type="button" className="shot" data-shot={i} aria-label={`Open photo ${i + 1} full screen`} onClick={() => setOpen(i)}><Photo photo={s} alt={s.alt} eager={i === 0} sizes="(min-width: 1024px) 40vw, 100vw" /></button>
+          ? <button key={s.src} type="button" className="shot" data-shot={i} aria-label={`Open photo ${i + 1} full screen`} onClick={() => setOpen(i)}>{i === 0
+            /* The photo of the card grows into this one. */
+            ? <ViewTransition name={`photo-${p.id}`} share="morph" default="none"><Photo photo={s} alt={s.alt} eager sizes="(min-width: 1024px) 40vw, 100vw" /></ViewTransition>
+            : <Photo photo={s} alt={s.alt} sizes="(min-width: 1024px) 40vw, 100vw" />}</button>
           : <Photo key={s.view} label={`Photo ${i + 1}: ${s.view}`} alt={`${p.name} in ${colour.toLowerCase()}. ${s.view}`} />)}
       </div>
       {open !== null && <PhotoViewer photos={photos} start={open} name={p.name} onClose={() => setOpen(null)} />}
