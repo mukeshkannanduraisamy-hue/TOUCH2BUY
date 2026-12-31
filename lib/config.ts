@@ -4,6 +4,8 @@ export const store = {
   name: "TOUCH2BUY",
   /** The festival on the home page. Change it when the season changes. */
   season: "Pongal and Sankranti",
+  /** What floats above its headline: "kites", or "" for nothing. Kites are for Sankranti, so change it with the season. */
+  seasonSign: "kites" as "kites" | "",
   /* Business rules below are placeholders until the owner confirms them. */
   freeDeliveryOver: 999,
   deliveryFee: 79,
@@ -33,6 +35,8 @@ export const store = {
   /** GST on clothing, by the price of one piece after discounts. A category under `fixed` has one rate whatever it costs.
       [An accountant must confirm the rates before they are used for filing.] */
   gst: { upTo: 2500, low: 5, high: 18, fixed: { Jewellery: 3, Bags: 18 } as Record<string, number> },
+  /** Full addresses that start with https://. The footer shows only the ones that are filled in. */
+  social: { Instagram: "", Facebook: "", YouTube: "", WhatsApp: "" } as Record<string, string>,
   business: {
     name: "[Registered business name]",
     address: ["[Street, area]", "[City, state, pincode]"],

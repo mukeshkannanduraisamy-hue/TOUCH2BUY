@@ -2,29 +2,33 @@ import Link from "next/link";
 import { getProducts } from "@/lib/catalogue";
 import { store } from "@/lib/config";
 import { GUIDES } from "@/lib/sizes";
-import { inr } from "@/lib/format";
+import { inr, plural } from "@/lib/format";
 import { menuOf, plainMenu, type Menu } from "@/lib/menu";
+import { offersIn } from "@/lib/similar";
 import { Brand } from "./Brand";
 import { Header } from "./Header";
 import { SizeGuideButton } from "./SizeGuide";
+import { Strip, type Message } from "./Strip";
 import { TabBar } from "./TabBar";
 
 /* The frame must appear even when the products cannot be read, so error pages still have a header. */
-async function getMenu(): Promise<{ menu: Menu; samples: boolean }> {
+async function getMenu(): Promise<{ menu: Menu; samples: boolean; messages: Message[] }> {
+  const always: Message[] = [{ text: `Free delivery over ${inr(store.freeDeliveryOver)}`, href: "/shipping" }, { text: `${store.returnDays} days to return or exchange`, href: "/returns" }];
   try {
     const products = await getProducts();
-    return { menu: menuOf(products), samples: products.some((p) => p.drawn) };
-  } catch { return { menu: plainMenu, samples: false }; }
+    const { count, most } = offersIn(products), fresh = products.filter((p) => p.newRank).length;
+    return { menu: menuOf(products), samples: products.some((p) => p.drawn), messages: [always[0], ...(count ? [{ text: `Up to ${most}% off ${plural(count, "piece", "pieces")}`, href: "/shop?discount=10" }] : []), ...(fresh ? [{ text: `${plural(fresh, "new piece", "new pieces")} to see`, href: "/shop?sort=new" }] : []), always[1]] };
+  } catch { return { menu: plainMenu, samples: false, messages: always }; }
 }
 
 export async function SiteFrame({ tabs, children }: { tabs?: boolean; children: React.ReactNode }) {
-  const { menu, samples } = await getMenu();
+  const { menu, samples, messages } = await getMenu();
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
       <div className="offer"><div className="offer-in">
-        <p>Free delivery over {inr(store.freeDeliveryOver)}</p>
-        <p className="offer-test">Test store{samples && <><span className="only-desktop">: products, pictures, prices and reviews are samples</span><span className="only-mobile">, sample products</span></>}</p>
+        <Strip messages={messages} />
+        <p className="offer-test">Test store{samples && <><span className="only-desktop">: products, pictures, prices and reviews are samples</span></>}</p>
         <p className="only-desktop offer-links"><Link href="/track">Track order</Link><Link href="/help">Help</Link></p>
       </div></div>
       <Header tabs={tabs} menu={menu} />
@@ -36,7 +40,7 @@ export async function SiteFrame({ tabs, children }: { tabs?: boolean; children: 
 }
 
 function Footer({ menu: { parts, sale } }: { menu: Menu }) {
-  const b = store.business;
+  const b = store.business, social = Object.entries(store.social).filter(([, href]) => href.startsWith("https://"));
   /* A shop with one department lists its categories instead. */
   const shop = parts.length === 1 ? parts[0].categories : [...parts, { name: "New in", href: "/shop?sort=new" }, ...(sale ? [{ name: "Sale", href: "/shop?discount=10" }] : []), ...(parts.some((p) => p.outfits) ? [{ name: "Outfits", href: "/outfit" }] : [])];
   return (
@@ -48,6 +52,7 @@ function Footer({ menu: { parts, sale } }: { menu: Menu }) {
           {parts.some((p) => p.name in GUIDES) && <li><SizeGuideButton className="" departments={parts.map((p) => p.name)} /></li>}
           <li><Link href="/help">Questions and answers</Link></li>
           <li><Link href="/help#contact">Contact us</Link></li>
+          <li><Link href="/about">About {store.name}</Link></li>
         </ul></nav>
         <nav aria-label="Policies"><h2>Policies</h2><ul>
           <li><Link href="/shipping">Shipping</Link></li>
@@ -57,6 +62,7 @@ function Footer({ menu: { parts, sale } }: { menu: Menu }) {
         </ul></nav>
         <div className="foot-id">
           <address>{[b.name, ...b.address, `Phone: ${b.phone}`, `Email: ${b.email}`].map((line) => <span key={line} className="block">{line}</span>)}</address>
+          {social.length > 0 && <ul className="foot-social" aria-label={`${store.name} elsewhere`}>{social.map(([name, href]) => <li key={name}><a href={href} rel="noopener">{name}</a></li>)}</ul>}
           <p><b className="block">Grievance officer</b>{b.grievance.map((line) => <span key={line} className="block">{line}</span>)}</p>
         </div>
       </div>

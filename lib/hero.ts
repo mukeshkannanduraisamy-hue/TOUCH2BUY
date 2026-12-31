@@ -27,5 +27,5 @@ export function heroOf(products: Product[]): HeroData | null {
 export function leadPiece(products: Product[]) {
   const order = [...products.filter((p) => p.newRank).sort((a, b) => a.newRank! - b.newRank!), ...products.filter((p) => p.bestRank).sort((a, b) => a.bestRank! - b.bestRank!), ...products];
   const p = order.find((x) => pictureOf(x, leadColour(x)));
-  return p ? { product: p, photo: pictureOf(p, leadColour(p))!, href: productHref(p, leadColour(p)) } : null;
+  return p ? { product: p, photo: pictureOf(p, leadColour(p))!, href: productHref(p, leadColour(p)), fresh: products.some((x) => x.newRank) } : null;
 }

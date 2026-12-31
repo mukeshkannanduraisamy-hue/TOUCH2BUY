@@ -1,6 +1,6 @@
 /* Checks the store against the brief, using the sample data.
    npm run build && npm start, then: npm test
-   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, layout2, layout3, layout4, home, hero, cards, menu, loader, list, dept, product, play, play2, states. The parts do not depend on each other.
+   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, layout2, layout3, layout4, home, hero, cards, menu, loader, extras, finds, list, dept, product, play, play2, states. The parts do not depend on each other.
    For a site behind a login, set STORAGE_STATE to a saved Playwright session file (never commit that file). */
 const { chromium } = require("playwright");
 const fs = require("fs");
@@ -12,13 +12,15 @@ const { departmentOf } = require("../lib/departments.ts");
 const { picturesOf, flatPictureOf } = require("../lib/pictures.ts");
 const { listTitle, parseSelection, runFilters } = require("../lib/filters.ts");
 const { searchProducts } = require("../lib/search.ts");
+const { percentOff, totalStock } = require("../lib/format.ts");
+const { skuOf } = require("../lib/stock-code.ts");
 const BASE = (process.argv[2] || "http://localhost:3000").replace(/\/$/, "");
 const PART = process.argv[3];
 const part = (n) => !PART || PART === n;
 const ROOT = path.join(__dirname, "..");
 const PAGES = { home: "/", list: "/shop", product: `/product/${products[0].slug}` };
 const MORE = { bag: "/bag", wishlist: "/wishlist", checkout: "/checkout" };
-const INFO = { track: "/track", outfit: "/outfit", categories: "/categories", account: "/account", help: "/help", shipping: "/shipping", returns: "/returns", privacy: "/privacy", terms: "/terms" };
+const INFO = { track: "/track", outfit: "/outfit", categories: "/categories", account: "/account", help: "/help", shipping: "/shipping", returns: "/returns", privacy: "/privacy", terms: "/terms", about: "/about" };
 const SAVED = { bag: [{ id: "p02", colour: "White", size: "M", qty: 2 }, { id: "p06", colour: "Rust", size: "Free size", qty: 1 }], wishlist: ["p02", "p05", "p19"] };
 const productPath = (id) => `/product/${products.find((x) => x.id === id).slug}`;
 let pass = 0; const fails = [];
@@ -80,7 +82,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         broken: [...document.images].filter((e) => e.complete && !e.naturalWidth && e.checkVisibility()).map((e) => e.src),
         noAlt: [...document.images].filter((e) => !e.hasAttribute("alt")).length + [...document.querySelectorAll("[role=img]")].filter((e) => !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || "").trim() ).length,
         noName: all.filter((e) => e.matches("a,button,input,select") && !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length || e.querySelector("img[alt]")?.alt)).map((e) => e.outerHTML.slice(0, 80)),
-        ratio: all.filter((e) => e.matches(".photo:not(.photo-banner,.photo-feature,.cloth-frame .photo)")).map((e) => e.getBoundingClientRect()).filter((r) => Math.abs(r.width / r.height - 0.75) > 0.01).length,
+        ratio: all.filter((e) => e.matches(".photo:not(.photo-banner,.photo-feature,.cloth-frame .photo,.tile-large .photo)")).map((e) => e.getBoundingClientRect()).filter((r) => Math.abs(r.width / r.height - 0.75) > 0.01).length,
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
         closed: location.pathname === "/checkout" && !document.querySelector("#checkout"),
         h1: document.querySelectorAll("h1").length,
@@ -118,7 +120,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     const seen = await q.evaluate(() => {
       const box = (e) => e.getBoundingClientRect(), text = document.createRange(); text.selectNodeContents(document.querySelector(".banner h2")); const t = text.getBoundingClientRect();
       const cloth = [...document.querySelectorAll("[data-saree]")].map(box), rail = box(document.querySelector(".saree-rail")), picture = box(document.querySelector(".saree-photo"));
-      const rows = {}; for (const li of document.querySelectorAll(".tiles > li")) (rows[Math.round(box(li).top)] ??= []).push(li);
+      const rows = {}; for (const li of document.querySelectorAll(".tiles > li:not(.tile-large)")) if (li.checkVisibility()) (rows[Math.round(box(li).top)] ??= []).push(li);
       const big = box(document.querySelector(".card-big"));
       return { over: cloth.filter((c) => c.left < t.right && c.right > t.left && Math.min(c.bottom, rail.bottom) > t.top + 8 && c.top < t.bottom).length, gap: picture.left > 0 || picture.right < innerWidth || picture.top > rail.top || picture.bottom < rail.bottom, rows: new Set(Object.values(rows).map((r) => r.length)).size, tall: innerWidth < 1024 && big.height > innerHeight };
     });
@@ -133,7 +135,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     await q.context().close();
   }
   /* Trending is there once enough was ordered: tests/shop-check.js compares it with the orders */
-  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["hero", "categories", "arrivals", "banner", "occasions", "featured", ...(await p.$("#trending") ? ["trending"] : []), "cloth", "best", "reviews", "trust"]);
+  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["hero", "categories", "arrivals", "banner", "occasions", "offers", "featured", ...(await p.$("#trending") ? ["trending"] : []), "cloth", "best", "reviews", "trust"]);
   ok("the first button is on the first screen, desktop", await p.$eval(".hero .btn", (e) => e.getBoundingClientRect().bottom <= innerHeight));
   await p.click('[data-move="1"]'); await p.waitForTimeout(600);
   ok("arrivals arrow scrolls", await p.$eval(".rail", (e) => e.scrollLeft > 200));
@@ -452,7 +454,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   const cloth = async (f) => products.filter((x) => x.fabric === f);
   await p.locator("#cloth").scrollIntoViewIfNeeded(); const told = await p.$$eval(".cloth-list li", (x) => x.map((e) => [e.querySelector("h3").textContent, e.querySelector("a").textContent, e.querySelector("a").getAttribute("href")]));
   eq("each cloth tells how many pieces there are and what they start at", told, await Promise.all(["Silk", "Cotton", "Linen"].map(async (f) => { const l = await cloth(f); return [f, `${l.length} styles in ${f.toLowerCase()}, from ₹${Math.min(...l.map((x) => x.price)).toLocaleString("en-IN")}`, `/shop?fabric=${f.toLowerCase()}`]; })));
-  for (const i of [0, 1, 2, 1]) { await p.$$eval(".cloth-list li", (x, i) => x[i].scrollIntoView({ block: "center", behavior: "instant" }), i); await p.waitForTimeout(950); const s = await p.$$eval(".cloth-frame .photo", (x) => x.map((e) => getComputedStyle(e).clipPath === "inset(0px)")), r = await p.$eval(".cloth-frame", (e) => { const r = e.getBoundingClientRect(); return r.bottom > innerHeight / 2 && r.top < innerHeight / 2; }); eq(`the picture follows the words: ${told[i][0]}`, [s.lastIndexOf(true), r, await p.$$eval(".cloth-frame img", (x, i) => x[i].naturalWidth > 300, i)], [i, true, true]); }
+  for (const i of [0, 1, 2, 1]) { await p.$$eval(".cloth-list li", (x, i) => x[i].scrollIntoView({ block: "center", behavior: "instant" }), i); await p.waitForFunction((i) => getComputedStyle(document.querySelectorAll(".cloth-frame .photo")[i]).clipPath === "inset(0px)" && [...document.querySelectorAll(".cloth-frame .photo")].slice(i + 1).every((e) => getComputedStyle(e).clipPath !== "inset(0px)"), i, { timeout: 6000 }).catch(() => {}); const s = await p.$$eval(".cloth-frame .photo", (x) => x.map((e) => getComputedStyle(e).clipPath === "inset(0px)")), r = await p.$eval(".cloth-frame", (e) => { const r = e.getBoundingClientRect(); return r.bottom > innerHeight / 2 && r.top < innerHeight / 2; }); eq(`the picture follows the words: ${told[i][0]}`, [s.lastIndexOf(true), r, await p.$$eval(".cloth-frame img", (x, i) => x[i].naturalWidth > 300, i)], [i, true, true]); }
   await p.locator(".cloth-list a").nth(2).click(); await p.waitForURL(/fabric=linen/); await p.waitForSelector("#cloth", { state: "hidden" }); await p.waitForSelector(".card >> visible=true"); eq("and its button opens those pieces", await p.$$eval(".card", (x) => x.filter((e) => e.checkVisibility()).length), (await cloth("Linen")).length); await done(p);
   p = await open("/", 390, 844); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); eq("on a phone the cloths are a row to swipe, with nothing hidden", await p.$eval(".cloth-list", (e) => [e.scrollWidth > e.clientWidth + 100, getComputedStyle(e).scrollSnapType, document.querySelector(".cloth-frame").checkVisibility()]), [true, "x mandatory", false]); await done(p);
   }
@@ -672,6 +674,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   }
   p = await first("/", 390); await p.waitForSelector("#t2b-loader", { state: "attached" }); await p.waitForTimeout(300); await p.touchscreen.tap(195, 480); await p.waitForTimeout(450);
   eq("a tap ends it and opens nothing", [await state(p), new URL(p.url()).pathname, await p.$$eval("dialog[open], .rail [aria-expanded=true]", (x) => x.length)], ["hidden", "/", 0]); await ready(p); await p.locator(".bottom-bar a").nth(1).tap(); await p.waitForURL(/categories/); ok("then the page works", true); eq("and it stays away", await state(p), "hidden"); await done(p);
+  /* Left to itself it takes 1660 ms to draw and 520 to land */
+  p = await first("/", 1440); await p.waitForFunction(() => !document.getElementById("t2b-loader").matches(".is-off")); const from = await p.evaluate(() => performance.now()); const whole = (await leaves(p)) - from; ok("when the page is ready before the logo, the rest of it goes faster", whole < 2000, whole); await done(p);
   p = await first("/admin", 1440); await p.waitForSelector(".office-side"); eq("the office never shows it", await state(p), "off"); await done(p);
   /* A missing product is put together in the browser, where the loading screen's script does not run */
   p = await first(`/product/nope-${Date.now()}`, 390); await p.waitForSelector("main h1"); eq("a page made in the browser does without it", await state(p), "off"); await done(p);
@@ -725,6 +729,73 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   const h = (await p.goto(BASE + "/")).headers();
   ok("security headers sent", h["content-security-policy"]?.includes("frame-ancestors 'none'") && h["x-content-type-options"] === "nosniff" && h["referrer-policy"] === "strict-origin-when-cross-origin" && !h["x-powered-by"]);
   await done(p);
+  }
+
+  /* What came with the second brief: on the home page, and around it */
+  if (part("extras")) {
+    const live = products.filter((x) => totalStock(x) > 0), cut = products.filter((x) => percentOff(x) >= 10), most = Math.max(...cut.filter((x) => live.includes(x)).map(percentOff));
+    const line = (p) => p.$$eval(".strip li", (x) => x.filter((e) => getComputedStyle(e).visibility === "visible").map((e) => e.textContent));
+    const wanted = ["Free delivery over ₹999", `Up to ${most}% off ${cut.length} pieces`, `${products.filter((x) => x.newRank).length} new pieces to see`, "7 days to return or exchange"];
+    p = await b.newContext({ viewport: { width: 1440, height: 900 }, storageState: process.env.STORAGE_STATE }).then((c) => c.newPage()); await p.clock.install(); await p.addInitScript(() => localStorage.setItem("t2b-loader", String(Date.now()))); await p.goto(BASE + "/"); await ready(p);
+    const turn = async (to) => { await p.clock.runFor(5100); for (let i = 0; i < (to ? 30 : 8) && String(await line(p)) !== to; i++) await new Promise((r) => setTimeout(r, 100)); return line(p); };
+    eq("the strip tells what the shop itself counted", await p.$$eval(".strip li", (x) => x.map((e) => e.textContent)), wanted);
+    eq("one message at a time", await line(p), [wanted[0]]); eq("the next comes by itself", await turn(wanted[1]), [wanted[1]]);
+    await p.hover(".strip a >> visible=true"); eq("not while someone points at it", await turn(), [wanted[1]]); await p.mouse.move(700, 600);
+    await p.click(".strip button"); await p.mouse.move(700, 600); await p.evaluate(() => document.activeElement.blur()); eq("nor after the pause button", [await turn(), await p.getAttribute(".strip button", "aria-label")], [[wanted[1]], "Let the messages change"]);
+    await p.locator(".strip a").nth(1).click(); await p.waitForURL(/discount=10/); await done(p);
+    p = await open("/shop?discount=10"); eq("the offers it counts are the ones in the list", await p.$eval("[data-count], .count, .list-head", (e) => +/\d+/.exec(e.textContent)[0]), cut.length); await done(p);
+    p = await open("/", 390, 844); eq("on a phone it stays", [await line(p), await p.locator(".strip button").isVisible()], [[wanted[0]], false]); await p.locator(".bottom-bar a").nth(1).tap(); await p.waitForURL(/categories/); await p.waitForTimeout(600); eq("and the next page brings the next one", await line(p), [wanted[1]]); await done(p);
+
+    /* Hero: two buttons, and one that leans */
+    p = await open("/"); const go2 = p.locator(".hero-go .btn"); eq("two ways on from the first screen", await go2.evaluateAll((x) => x.map((e) => [e.textContent, e.getAttribute("href")])), [["Shop sarees", "/shop?category=sarees"], ["Explore silk", "/shop?fabric=silk"]]);
+    const box = await go2.first().boundingBox(), shift = () => p.$eval(".magnet", (e) => [e.style.getPropertyValue("--mx"), e.style.getPropertyValue("--my")].map(parseFloat));
+    await p.mouse.move(box.x + box.width + 10, box.y + box.height + 12, { steps: 3 }); const near = await shift(); ok("the first button leans towards the mouse, a little", near[0] > 2 && near[0] <= 7 && near[1] > 2 && near[1] <= 7, near);
+    await p.mouse.move(box.x + 700, 40); ok("and goes back", (await shift()).every(Number.isNaN)); await done(p);
+    p = await open("/", 1440, 900, { reducedMotion: "reduce" }); await p.mouse.move(box.x + box.width + 10, box.y + 10, { steps: 3 }); ok("not for someone who wants less motion", (await shift()).every(Number.isNaN));
+
+    /* Without motion the cloth is the pictures */
+    await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.waitForTimeout(700); eq("less motion: the pictures of the cloth stay", [await p.$$eval("canvas", (x) => x.length), await p.locator(".cloth-head > p").isVisible()], [0, false]); await done(p);
+    p = await open("/"); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.waitForSelector(".cloth-frame .is-live", { timeout: 8000 });
+    const kind = () => p.$eval(".cloth-stage", (e) => e.dataset.cloth), shown = []; for (const i of [0, 1, 2]) { await p.$$eval(".cloth-list li", (x, i) => x[i].scrollIntoView({ block: "center", behavior: "instant" }), i); await p.waitForTimeout(250); shown.push(await kind()); } eq("the cloth changes with the words", shown, ["Silk", "Cotton", "Linen"]);
+    const look = (p) => p.$eval(".is-live canvas", (e) => new Promise((r) => requestAnimationFrame(() => { const c = document.createElement("canvas"); c.width = 40; c.height = 50; const x = c.getContext("2d"); x.drawImage(e, 0, 0, 40, 50); r([...x.getImageData(0, 0, 40, 50).data].join()); })));
+    ok("it is drawn, not empty", new Set((await p.locator(".cloth-frame canvas").screenshot()).toString("latin1").match(/[^]{64}/g)).size > 200);
+    /* It rests by itself: nothing on this page may move for ever */
+    await p.addInitScript(() => {}); await p.evaluate(() => { window.frames2 = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => { window.frames2 += 1; return raf(f); }; });
+    const quiet = async () => { for (let i = 0; i < 24; i++) { const a = await p.evaluate(() => window.frames2); await p.waitForTimeout(500); if (await p.evaluate(() => window.frames2) === a) return true; } return false; };
+    ok("the cloth comes to rest", await quiet()); const rest = await p.evaluate(() => window.frames2); const fr = await p.locator(".cloth-frame").boundingBox(); await p.mouse.move(fr.x + 300, Math.max(120, fr.y + 200)); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(400); ok("and moves again when it is touched", await p.evaluate(() => window.frames2) > rest); void look; await done(p);
+    p = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: process.env.STORAGE_STATE }).then((c) => c.newPage()); await p.addInitScript(() => { localStorage.setItem("t2b-loader", String(Date.now())); const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === "webgl2" ? null : get.call(this, k, ...a); }; }); await go(p, "/"); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.waitForTimeout(1200);
+    eq("a device that cannot draw it shows the pictures", await p.$$eval(".cloth-list li", (x) => x.map((e) => [e.querySelector(".is-live"), Math.round(e.querySelector(".photo").getBoundingClientRect().width / e.querySelector(".cloth-stage").getBoundingClientRect().width)])), [[null, 1], [null, 1], [null, 1]]); await done(p);
+
+    /* Offers and kites */
+    p = await open("/"); const sale = await p.$$eval("#offers .card", (x) => x.map((e) => [e.querySelector("a").getAttribute("href"), +(/(\d+)% off/.exec(e.textContent)?.[1] ?? 0)]));
+    const left = live.filter((x) => percentOff(x) >= 10 && !x.newRank); eq("on sale: real old prices, the biggest drop first, and nothing from the row above", [sale.map((x) => x[1]), sale.every(([href]) => left.some((x) => href.startsWith(`/product/${x.slug}`)))], [left.map(percentOff).sort((a, b) => b - a).slice(0, 8), true]);
+    for (const w of [1024, 1280, 1440, 1920]) { await p.setViewportSize({ width: w, height: 900 }); for (const block of ["end", "center", "start"]) { await p.$eval("#banner", (e, block) => e.scrollIntoView({ block, behavior: "instant" }), block); await p.waitForTimeout(150); eq(`kites at ${w}, ${block}: over no words`, await p.evaluate(() => { const r = (e) => { const x = document.createRange(); x.selectNodeContents(e); return x.getBoundingClientRect(); }, words = [...document.querySelectorAll(".banner h2, .banner p")].map(r); return [...document.querySelectorAll(".kite svg")].filter((k) => { const b = k.getBoundingClientRect(); return words.some((t) => b.left < t.right && b.right > t.left && b.top < t.bottom && b.bottom > t.top); }).length; }), 0); } }
+    eq("the word under the mouse gets its line, and sarees are in the menu where there is room", [await p.locator(".nav-wide").isVisible(), await (async () => { await p.evaluate(() => scrollTo(0, 0)); await p.locator(".nav > a").first().hover(); await p.waitForTimeout(400); return p.$eval(".nav > a", (e) => getComputedStyle(e, "::before").transform); })()], [true, "none"]);
+    await p.setViewportSize({ width: 1024, height: 900 }); ok("but not where there is none", !(await p.locator(".nav-wide").isVisible())); await done(p);
+  }
+
+  if (part("finds")) {
+    const by = (id) => products.find((x) => x.id === id), same = (x, y) => departmentOf(x.category).name === departmentOf(y.category).name;
+    const slugs = (p, s) => p.$$eval(`${s} .card`, (x) => x.map((e) => e.querySelector("a").getAttribute("href").split("?")[0].split("/").pop())), find = (s) => products.find((x) => x.slug === s);
+    /* Search while the field is empty */
+    p = await open("/"); await p.click("#q-desk"); const list = () => p.$$eval(".search-desk .suggest li", (x) => x.map((e) => (e.querySelector("span") ?? e).textContent)); const starts = await list(); eq("an empty search offers the categories", starts, ["Kurtas", "Sarees", "Lehengas", "Men", "Kids", "Accessories"]);
+    await p.fill("#q-desk", "white  kurta"); await p.press("#q-desk", "Enter"); await p.waitForURL(/q=white/); await p.fill("#q-desk", "silk"); await p.press("#q-desk", "Enter"); await p.waitForURL(/q=silk/); await p.fill("#q-desk", "Silk"); await p.press("#q-desk", "Enter"); await p.waitForURL(/q=Silk/);
+    await p.fill("#q-desk", ""); await p.click("#q-desk"); await p.waitForSelector(".search-desk .suggest button"); eq("and what was searched for before, newest first and each once", (await list()).slice(0, 3), ["Silk", "white kurta", "Forget these searches"]);
+    await p.press("#q-desk", "ArrowDown"); await p.press("#q-desk", "ArrowDown"); eq("the keyboard reaches them", await p.$eval("#q-desk", (e) => document.getElementById(e.getAttribute("aria-activedescendant"))?.querySelector("span").textContent), "white kurta"); await p.press("#q-desk", "Enter"); await p.waitForURL(/q=white/);
+    await p.click("#q-desk"); await p.waitForSelector(".search-desk .suggest button"); await p.click(".search-desk .suggest button"); await p.waitForTimeout(150); eq("they can be forgotten", [await p.evaluate(() => localStorage.getItem("searches")), await list()], ["[]", starts]); await done(p);
+
+    /* Picked for this visitor */
+    p = await open("/"); await p.waitForTimeout(400); ok("a new visitor is not told what they may like", !(await p.$("#picked"))); await go(p, productPath("p05")); await p.waitForFunction(() => (localStorage.getItem("recent") ?? "[]") !== "[]");
+    const more = await slugs(p, "#more"), shown = await slugs(p, "main > section:not(#more)"); ok("more like this: the same department, in stock, not this one and nothing twice", more.length === 4 && more.every((s) => find(s) && find(s).id !== "p05" && same(find(s), by("p05")) && totalStock(find(s)) > 0) && new Set(more).size === 4 && !more.some((s) => shown.includes(s)), [more, shown]);
+    ok("most of them the same kind", more.filter((s) => find(s).category === by("p05").category).length >= 3, more);
+    await go(p, "/"); await p.waitForSelector("#picked .card"); const picked = await slugs(p, "#picked"); ok("then it goes by what was opened", picked.length === 4 && picked.every((s) => find(s).id !== "p05" && same(find(s), by("p05")) && totalStock(find(s)) > 0) && (await p.textContent("#picked .head-row p")).includes(by("p05").name), picked); await done(p);
+
+    /* Product code: the one the office and the invoice use */
+    p = await open(PAGES.product); const x = products[0], code = () => p.$eval("[data-sku]", (e) => e.textContent); ok("no code before there is a size", !(await p.$("[data-sku]"))); const size = p.locator(".details .sizes .size:not(:disabled)").first(); const name = (await size.textContent()).trim(); await size.click(); const pickedColour = await p.$eval(".details input[name=colour]:checked", (e) => e.value).catch(() => null) ?? x.colours[0];
+    eq("the product code of this colour and size", await code(), "SAMPLE-" + skuOf({ productId: x.id, colour: pickedColour, size: name })); await done(p);
+
+    /* About: only what the shop can show */
+    p = await open("/"); await p.locator(".footer a[href='/about']").click(); await p.waitForURL(/about/); await p.waitForSelector(".info-text h1"); const told = await p.textContent(".info-text"); ok("about says what is not filled in yet", /\[Who started/.test(told)); eq("and names the real departments", await p.$$eval(".about-parts .link", (x) => x.length), new Set(products.map((x) => departmentOf(x.category).name)).size); eq("the footer has no links to accounts nobody gave", await p.$$eval(".foot-social a", (x) => x.length), 0); await done(p);
   }
 
   await b.close();

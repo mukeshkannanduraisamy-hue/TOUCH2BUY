@@ -7,11 +7,12 @@ const wants = (query: string) => matchMedia(query).matches;
 export const calm = () => wants("(prefers-reduced-motion: reduce)");
 const mouse = () => wants("(hover: hover) and (pointer: fine)") && !calm();
 
-/** Follows the mouse across a large area: --px and --py go from -1 to 1. It catches up softly, and stops when it has or when the area is off the screen. */
-export function useDrift(ref: RefObject<HTMLElement | null>) {
+/** Follows the mouse across a large area: --px and --py go from -1 to 1. `around` listens on the section it is in, for something the mouse cannot touch. It catches up softly, and stops when it has or when the area is off the screen. */
+export function useDrift(ref: RefObject<HTMLElement | null>, around = false) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !mouse()) return;
+    const on = (around && el.closest("section")) || el;
     let x = 0, y = 0, toX = 0, toY = 0, frame = 0, seen = true;
     const step = () => {
       x += (toX - x) * 0.08; y += (toY - y) * 0.08;
@@ -24,10 +25,10 @@ export function useDrift(ref: RefObject<HTMLElement | null>) {
     const rest = () => { toX = 0; toY = 0; go(); };
     const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; });
     eye.observe(el);
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerleave", rest);
-    return () => { cancelAnimationFrame(frame); eye.disconnect(); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", rest); };
-  }, [ref]);
+    on.addEventListener("pointermove", move);
+    on.addEventListener("pointerleave", rest);
+    return () => { cancelAnimationFrame(frame); eye.disconnect(); on.removeEventListener("pointermove", move); on.removeEventListener("pointerleave", rest); };
+  }, [ref, around]);
 }
 
 /** The photo of a card leans towards the mouse, at most 4 degrees. --rx and --ry go from -1 to 1. */
@@ -43,6 +44,14 @@ export function untilt(e: React.PointerEvent<HTMLElement>) {
   const style = e.currentTarget.querySelector<HTMLElement>(".card-media")?.style;
   style?.removeProperty("--rx"); style?.removeProperty("--ry");
 }
+
+/** A button leans towards the mouse, at most 7 pixels. --mx and --my are its shift. */
+export function pull(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType !== "mouse" || calm()) return;
+  const el = e.currentTarget, r = el.getBoundingClientRect(), most = (n: number) => `${Math.max(-7, Math.min(7, n * 0.22)).toFixed(1)}px`;
+  el.style.setProperty("--mx", most(e.clientX - r.left - r.width / 2)); el.style.setProperty("--my", most(e.clientY - r.top - r.height / 2));
+}
+export function letGo(e: React.PointerEvent<HTMLElement>) { e.currentTarget.style.removeProperty("--mx"); e.currentTarget.style.removeProperty("--my"); }
 
 /** A small copy of the picture flies to the bag in the header, which gives a nod when it arrives. `from` holds the picture. */
 export function flyToBag(from?: Element | null) {

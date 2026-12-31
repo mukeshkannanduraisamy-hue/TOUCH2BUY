@@ -47,6 +47,9 @@ export const codeStore = deviceStore<string>("coupon", "", (v): v is string => t
 export const orderStore = deviceStore<string>("order", "", (v): v is string => typeof v === "string" && ORDER_NUMBER.test(v));
 export const pinStore = deviceStore<string>("pincode", "", (v): v is string => typeof v === "string" && /^\d{6}$/.test(v));
 
+/** Words searched for on this device, newest first. They never leave it. */
+export const searchStore = deviceStore<string[]>("searches", [], (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string" && x.length <= 100));
+
 /** Products opened on this device, oldest first. */
 export const recentStore = deviceStore<string[]>("recent", [], (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"));
 /** The shopper’s own measurements in inches, from the size guide. They never leave this device. */

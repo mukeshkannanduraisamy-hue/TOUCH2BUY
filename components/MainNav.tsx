@@ -15,6 +15,8 @@ export function MainNav({ menu: { parts, sale } }: { menu: Menu }) {
   const close = () => setOpen(null);
   const alone = parts.length === 1;
   const part = parts.find((p) => p.name === open);
+  /* What most people come for, one click away where there is room */
+  const sarees = parts[0]?.categories.find((c) => c.name === "Sarees");
 
   useEffect(() => {
     if (!open) return;
@@ -34,6 +36,7 @@ export function MainNav({ menu: { parts, sale } }: { menu: Menu }) {
         {parts.map((p) => <button key={p.name} type="button" data-menu={p.name} aria-expanded={open === p.name} aria-controls="menu" aria-current={at && [p.href, ...p.categories.map((c) => c.href)].includes(at) && !(alone && p.categories.slice(0, 2).some((c) => c.href === at)) ? "true" : undefined} onClick={() => setOpen(open === p.name ? null : p.name)}>{alone ? "Clothing" : p.name}<Icon name="chevron-down" /></button>)}
         {alone && parts[0].categories.slice(0, 2).map((m) => item([m.name, m.href]))}
         {alone && parts[0].outfits && item(["Outfits", "/outfit"])}
+        {!alone && sarees && <Link className="nav-wide" href={sarees.href} aria-current={at === sarees.href ? "page" : undefined} onClick={close}>Sarees</Link>}
         {sale && item(["Sale", "/shop?discount=10"])}
       </>
     );

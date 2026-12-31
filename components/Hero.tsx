@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { WALL, type HeroData } from "@/lib/hero";
 import { useDrift } from "@/lib/motion";
 import { Dot } from "./bits";
+import { Magnet } from "./Magnet";
 
 /** The first screen: a wall, the headline, the saree in front of it, and the words. Each layer moves a little differently with the mouse and the scroll.
     Choosing a colour pours it over the saree. */
@@ -34,7 +35,7 @@ export function Hero({ words, line, name, price, looks }: HeroData) {
       <div className="wrap hero-words">
         <div className="hero-say">
           <p className="hero-line">{line}</p>
-          <Link className="btn btn-light" href="/shop?category=sarees">Shop sarees</Link>
+          <div className="hero-go"><Magnet><Link className="btn btn-light" href="/shop?category=sarees">Shop sarees</Link></Magnet><Link className="btn btn-clear" href="/shop?fabric=silk">Explore silk</Link></div>
         </div>
         <div className="hero-piece">
           {looks.length > 1 && <fieldset className="hero-colours"><legend className="sr">Colour of the saree</legend>
