@@ -2,6 +2,8 @@
 export const store = {
   /** The logo is a drawing (brand/logo). If the name changes, draw a new one. */
   name: "TOUCH2BUY",
+  /** The festival on the home page. Change it when the season changes. */
+  season: "Pongal and Sankranti",
   /* Business rules below are placeholders until the owner confirms them. */
   freeDeliveryOver: 999,
   deliveryFee: 79,

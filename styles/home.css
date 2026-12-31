@@ -15,7 +15,6 @@
 .saree-photo :is(a:focus-visible, .is-picked) .swing { opacity: 1; visibility: visible; }
 .saree-photo :is(a:focus-visible, .is-picked) i { background: var(--ink); }
 .banner-text { display: grid; gap: var(--s2); justify-items: start; padding-block: var(--s3); }
-.banner h1 { font-size: 40px; line-height: 48px; }
 .banner .btn { margin-top: var(--s1); }
 
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3) var(--s1); }
@@ -128,9 +127,7 @@
   .trust { grid-template-columns: repeat(4, 1fr); padding-block: var(--s5) 0; }
 }
 
-@media (min-width: 1200px) { .banner h1 { font-size: 48px; line-height: 56px; } }
-@media (min-width: 1280px) { .banner h1 { font-size: 56px; line-height: 64px; } }
-@media (min-width: 1440px) { .banner h1 { font-size: 64px; line-height: 72px; } }
+@media (min-width: 1280px) { .banner h2 { font-size: 48px; line-height: 56px; } }
 @media (hover: hover) {
   .saree-photo li:hover { z-index: 3; }
   .saree-photo a:hover .swing { opacity: 1; visibility: visible; }

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Photo, Price, Stars } from "@/components/bits";
+import { Hero } from "@/components/Hero";
 import { Icon } from "@/components/Icon";
 import { Occasions } from "@/components/Occasions";
+import { PlainHero } from "@/components/PlainHero";
 import { ProductCard } from "@/components/ProductCard";
 import { AddButton } from "@/components/QuickAdd";
 import { Rail } from "@/components/Rail";
@@ -10,6 +12,7 @@ import { getHomeReviews, getProducts } from "@/lib/catalogue";
 import { OCCASIONS, store } from "@/lib/config";
 import { canBuild, slots } from "@/lib/outfit";
 import { inr, leadColour, plural, productHref, sizeText, slugify } from "@/lib/format";
+import { heroOf, leadPiece } from "@/lib/hero";
 import { departmentMenu, lowest } from "@/lib/menu";
 import { BLOCK_PRINT, pictureOf, picturesOf } from "@/lib/pictures";
 import { sareeRail } from "@/lib/rail";
@@ -31,20 +34,14 @@ export default async function Home() {
   const prints = products.filter((p) => /block-print/i.test(p.name));
   const inPhoto = BLOCK_PRINT.spots.flatMap(({ id, ...spot }) => { const p = prints.find((x) => x.id === id && x.drawn); return p ? [{ p, ...spot }] : []; });
 
-  /* The banner is a picture of the sample sarees. A shop with its own products opens with a plain heading until it has a banner of its own. */
-  const rail = sareeRail(products);
+  /* The first screen and the rail are pictures of sample sarees. A shop with its own products opens with its newest piece. */
+  const hero = heroOf(products), lead = leadPiece(products), rail = sareeRail(products);
   if (!products.length) return <div className="wrap page empty"><h1>{store.name} opens soon</h1><p>The first pieces are being added. Nothing is for sale yet.</p></div>;
 
   return (
     <>
-      {!rail.length ? <section className="wrap empty"><h1>{others.length ? store.name : first.title}</h1><p>{plural(products.length, "style", "styles")} from {lowest(products)}.</p><Link className="btn" href="/shop">See all products</Link></section> : <section className="banner" id="banner">
-        <SareeRail sarees={rail} />
-        <div className="wrap banner-over"><div className="banner-text">
-          <h1>Sarees for Pongal and Sankranti</h1>
-          <p>Kanchipuram silk, Chettinad checks and Mangalagiri cotton, from {lowest(sarees)}. Pick one off the rail to see its price.</p>
-          <Link className="btn" href="/shop?category=sarees">Shop sarees</Link>
-        </div></div>
-      </section>}
+      {hero ? <Hero {...hero} /> : lead ? <PlainHero title={others.length ? store.name : first.title} line={`${plural(products.length, "style", "styles")} from ${lowest(products)}.`} lead={lead} />
+        : <section className="wrap empty" id="hero"><h1>{others.length ? store.name : first.title}</h1><p>{plural(products.length, "style", "styles")} from {lowest(products)}.</p><Link className="btn" href="/shop">See all products</Link></section>}
 
       <section className="wrap section" id="categories">
         <div className="head-row"><h2>Shop by category</h2>{kinds > tiles.length - others.length && <Link className="link" href="/categories">All {kinds} categories</Link>}</div>
@@ -59,6 +56,15 @@ export default async function Home() {
         <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added most recently{fresh.some((p) => p.drawn) && ", mostly cotton and linen"}.</p><Link className="link" href="/shop?sort=new">See all new in</Link></>}>
           {fresh.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
         </Rail>
+      </section>}
+
+      {rail.length > 0 && <section className="banner" id="banner">
+        <SareeRail sarees={rail} />
+        <div className="wrap banner-over"><div className="banner-text">
+          <h2>Sarees for {store.season}</h2>
+          <p>Silk, checks and handloom cotton, from {lowest(sarees)}. Pick one off the rail to see its price.</p>
+          <Link className="btn" href="/shop?category=sarees&sort=low">Sarees, lowest price first</Link>
+        </div></div>
       </section>}
 
       {products.some((p) => p.occasions.length) && <section className="wrap section occasions" id="occasions">

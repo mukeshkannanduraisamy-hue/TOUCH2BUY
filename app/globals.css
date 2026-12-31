@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @import "../styles/tokens.css";
 @import "../styles/base.css" layer(components);
+@import "../styles/hero.css" layer(components);
 @import "../styles/home.css" layer(components);
 @import "../styles/list.css" layer(components);
 @import "../styles/product.css" layer(components);

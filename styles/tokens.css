@@ -13,6 +13,9 @@
   --soft: #F7F7F7;
   --scrim: rgb(26 26 26 / 0.5);
 
+  /* The emerald wall of the first screen, before its picture has loaded */
+  --deep: #0B3A30;
+
   /* The single exception: sale prices only */
   --sale: #B3261E;
 

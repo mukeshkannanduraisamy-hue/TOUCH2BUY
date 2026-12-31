@@ -13,7 +13,7 @@ export function SareeRail({ sarees }: { sarees: Hanging[] }) {
   return (
     <div className="saree-rail">
       <div className="saree-scroll"><div className="saree-photo">
-        <Image src={RAIL_PHOTO.src} alt="" fill sizes="(min-width: 1024px) 100vw, 880px" preload />
+        <Image src={RAIL_PHOTO.src} alt="" fill sizes="(min-width: 1024px) 100vw, 880px" />
         <ul aria-label="Sarees on the rail">
           {sarees.map((s) => (
             <li key={s.key} style={{ "--from": `${s.from}%`, "--wide": `${s.to - s.from}%`, "--dot": `${s.dot}%` } as React.CSSProperties}>

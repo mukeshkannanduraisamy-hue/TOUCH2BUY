@@ -115,7 +115,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   for (const w of [360, 390, 430, 768, 1024, 1100, 1200, 1280, 1366, 1440, 1920]) {
     const q = await open(PAGES.home, w);
     const seen = await q.evaluate(() => {
-      const box = (e) => e.getBoundingClientRect(), text = document.createRange(); text.selectNodeContents(document.querySelector(".banner h1")); const t = text.getBoundingClientRect();
+      const box = (e) => e.getBoundingClientRect(), text = document.createRange(); text.selectNodeContents(document.querySelector(".banner h2")); const t = text.getBoundingClientRect();
       const cloth = [...document.querySelectorAll("[data-saree]")].map(box), rail = box(document.querySelector(".saree-rail")), picture = box(document.querySelector(".saree-photo"));
       const rows = {}; for (const li of document.querySelectorAll(".tiles > li")) (rows[Math.round(box(li).top)] ??= []).push(li);
       const big = box(document.querySelector(".card-big"));
@@ -131,8 +131,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     if (w >= 1024) { await q.fill(".search-desk input", "lin"); await q.waitForSelector(".suggest li"); ok(`search at ${w}: names in the list have room`, await q.$$eval(".search-desk .suggest li", (l) => l.every((e) => e.getBoundingClientRect().height < 90))); }
     await q.context().close();
   }
-  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["banner", "categories", "arrivals", "occasions", "featured", "best", "reviews", "trust"]);
-  ok("banner button on first screen, desktop", await p.$eval(".banner .btn", (e) => e.getBoundingClientRect().bottom <= innerHeight));
+  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["hero", "categories", "arrivals", "banner", "occasions", "featured", "best", "reviews", "trust"]);
+  ok("the first button is on the first screen, desktop", await p.$eval(".hero .btn", (e) => e.getBoundingClientRect().bottom <= innerHeight));
   await p.click('[data-move="1"]'); await p.waitForTimeout(600);
   ok("arrivals arrow scrolls", await p.$eval(".rail", (e) => e.scrollLeft > 200));
   await p.hover('[data-occ="Office"]');
@@ -156,7 +156,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("occasion opens filtered list", await p.textContent("h1"), "Office wear");
   await done(p);
   p = await open(PAGES.home, 390, 844);
-  ok("banner button clear of the bottom bar, mobile", await p.evaluate(() => document.querySelector(".banner .btn").getBoundingClientRect().bottom <= document.querySelector(".bottom-bar").getBoundingClientRect().top));
+  ok("the first button is clear of the bottom bar, mobile", await p.evaluate(() => document.querySelector(".hero .btn").getBoundingClientRect().bottom <= document.querySelector(".bottom-bar").getBoundingClientRect().top));
   eq("mobile tabs", await p.$$eval(".tabs :is(a, button)", (a) => a.map((x) => x.textContent.trim())), ["Home", "Categories", "Search", "Wishlist", "Account"]);
   await p.tap('.tabs a:has-text("Categories")'); await p.waitForSelector(".cat-grid");
   eq("Categories tab opens all categories", [new URL(p.url()).pathname, await p.$$eval(".cat-grid li", (x) => x.length), (await p.textContent('.tabs [aria-current="page"]')).trim()], ["/categories", new Set(products.map((x) => x.category)).size, "Categories"]);
@@ -378,6 +378,39 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   }
   }
 
+  /* The first screen: a wall, the headline, the saree in front of it, and the words */
+  if (part("hero")) {
+  for (const [w, h] of [[360, 740], [375, 667], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
+    p = await open(PAGES.home, w, h); await p.waitForTimeout(1900);
+    const r = await p.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), hero = box(document.querySelector(".hero")), fig = box(document.querySelector(".hero-figure"));
+      const words = [...document.querySelectorAll(".hero-word > span")].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+      /* The arm and the cloth fill the picture from 10% to 93% of its width */
+      const from = fig.left + fig.width * 0.1, to = fig.left + fig.width * 0.93, top = fig.top + 6;
+      const hidden = words.map((r) => (r.bottom - r.height * 0.2 < top ? 0 : Math.max(0, Math.min(r.right, to) - Math.max(r.left, from)) / r.width));
+      const bar = document.querySelector(".bottom-bar"), low = bar?.checkVisibility() ? box(bar).top : innerHeight, btn = box(document.querySelector(".hero .btn"));
+      const parts = [".hero-line", ".hero-piece", ".hero .btn"].map((s) => box(document.querySelector(s)));
+      const cross = parts.some((a, i) => parts.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+      return { hidden: Math.max(...hidden) < 0.06, inside: words.every((r) => r.left >= 0 && r.right <= innerWidth), button: btn.bottom <= low && btn.height >= 44, cross, floor: fig.bottom >= hero.bottom };
+    });
+    eq(`first screen at ${w} by ${h}: the headline can be read, the button is on it, nothing overlaps`, r, { hidden: true, inside: true, button: true, cross: false, floor: true });
+    await done(p);
+  }
+  p = await open(PAGES.home); const hero = () => p.evaluate(() => [document.querySelector(".hero-look.is-now").dataset.look, document.querySelector(".hero-link > span:last-child").textContent, new URL(document.querySelector(".hero-link").href).search]);
+  eq("the first screen shows a saree from the shop, with its price", [await p.textContent(".hero-link > span:first-child"), ...await hero()], ["Kanchipuram silk saree with temple border", "Maroon", "₹8,499 in maroon", ""]);
+  await p.click('[data-hero-colour="Teal"]'); await p.waitForTimeout(1200); eq("another colour changes the picture, the words and the link", await hero(), ["Teal", "₹8,499 in teal", "?colour=teal"]);
+  ok("its picture is there", await p.$eval(".hero-look.is-now img", (i) => i.complete && i.naturalWidth > 0 && i.alt.includes("teal") && i.alt.includes("made with AI")));
+  await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(300); eq("the arrow keys work too", (await hero())[0], "Mustard");
+  await p.mouse.move(1300, 700); await p.waitForTimeout(900); const drift = await p.evaluate(() => [".hero-wall", ".hero-title", ".hero-figure"].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).translate))); ok("the layers move apart with the mouse", drift[0] < -3 && drift[1] < drift[0] && drift[2] > 6, JSON.stringify(drift));
+  await p.evaluate(() => scrollTo(0, 1600)); await p.waitForTimeout(300); const still = await p.evaluate(async () => { const s = document.querySelector(".hero").style, a = s.cssText; await new Promise((f) => setTimeout(f, 200)); return a === s.cssText; }); ok("off the screen it stands still", still);
+  await p.evaluate(() => scrollTo(0, 0)); await p.click(".hero-link"); await p.waitForURL(/colour=mustard/); await ready(p); await p.waitForFunction(() => document.querySelector(".pick-label b").textContent === "Mustard"); ok("it opens the saree in that colour", true); await done(p);
+  p = await open(PAGES.home, 1440, 900, { reducedMotion: "reduce" }); await p.mouse.move(1300, 700); await p.waitForTimeout(300);
+  eq("less motion: the first screen is complete at once and nothing moves", await p.evaluate(() => [document.querySelector(".hero").getAnimations({ subtree: true }).length, getComputedStyle(document.querySelector(".hero-figure")).translate, getComputedStyle(document.querySelector(".hero-word > span")).transform]), [0, "0px", "none"]); await done(p);
+  /* Without the intro as well: nothing may move while the page arrives */
+  for (const w of [360, 390, 768, 1440]) { const c = await b.newContext({ viewport: { width: w, height: 844 }, isMobile: w < 800, hasTouch: w < 800, storageState: process.env.STORAGE_STATE }); await c.addInitScript(() => { localStorage.setItem("t2b-loader", String(Date.now())); window.moved = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.moved += e.value; })).observe({ type: "layout-shift", buffered: true }); }); p = await c.newPage(); await go(p, "/"); await p.waitForTimeout(1500); const m = await p.evaluate(() => window.moved); ok(`first screen at ${w}: nothing moves while it loads`, m < 0.002, m); await done(p); }
+  { const c = await b.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false, storageState: process.env.STORAGE_STATE }); p = await c.newPage(); await p.goto(BASE + "/"); await p.waitForTimeout(1800); eq("without scripts the first screen is there", await p.locator(".hero-figure").evaluate((e) => [getComputedStyle(e.querySelector(".hero-stand")).opacity, e.querySelector("img").naturalWidth > 0]), ["1", true]); await done(p); }
+  }
+
   /* The parts of the store people play with: the saree rail, shop the photo, colours on cards, and the bag message */
   const bag = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("bag") || "[]"));
   const calm = (p) => p.waitForTimeout(350);
@@ -542,14 +575,14 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
 
   /* The loading screen: the first page of a visit, once, and never in the way */
   if (part("loader")) {
-  const watch = () => { window.shift = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.shift += e.value; })).observe({ type: "layout-shift", buffered: true }); document.addEventListener("DOMContentLoaded", () => { const el = document.getElementById("t2b-loader"); window.start = getComputedStyle(el).display; window.fade = []; const t = () => { const s = getComputedStyle(el); if (el.classList.contains("is-done")) { window.gone ??= performance.now(); fade.push(+s.opacity); } if (!window.gone || performance.now() - gone < 400) requestAnimationFrame(t); }; t(); }); };
+  const watch = () => { window.shift = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.shift += e.value; })).observe({ type: "layout-shift", buffered: true }); document.addEventListener("DOMContentLoaded", () => { const el = document.getElementById("t2b-loader"); window.start = getComputedStyle(el).display; window.fade = []; window.land = null; const t = () => { const s = getComputedStyle(el); if (el.classList.contains("is-done")) { window.gone ??= performance.now(); fade.push(+s.opacity); } else if (el.classList.contains("is-landing")) { const a = el.querySelector("svg").getBoundingClientRect(), b = document.querySelector(".header .logo img").getBoundingClientRect(); land = Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width)); fade.push(+getComputedStyle(el, "::before").opacity); } if (!window.gone || performance.now() - gone < 400) requestAnimationFrame(t); }; t(); }); };
   const first = async (path, w, extra = {}) => { const c = await b.newContext({ viewport: { width: w, height: 844 }, hasTouch: w < 800, isMobile: w < 800, storageState: process.env.STORAGE_STATE, ...extra }); await c.addInitScript(watch); const p = await c.newPage(); p.on("console", (m) => m.type() === "error" && !/404/.test(m.text()) && ok(`no console error with the loading screen at ${w}`, false, m.text())); await p.goto(BASE + path, { waitUntil: "commit" }); return p; };
   const state = (p) => p.evaluate(() => { const s = getComputedStyle(document.getElementById("t2b-loader")); return s.display === "none" ? "off" : s.visibility; });
-  const leaves = (p) => p.waitForFunction(() => window.gone && getComputedStyle(document.getElementById("t2b-loader")).visibility === "hidden", null, { timeout: 7000 }).then(() => p.evaluate(() => window.gone));
+  const leaves = (p) => p.waitForFunction(() => { const s = getComputedStyle(document.getElementById("t2b-loader")); return window.gone && (s.visibility === "hidden" || s.display === "none"); }, null, { timeout: 7000 }).then(() => p.evaluate(() => window.gone));
   for (const w of [1440, 1280, 1024, 768, 430, 390, 360]) {
     p = await first("/", w); const at = await leaves(p); await p.waitForTimeout(450);
-    const s = await p.evaluate(() => ({ start, shift, soft: fade.filter((o) => o > 0.02 && o < 0.98).length, wide: document.documentElement.scrollWidth - innerWidth }));
-    ok(`loading screen at ${w}: shown, fades, moves nothing`, s.start === "grid" && at < 5000 && s.soft > 1 && s.shift < 0.01 && s.wide <= 0, JSON.stringify({ ...s, at }));
+    const s = await p.evaluate(() => ({ start, shift, land, logo: getComputedStyle(document.querySelector(".header .logo img")).opacity, soft: fade.filter((o) => o > 0.02 && o < 0.98).length, wide: document.documentElement.scrollWidth - innerWidth }));
+    ok(`intro at ${w}: shown, clears softly, its logo lands on the one in the header, moves nothing`, s.start === "grid" && at < 5000 && s.soft > 1 && s.land !== null && s.land < 12 && s.logo === "1" && s.shift < 0.01 && s.wide <= 0, JSON.stringify({ ...s, at }));
     if (w === 1440) {
       const twin = await p.context().newPage(); await twin.goto(BASE + "/shop"); eq("a new tab does not show it again", await state(twin), "off");
       await p.reload(); eq("nor does a reload", await state(p), "off");
