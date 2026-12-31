@@ -16,6 +16,9 @@
   /* The emerald wall of the first screen, before its picture has loaded */
   --deep: #0B3A30;
 
+  /* The gold thread in the moving silk. Nowhere else */
+  --zari: #C9A24B;
+
   /* The single exception: sale prices only */
   --sale: #B3261E;
 
