@@ -51,8 +51,9 @@ p > button.link { display: inline; min-height: 0; }
 .offer-in { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--s2); max-width: 1440px; margin-inline: auto; padding-inline: var(--margin); }
 .header { position: sticky; top: 0; z-index: 20; background: var(--white); border-bottom: 1px solid var(--line); }
 .header-in { height: calc(var(--header) - 1px); display: flex; align-items: center; padding-inline: var(--margin); max-width: 1440px; margin-inline: auto; }
-.logo { font: 400 24px/32px var(--font-heading); white-space: nowrap; }
-.logo-figure { color: var(--emerald); }
+/* The 2 stands taller than the letters, so the space below brings the letters level with what is next to them */
+.logo { flex: none; }
+.logo img { display: block; width: clamp(128px, 100vw - 180px, 152px); height: auto; margin-bottom: 6px; }
 .tools { margin-left: auto; margin-right: -8px; display: flex; }
 .header .back { margin-left: -16px; }
 .tap em { position: absolute; top: 4px; right: 0; min-width: 16px; height: 16px; border-radius: var(--radius); background: var(--emerald); color: var(--white); font-size: var(--text-s); line-height: 16px; font-weight: 600; text-align: center; }
@@ -187,7 +188,7 @@ tbody .note { font-weight: 400; }
 .footer li :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .footer li :is(a, button):hover { text-decoration: underline; text-underline-offset: 4px; }
 .foot-end { margin-top: var(--s4); font-size: var(--text-s); color: var(--ink-secondary); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s3); }
-.foot-end .logo { color: var(--ink); flex-basis: 100%; margin-bottom: var(--s1); }
+.foot-end .logo { flex-basis: 100%; margin-bottom: var(--s1); }
 
 .crumbs { font-size: var(--text-s); color: var(--ink-secondary); }
 .crumbs ol { display: flex; white-space: nowrap; }
@@ -213,7 +214,7 @@ tbody .note { font-weight: 400; }
   .offer-links a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .offer :focus-visible { outline-color: var(--white); }
   .header-in { gap: var(--s3); }
-  .logo { font-size: 28px; }
+  .logo img { width: 166px; }
   .nav { display: flex; gap: var(--s2); }
   .nav > :is(a, button) { line-height: 44px; white-space: nowrap; display: inline-flex; align-items: center; }
   .nav > :is(a, button):hover, .nav > [aria-current], .nav > [aria-expanded="true"] { color: var(--emerald); text-decoration: underline; text-underline-offset: 8px; text-decoration-thickness: 1px; }
@@ -243,7 +244,8 @@ tbody .note { font-weight: 400; }
   .footer li :is(a, button) { min-height: 32px; }
 }
 /* Four departments and the search field need all the room there is on a small laptop. */
-@media (min-width: 1024px) and (max-width: 1279.98px) { .logo { font-size: 24px; } .nav > button .icon { display: none; } }
+@media (min-width: 1024px) and (max-width: 1279.98px) { .logo img { width: 148px; } .nav > button .icon { display: none; } }
+@media (min-width: 1440px) { .logo img { width: 192px; } }
 @media (min-width: 1280px) { .header-in { gap: var(--s5); } .nav { gap: var(--s3); } .foot-grid { grid-template-columns: 4fr 2fr 3fr 4fr; } }
 @media (hover: hover) and (min-width: 1024px) {
   .card-media .photo-alt { display: block; position: absolute; inset: 0; background: var(--soft); opacity: 0; transition: opacity var(--ease); }

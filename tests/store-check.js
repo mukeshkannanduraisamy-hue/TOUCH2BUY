@@ -43,9 +43,10 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   /* Ready = the browser has taken over the server's HTML, so clicks work */
   const ready = (p) => p.waitForFunction(() => ["main", ".product-grid", ".details"].every((s) => { const e = document.querySelector(s); return !e || Object.keys(e).some((k) => k.startsWith("__react")); }) && !document.querySelector("main .bone"));
   const go = async (p, to) => { const r = await p.goto(BASE + to); await ready(p); return r; };
-  const open = async (file, w = 1440, h = 900, extra = {}, saved = false) => {
+  const open = async (file, w = 1440, h = 900, extra = {}, saved = false, first = false) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 800, isMobile: w < 800, storageState: process.env.STORAGE_STATE, ...extra });
     if (saved) await c.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); }, SAVED);
+    if (!first) await c.addInitScript(() => { try { localStorage.setItem("t2b-loader", String(Date.now())); } catch { /* an empty page keeps nothing */ } }); // the loading screen has its own test
     const p = await c.newPage();
     p.on("pageerror", (e) => ok(`no script error on ${file} at ${w}`, false, e.message));
     p.on("console", (m) => m.type() === "error" && ok(`no console error on ${file} at ${w}`, false, m.text()));
@@ -77,7 +78,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         red: text.filter((e) => getComputedStyle(e).color === "rgb(179, 38, 30)" && !e.classList.contains("is-sale")).length,
         broken: [...document.images].filter((e) => e.complete && !e.naturalWidth && e.checkVisibility()).map((e) => e.src),
         noAlt: [...document.images].filter((e) => !e.hasAttribute("alt")).length + [...document.querySelectorAll("[role=img]")].filter((e) => !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || "").trim() ).length,
-        noName: all.filter((e) => e.matches("a,button,input,select") && !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length)).map((e) => e.outerHTML.slice(0, 80)),
+        noName: all.filter((e) => e.matches("a,button,input,select") && !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length || e.querySelector("img[alt]")?.alt)).map((e) => e.outerHTML.slice(0, 80)),
         ratio: all.filter((e) => e.matches(".photo:not(.photo-banner,.photo-feature)")).map((e) => e.getBoundingClientRect()).filter((r) => Math.abs(r.width / r.height - 0.75) > 0.01).length,
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
         closed: location.pathname === "/checkout" && !document.querySelector("#checkout"),
@@ -177,7 +178,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("with a department chosen there are categories and sizes too", await p.$$eval(".fgroup summary", (s) => s.map((x) => x.textContent.trim())), ["Department", "Category", "Size", "Colour", "Price", "Fabric", "Occasion", "Discount", "Availability"]);
   await go(p, "/shop?show=1000");
   const stock = (x) => Object.values(x.stock).flatMap(Object.values).reduce((a, b) => a + b, 0);
-  const flags = (await p.$$eval(".product-grid .card", (c) => c.map((x) => [x.dataset.id, x.querySelectorAll(".flag").length, x.querySelector(".flag")?.textContent || ""]))).map(([id, n, t]) => [n, t, stock(products.find((x) => x.id === id))]);
+  const flags = (await p.$$eval(".product-grid .card", (c) => c.map((x) => [x.dataset.id, x.querySelectorAll(".flag").length, x.querySelector(".flag")?.textContent || ""]))).filter(([id]) => products.some((x) => x.id === id) /* the office test may have just added one */).map(([id, n, t]) => [n, t, stock(products.find((x) => x.id === id))]);
   eq("every product is listed", flags.length, products.length);
   ok("at most one label per card", flags.every(([n]) => n <= 1));
   ok("'Only N left' always equals stock, and only at 1 or 2", flags.every(([, t, n]) => (/^Only/.test(t) ? t === `Only ${n} left` && n <= 2 : n > 2 || n === 0)));
@@ -537,6 +538,38 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("every picture exists", await p.evaluate(async (all) => { const bad = []; for (let i = 0; i < all.length; i += 20) await Promise.all(all.slice(i, i + 20).map(async (u) => { const r = await fetch(u, { method: "HEAD" }); if (!r.ok || !r.headers.get("content-type").includes(u.endsWith("svg") ? "svg" : "webp")) bad.push(u); })); return bad; }, drawings), []);
   await done(p);
 
+  }
+
+  /* The loading screen: the first page of a visit, once, and never in the way */
+  if (part("loader")) {
+  const watch = () => { window.shift = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.shift += e.value; })).observe({ type: "layout-shift", buffered: true }); document.addEventListener("DOMContentLoaded", () => { const el = document.getElementById("t2b-loader"); window.start = getComputedStyle(el).display; window.fade = []; const t = () => { const s = getComputedStyle(el); if (el.classList.contains("is-done")) { window.gone ??= performance.now(); fade.push(+s.opacity); } if (!window.gone || performance.now() - gone < 400) requestAnimationFrame(t); }; t(); }); };
+  const first = async (path, w, extra = {}) => { const c = await b.newContext({ viewport: { width: w, height: 844 }, hasTouch: w < 800, isMobile: w < 800, storageState: process.env.STORAGE_STATE, ...extra }); await c.addInitScript(watch); const p = await c.newPage(); p.on("console", (m) => m.type() === "error" && !/404/.test(m.text()) && ok(`no console error with the loading screen at ${w}`, false, m.text())); await p.goto(BASE + path, { waitUntil: "commit" }); return p; };
+  const state = (p) => p.evaluate(() => { const s = getComputedStyle(document.getElementById("t2b-loader")); return s.display === "none" ? "off" : s.visibility; });
+  const leaves = (p) => p.waitForFunction(() => window.gone && getComputedStyle(document.getElementById("t2b-loader")).visibility === "hidden", null, { timeout: 7000 }).then(() => p.evaluate(() => window.gone));
+  for (const w of [1440, 1280, 1024, 768, 430, 390, 360]) {
+    p = await first("/", w); const at = await leaves(p); await p.waitForTimeout(450);
+    const s = await p.evaluate(() => ({ start, shift, soft: fade.filter((o) => o > 0.02 && o < 0.98).length, wide: document.documentElement.scrollWidth - innerWidth }));
+    ok(`loading screen at ${w}: shown, fades, moves nothing`, s.start === "grid" && at < 5000 && s.soft > 1 && s.shift < 0.01 && s.wide <= 0, JSON.stringify({ ...s, at }));
+    if (w === 1440) {
+      const twin = await p.context().newPage(); await twin.goto(BASE + "/shop"); eq("a new tab does not show it again", await state(twin), "off");
+      await p.reload(); eq("nor does a reload", await state(p), "off");
+      await p.locator(".nav a").first().click(); await p.waitForURL(/shop/); eq("nor does the next page", await state(p), "off");
+    }
+    await done(p);
+  }
+  p = await first("/", 390); await p.waitForSelector("#t2b-loader", { state: "attached" }); await p.waitForTimeout(300); await p.touchscreen.tap(195, 480); await p.waitForTimeout(450);
+  eq("a tap ends it and opens nothing", [await state(p), new URL(p.url()).pathname, await p.$$eval("dialog[open], .rail [aria-expanded=true]", (x) => x.length)], ["hidden", "/", 0]); await ready(p); await p.locator(".bottom-bar a").nth(1).tap(); await p.waitForURL(/categories/); ok("then the page works", true); eq("and it stays away", await state(p), "hidden"); await done(p);
+  p = await first("/admin", 1440); await p.waitForSelector(".office-side"); eq("the office never shows it", await state(p), "off"); await done(p);
+  /* A missing product is put together in the browser, where the loading screen's script does not run */
+  p = await first(`/product/nope-${Date.now()}`, 390); await p.waitForSelector("main h1"); eq("a page made in the browser does without it", await state(p), "off"); await done(p);
+  p = await first("/", 390, { reducedMotion: "reduce" }); await leaves(p); eq("less motion: nothing in it moves", await p.evaluate(() => document.getAnimations().filter((a) => document.getElementById("t2b-loader").contains(a.effect.target) && a.effect.target.id !== "t2b-loader").length), 0); await done(p);
+  p = await first("/", 390, { javaScriptEnabled: false }); await p.waitForLoadState(); ok("without scripts it is never there", !(await p.locator("#t2b-loader").isVisible()) && await p.locator(".card").first().isVisible()); await done(p);
+  p = await b.newContext({ storageState: process.env.STORAGE_STATE, viewport: { width: 390, height: 844 } }).then((c) => c.newPage()); await p.addInitScript(watch); await p.route(/_next\/image|\.(webp|png|jpg|avif)/, async (r) => { await new Promise((f) => setTimeout(f, 9000)); r.continue().catch(() => {}); }); await p.goto(BASE + "/", { waitUntil: "commit" }); const slow = await leaves(p); ok("slow pictures cannot keep it longer than 4 seconds", slow > 3500 && slow < 5500, slow); await done(p);
+  /* The logo itself */
+  for (const [w, path] of [[1440, "/"], [390, "/"], [360, "/shop"], [360, "/admin"]]) {
+    p = await open(path, w, 800); const l = await p.$$eval(".logo img", (x) => x.filter((i) => i.checkVisibility()).map((i) => [i.alt, i.complete && i.naturalWidth > 0, Math.round(i.getBoundingClientRect().width)])); ok(`the logo is drawn at ${w} on ${path}`, l.length > 0 && l.every(([alt, there, wide]) => alt === "TOUCH2BUY" && there && wide >= 120), JSON.stringify(l)); await done(p);
+  }
+  for (const u of await fetch(BASE + "/", process.env.STORAGE_STATE ? { headers: { cookie: JSON.parse(fs.readFileSync(process.env.STORAGE_STATE, "utf8")).cookies.map((c) => `${c.name}=${c.value}`).join("; ") } } : {}).then((r) => r.text()).then((t) => [...t.matchAll(/<link rel="(?:apple-touch-)?icon" href="([^"]+)"/g)].map((m) => m[1]))) ok(`icon ${u.split("?")[0]} is linked`, /icon/.test(u));
   }
 
   /* Loading, missing, broken and offline states */

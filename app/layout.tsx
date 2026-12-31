@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Figtree, Marcellus } from "next/font/google";
+import { BrandLoader } from "@/brand/react/BrandLoader";
 import { StoreProvider } from "@/components/StoreProvider";
 import { store } from "@/lib/config";
 import "./globals.css";
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-IN" className={`${figtree.variable} ${marcellus.variable}`}>
       <body>
+        <BrandLoader notUnder="/admin" />
         <StoreProvider>{children}</StoreProvider>
       </body>
     </html>

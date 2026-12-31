@@ -4,7 +4,7 @@
   --t2b-paper: #FFFFFF; --t2b-ink: #1A1A1A; --t2b-mark: #0F5B4A; --t2b-thread: #E5E5E5; --t2b-light: #FFFFFF;
   position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: clamp(28px, 6vmin, 48px);
   background: var(--t2b-paper); color: var(--t2b-ink); contain: strict;
-  /* If the script never runs, the screen still goes away */
+  /* If the script stops halfway, the screen still goes away */
   animation: t2b-leave 240ms ease-out 5s both;
 }
 .t2b-loader[data-theme="dark"] { --t2b-paper: #1A1A1A; --t2b-ink: #FFFFFF; --t2b-mark: #8FCDB9; --t2b-thread: #4A4A4A; --t2b-light: #0F5B4A; }
@@ -47,6 +47,7 @@
 @keyframes t2b-sweep { from { transform: translateX(-160px); } }
 @keyframes t2b-stitch { 0% { transform: scaleX(0); } 14%, 70% { transform: none; opacity: 1; } 84%, 100% { transform: none; opacity: 0; } }
 
+@media print { .t2b-loader { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .t2b-loader *, .t2b-loader *::after { animation: none !important; }
   .t2b-loader.is-done { animation: none; }

@@ -232,7 +232,8 @@
   .office main { padding: var(--s4) var(--s5) var(--s8); }
   .office main > :is(.office-part, .office-two) { margin-top: var(--s3); }
   .office-side { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; align-items: stretch; gap: var(--s3); padding: var(--s3) var(--s2); border: 0; border-right: 1px solid var(--line); overflow-y: auto; }
-  .office-side .logo { padding-inline: var(--s1); font-size: 24px; }
+  .office-side .logo { padding-inline: var(--s1); }
+  .office-side .logo img { width: 176px; }
   .office-side nav { display: grid; gap: 2px; }
   .office-side nav a, .office-leave :is(a, button) { padding-inline: var(--s1); border-radius: var(--radius); font-size: var(--text-m); }
   .office-side nav a:hover, .office-leave :is(a, button):hover { background: var(--soft); }

@@ -30,6 +30,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
   const open = async (path, bag = [], { w = 1440, h = 900, act = "pay", wish = [] } = {}) => {
     /* Each shopper gets their own internet address, as in real life */
     const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 800, hasTouch: w < 800, extraHTTPHeaders: { "x-forwarded-for": `198.51.${part("pay") ? 100 : 101}.${++shopper}` } });
+    await c.addInitScript(() => { try { localStorage.setItem("t2b-loader", String(Date.now())); } catch { /* an empty page keeps nothing */ } }); // the loading screen has its own test
     const p = await c.newPage(); p.setDefaultTimeout(8000); p.act = act; now = p;
     p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|ERR_FAILED/.test(m.text())) ok(`no console error on ${path}`, false, m.text()); });
     p.on("pageerror", (e) => ok(`no script error on ${path}`, false, e.message));
@@ -301,7 +302,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await p.click(".checkout-alert a"); await p.waitForSelector(".order-head"); eq("and its page opens", await text(p, "h1"), "Order placed"); await done(p);
 
     /* Paying after the held time, when the last piece has gone to someone else */
-    const [v] = await sql("select id, colour, size, stock from variants where product_id='p20' and stock > 0 order by id limit 1"); await sql("update variants set stock=1 where id=$1", [v.id]);
+    const [v] = await sql("select id, colour, size, stock from variants where product_id='p20' and stock > 0 order by id limit 1"); await sql("with s as (update variants set stock=1 where id=$1 returning id) insert into stock_moves (variant_id, change, stock_after, reason) select id, 1-$2::int, 1, 'corrected' from s", [v.id, v.stock]);
     p = await start("dismiss", [line("p20", v.colour, v.size)]); o = await orderRow(p); await sql("update orders set held_until=now() - interval '1 minute' where id=$1", [o.id]); await p.goto("about:blank");
     let p2 = await open("/checkout", [line("p20", v.colour, v.size)], { act: "pay" }); await p2.waitForSelector("#checkout"); await fill(p2); await pays(p2, "online"); await submit(p2); await arrive(p2).catch(() => {});
     eq("expired stock goes to the next shopper", [(await state())[0], (await orderRow(p2)).payment_status], ["expired", "paid"]); await done(p2);

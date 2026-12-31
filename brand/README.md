@@ -1,6 +1,6 @@
 # TOUCH2BUY logo and loading screen
 
-The shop does not use anything in this folder yet. Nothing changes on the site until you add it (see "Put the loading screen in the shop").
+The shop uses the logo in its header, footer, office, packing slips and browser tab, and the loading screen on the first page of a visit.
 
 ![The logo](logo/logo-sheet.png)
 
@@ -52,15 +52,15 @@ Open `preview/loader-in-one-file.html` in a browser to play it. The videos and G
 
 `react/Logo.tsx` is the logo as a component: `<Logo />`, `<Logo dark />`, `<Logo kind="icon" />`.
 
-### Put the loading screen in the shop
+### In the shop
 
-In `app/layout.tsx`, add one import and one line:
+The loading screen is one import and one line in `app/layout.tsx`. Take the line out to switch it off.
 
 ```tsx
 import { BrandLoader } from "@/brand/react/BrandLoader";
 
 <body>
-  <BrandLoader />
+  <BrandLoader notUnder="/admin" />
   <StoreProvider>{children}</StoreProvider>
 </body>
 ```
@@ -68,19 +68,20 @@ import { BrandLoader } from "@/brand/react/BrandLoader";
 ### How it behaves
 
 - It shows on the first page of a visit only. Reloads, other pages and new tabs do not show it again for 12 hours.
-- The page loads underneath, so nothing is slowed down and nothing moves. It leaves when the logo is complete and the page has loaded, about 2 seconds in our tests.
+- The page loads underneath, so nothing is slowed down and nothing moves. It leaves when the logo is complete and the first screen of the page has its pictures, about 2 seconds in our tests.
 - A tap, a scroll or a key ends it at once. That first tap does not press anything underneath.
-- It never stays longer than 4 seconds. If its script is blocked, it goes after 5.
-- Without JavaScript it is not shown.
+- It never stays longer than 4 seconds.
+- It is hidden until its script shows it. Without JavaScript, or on a page that failed on the server, there is no loading screen.
 - For people who ask their device for less motion, the finished logo stands still and leaves as soon as the page is ready.
 - On a slow phone the drawing can pause for a moment while the code of the shop starts.
 
 | Setting | What it does |
 |---|---|
 | `theme="dark"` | Dark background |
-| `leaveEarly` | Leaves when the page has loaded, even if the logo is not complete. The quickest choice for shoppers |
+| `leaveEarly` | Leaves when the page is ready, even if the logo is not complete. The quickest choice for shoppers |
 | `everyVisit` | Shows on every page that is opened or reloaded |
 | `longest={3000}` | The most it may take, in milliseconds |
+| `notUnder="/admin"` | Never shows it on this address and those under it |
 
 ## Before you print or register it
 

@@ -20,6 +20,7 @@ const { createHmac } = require("crypto");
   const b = await chromium.launch();
   const open = async (path, { w = 1440, h = 900 } = {}) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 800, hasTouch: w < 800, extraHTTPHeaders: { "x-forwarded-for": `198.51.102.${++shopper}` } });
+    await c.addInitScript(() => { try { localStorage.setItem("t2b-loader", String(Date.now())); } catch { /* an empty page keeps nothing */ } }); // the loading screen has its own test
     const p = await c.newPage(); p.setDefaultTimeout(8000); now = p;
     p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) ok(`no console error at ${p.url()}`, false, m.text().slice(0, 300)); });
     p.on("pageerror", (e) => ok(`no script error at ${p.url()}`, false, e.message));

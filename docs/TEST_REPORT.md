@@ -14,6 +14,7 @@
 | product | 32 | 0 | Colours, sizes, delivery, bag |
 | play, play2 | 67 | 0 | Quick add, zoom, outfit, size finder, wishlist |
 | states | 15 | 0 | Loading, empty, errors, broken saved data |
+| loader | 30 | 0 | The loading screen at seven widths: shown once, fades, moves nothing, a tap ends it and presses nothing below, slow pictures, less motion, no scripts, a missing page, the office. The logo is drawn |
 | shop: bag, cash, online | 128 | 0 | Buying, stock, coupons, limits, payment problems, paying twice, cancelling an unpaid order |
 | account | 44 | 0 | Sign-in, addresses, orders, cancel, returns |
 | orders (no browser) | 84 | 0 | Two people buying the last piece, late payments, many orders ending while others buy, GST rates, sizes the office may save |
@@ -23,7 +24,7 @@
 | office: goods | 34 | 0 | Products, photos, stock |
 | office: money | 608 | 0 | Reports against the database, files, every office page at seven widths |
 | office: phone | 19 | 0 | A day's work with a finger, at 390 and 768 |
-| **Total** | **2,781** | **0** | |
+| **Total** | **2,811** | **0** | |
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
@@ -37,11 +38,11 @@ Measured in Chromium slowed down to a cheap phone on a slow connection. Lighthou
 
 | Page | Main picture appears | Page blocked | Things jumping |
 |---|---|---|---|
-| Home | 1.5 s | 104 ms | 0 |
-| Product list | 1.55 s | 76 ms | 0 |
-| Product | 1.7 s | 89 ms | 0 |
+| Home | 1.6 s | 128 ms | 0 |
+| Product list | 1.3 to 1.4 s | 105 to 200 ms | 0 |
+| Product | 1.8 s | 128 ms | 0 |
 
-These are with the new pictures. With drawings only, home and product took 1.05 s.
+These are with the pictures, the logo and the loading screen in the page. The first page of a visit is covered by the loading screen until about 2.7 s on this slow phone, and about 2 s on a computer. A tap ends it sooner.
 
 ## Not tested
 

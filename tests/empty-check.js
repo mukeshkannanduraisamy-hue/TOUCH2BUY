@@ -16,6 +16,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   const b = await chromium.launch();
   const open = async (w, state) => {
     const c = await b.newContext({ viewport: { width: w, height: 844 }, isMobile: w < 800, hasTouch: w < 800, storageState: state, extraHTTPHeaders: { "x-forwarded-for": `198.51.103.${w % 250}` } });
+    await c.addInitScript(() => { try { localStorage.setItem("t2b-loader", String(Date.now())); } catch { /* an empty page keeps nothing */ } }); // the loading screen has its own test
     const p = await c.newPage(); p.setDefaultTimeout(8000);
     p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) ok(`no console error at ${p.url()}`, false, m.text().slice(0, 300)); });
     p.on("pageerror", (e) => ok(`no script error at ${p.url()}`, false, e.message));

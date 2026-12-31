@@ -22,6 +22,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
   const b = await chromium.launch();
   const open = async (at, { w = 1440, state, js = true } = {}) => {
     const c = await b.newContext({ viewport: { width: w, height: 900 }, isMobile: w < 800, hasTouch: w < 800, storageState: state, javaScriptEnabled: js, acceptDownloads: true, extraHTTPHeaders: { "x-forwarded-for": `198.${net}.${++visitor}` } });
+    await c.addInitScript(() => { try { localStorage.setItem("t2b-loader", String(Date.now())); } catch { /* an empty page keeps nothing */ } }); // the loading screen has its own test
     const p = await c.newPage(); p.setDefaultTimeout(8000); now = p;
     p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) ok(`no console error at ${p.url()}`, false, m.text().slice(0, 300)); });
     p.on("pageerror", (e) => ok(`no script error at ${p.url()}`, false, e.message));

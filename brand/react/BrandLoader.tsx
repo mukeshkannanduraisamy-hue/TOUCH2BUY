@@ -10,6 +10,8 @@ type Props = {
   leaveEarly?: boolean;
   /** The most it may take, in milliseconds. */
   longest?: number;
+  /** Never show it on this address and those under it, such as "/admin". */
+  notUnder?: string;
 };
 
 const vars = (v: Record<string, number>) => v as CSSProperties;
@@ -17,18 +19,18 @@ const vars = (v: Record<string, number>) => v as CSSProperties;
 /** The loading screen for the first page of a visit. Put it first in <body>, in app/layout.tsx.
     It is plain HTML with a few lines of script, so it shows before React has loaded, and the page loads and can be read under it.
     Moving between pages does not show it. */
-export function BrandLoader({ theme = "light", everyVisit = false, leaveEarly = false, longest = 4000 }: Props) {
+export function BrandLoader({ theme = "light", everyVisit = false, leaveEarly = false, longest = 4000, notUnder }: Props) {
   return (
     <>
-      {/* The script below may change the class before React looks at it */}
-      <div id="t2b-loader" className="t2b-loader" data-theme={theme} data-every-visit={everyVisit || undefined} data-leave-early={leaveEarly || undefined} data-longest={longest} aria-hidden="true" suppressHydrationWarning>
+      {/* Hidden until the script below shows it. A page that React has to build in the browser does not run that script, and does without. */}
+      <div id="t2b-loader" className="t2b-loader is-off" data-theme={theme} data-every-visit={everyVisit || undefined} data-leave-early={leaveEarly || undefined} data-longest={longest} data-not-under={notUnder} aria-hidden="true" suppressHydrationWarning>
         <svg className="t2b-loader__logo" viewBox={VIEW}>
           <defs>
             <mask id="t2b-m1" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="110"><path className="t2b-draw" pathLength="1" d={TWO_PEN} /></mask>
             <mask id="t2b-m2" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="110"><path className="t2b-draw t2b-draw--short" pathLength="1" d={SHOULDER_PEN} /></mask>
-            <clipPath id="t2b-all"><path d={LETTERS.map((l) => l.d).join("") + MARK} /></clipPath>
+            <clipPath id="t2b-all">{LETTERS.map((l, i) => <use key={i} href={`#t2b-${i}`} />)}<path d={MARK} /></clipPath>
           </defs>
-          <g className="t2b-letters">{LETTERS.map((l, i) => <path key={i} d={l.d} style={vars({ "--n": l.n, "--from": l.from })} />)}</g>
+          <g className="t2b-letters">{LETTERS.map((l, i) => <path key={i} id={`t2b-${i}`} d={l.d} style={vars({ "--n": l.n, "--from": l.from })} />)}</g>
           <g className="t2b-mark"><g transform={PLACE}><g className="t2b-hang">
             <circle className="t2b-ring" {...BALL} />
             <circle className="t2b-ball" {...BALL} />
@@ -39,7 +41,6 @@ export function BrandLoader({ theme = "light", everyVisit = false, leaveEarly = 
         </svg>
         <p className="t2b-stitches">{Array.from({ length: 9 }, (_, i) => <i key={i} style={vars({ "--n": i })} />)}</p>
       </div>
-      <noscript><style>{".t2b-loader { display: none; }"}</style></noscript>
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
     </>
   );

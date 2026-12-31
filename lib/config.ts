@@ -1,6 +1,6 @@
 /* Store settings. Text in [brackets] is a placeholder until the owner supplies it. */
 export const store = {
-  /** A figure in the name is drawn in the button colour, in the header and the footer. */
+  /** The logo is a drawing (brand/logo). If the name changes, draw a new one. */
   name: "TOUCH2BUY",
   /* Business rules below are placeholders until the owner confirms them. */
   freeDeliveryOver: 999,

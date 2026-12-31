@@ -1,5 +1,12 @@
 # Changes
 
+## 31 December 2026: the logo and the loading screen
+
+- The hanger logo is in the header, the footer, the store office and on packing slips, and in the browser tab and on phone home screens.
+- The loading screen shows on the first page of a visit, then not again for 12 hours. It never shows in the office.
+- It adds one second or so to that first page. To switch it off, take `<BrandLoader />` out of `app/layout.tsx`.
+- Files, colours and rules for the logo are in `brand/README.md`.
+
 ## 31 December 2026: departments, pictures and the name
 
 What was good in Gemini's redesign, brought over and repaired. `GEMINI_REVIEW_ANSWERS.md` says what was taken, what was not, and why.

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/actions/account";
-import { store } from "@/lib/config";
+import { Brand } from "../Brand";
 import { Icon } from "../Icon";
 import type { IconName } from "../icons";
 import { Sheet } from "../Sheet";
@@ -33,7 +33,7 @@ export function OfficeNav({ counts }: { counts?: { orders: number; returns: numb
   return (
     <>
       <div className="office-side">
-        <p className="logo">{store.name}</p>
+        <p className="logo"><Brand /></p>
         {counts && <nav aria-label="Office">{PAGES.map((p) => item(p))}</nav>}
         <div className="office-leave">{leave}</div>
       </div>

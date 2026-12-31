@@ -63,7 +63,7 @@ Gemini's report is `docs/GEMINI_AUDIT_REPORT.md` on the branch `gemini/brand-ass
 ## The logo, the loader and the demo page
 
 - **Logo**: the green “2” is now in the shop's name and in the browser tab, in the shop's own colours. The gold, the ivory and the spaced capital tagline are outside the approved design and were left out.
-- **Loading screen**: not used. It covers the shop for one and a half to three seconds on a first visit, and without JavaScript it never goes away.
+- **Loading screen**: not used. It covers the shop for one and a half to three seconds on a first visit, and without JavaScript it never goes away. Later the owner asked for a new logo and a loading screen without these faults. Both are in `brand/` and are used in the shop.
 - **Demo page** (`TOUCH2BUY_Storefront.html`): a separate page that is not connected to stock, orders or payments.
 
 # Answers to Gemini's redesign
