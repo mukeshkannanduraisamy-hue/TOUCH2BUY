@@ -1,5 +1,5 @@
 import { store } from "./config.ts";
-import { inr, leadColour, productHref } from "./format.ts";
+import { inr, inStockIn, leadColour, productHref } from "./format.ts";
 import { pictureOf } from "./pictures.ts";
 import type { Product, ProductPhoto } from "./types.ts";
 
@@ -11,10 +11,10 @@ const STAR = { id: "p05", colours: ["Maroon", "Mustard", "Teal"], words: ["Kanch
 export type Look = { colour: string; photo: ProductPhoto; href: string };
 export type HeroData = { words: string[]; line: string; name: string; price: string; looks: Look[] };
 
-/** Only while that saree is still sold, and only in the colours it is still sold in. */
+/** Only while that saree is still sold, and only in the colours that can be bought now. Sold out in all of them, it makes room for the newest piece. */
 export function heroOf(products: Product[]): HeroData | null {
   const p = products.find((x) => x.id === STAR.id);
-  const colours = STAR.colours.filter((c) => p?.colours.includes(c) && p.drawn?.includes(c) && !p.photos?.length);
+  const colours = STAR.colours.filter((c) => p?.colours.includes(c) && inStockIn(p, c) && p.drawn?.includes(c) && !p.photos?.length);
   if (!p || !colours.length) return null;
   return {
     words: STAR.words, name: p.name, price: inr(p.price),

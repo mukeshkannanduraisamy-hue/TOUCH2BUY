@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, ViewTransition } from "react";
+import { useAfterLoad } from "@/lib/after-load";
 import { cardLabel, inStockIn, leadColour, productHref, reviewCount, totalStock } from "@/lib/format";
 import { tilt, untilt } from "@/lib/motion";
 import { picturesOf } from "@/lib/pictures";
@@ -26,6 +27,7 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
   const shade = colour.toLowerCase();
   const [front, ...others] = picturesOf(p, colour);
   const more = front ? others.slice(0, 2) : [undefined];
+  const rest = useAfterLoad();
   return (
     <article className={big ? "card card-big" : "card"} data-id={p.id} onPointerMove={tilt} onPointerLeave={untilt}>
       <div className="card-media">
@@ -35,7 +37,7 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
             <ViewTransition name={opened ? `photo-${p.id}` : undefined} share="morph" default="none">
               <Photo key={`${colour}-front`} label="Photo: front" alt={`${p.name} in ${shade}, front view`} photo={front} sizes={sizes} className={picked ? "is-new" : ""} />
             </ViewTransition>
-            {more.map((photo, i) => <Photo key={`${colour}-${i}`} label="Photo: back" alt="" photo={photo} sizes={sizes} className={i ? "photo-alt photo-more" : "photo-alt"} />)}
+            {more.map((photo, i) => { const place = i ? "photo-alt photo-more" : "photo-alt"; return photo && !rest ? <div key={`${colour}-${i}`} className={`photo ${place}`} /> : <Photo key={`${colour}-${i}`} label="Photo: back" alt="" photo={photo} sizes={sizes} className={place} />; })}
           </div>
           {label && <span className="flag">{label}</span>}
         </div>
