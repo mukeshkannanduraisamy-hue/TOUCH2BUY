@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { store } from "@/lib/config";
 import { orderStore, pinStore, sameLine, setQty, useDeviceStore, wishStore } from "@/lib/device-store";
+import { wishesChanged } from "@/lib/wish-sync";
 import { inr, plural, sizeText } from "@/lib/format";
 import type { QuoteLine } from "@/lib/pricing";
 import { useQuote } from "@/lib/use-quote";
@@ -66,7 +67,7 @@ function Line({ line: l, asked, after }: { line: QuoteLine; asked: number; after
   const { say } = useStore();
   const most = Math.min(l.available, store.maxQty);
   const remove = (message: string) => { setQty(l, 0); say(message); after(); };
-  const keep = () => { const w = wishStore.get(); if (!w.includes(l.id)) wishStore.set([...w, l.id]); remove("Moved to wishlist"); };
+  const keep = () => { const w = wishStore.get(); if (!w.includes(l.id)) { wishStore.set([...w, l.id]); wishesChanged(); } remove("Moved to wishlist"); };
   return (
     <li className="line" data-line={l.id}>
       <Link href={`/product/${l.slug}`} tabIndex={-1} aria-hidden="true"><Photo label="Photo" alt="" photo={l.photo} sizes="96px" /></Link>

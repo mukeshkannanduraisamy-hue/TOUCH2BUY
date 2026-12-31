@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { signOut } from "@/app/actions/account";
 import { AccountBones, AccountFrame, mustSignIn } from "@/components/Account";
 import { DetailsForm } from "@/components/AccountForms";
+import { SignOutForm } from "@/components/SignOutForm";
 
 export const metadata: Metadata = { title: "Your details" };
 
@@ -17,7 +17,7 @@ async function Details() {
       <DetailsForm name={customer.name ?? ""} mobile={customer.mobile ?? ""} email={customer.email} />
       <section><h2>Signing out</h2>
         <p>Sign out everywhere if you used a phone or computer that is not yours, or lost one.</p>
-        <form action={signOut} className="actions"><button className="btn btn-line" type="submit">Sign out</button><button className="btn btn-line" type="submit" name="everywhere" value="yes">Sign out everywhere</button></form>
+        <SignOutForm className="actions"><button className="btn btn-line" type="submit">Sign out</button><button className="btn btn-line" type="submit" name="everywhere" value="yes">Sign out everywhere</button></SignOutForm>
       </section>
     </AccountFrame>
   );

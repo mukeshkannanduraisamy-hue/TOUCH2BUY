@@ -9,6 +9,7 @@ import { inr, plural, showDay } from "@/lib/format";
 import type { Db } from "@/lib/orders";
 import { Photo } from "./bits";
 import { BackToBag } from "./OrderActions";
+import { WishSync } from "./WishSync";
 
 const PAGES = [["/account", "Overview"], ["/account/orders", "Orders"], ["/account/addresses", "Addresses"], ["/account/details", "Details"]] as const;
 
@@ -26,7 +27,7 @@ export async function AccountFrame({ here, customer, children }: { here: string;
         {PAGES.map(([href, name]) => <li key={href}><Link href={href} aria-current={href === here ? "page" : undefined}>{name}</Link></li>)}
         {(await isTeam(customer)) && <li><Link href="/admin">Store office</Link></li>}
       </ul></nav>
-      <div className="account">{children}</div>
+      <div className="account"><WishSync />{children}</div>
     </div>
   );
 }

@@ -6,9 +6,16 @@ import { getSaved } from "@/app/actions/bag";
 import { useDeviceStore, useHydrated, wishStore } from "@/lib/device-store";
 import { plural } from "@/lib/format";
 import type { Product } from "@/lib/types";
+import { accountWishes } from "@/lib/wish-sync";
 import { ProductCard } from "./ProductCard";
+import { WishSync } from "./WishSync";
 
 export function WishlistView() {
+  return <><WishSync /><Saved /></>;
+}
+
+function Saved() {
+  const inAccount = useDeviceStore(accountWishes) !== null;
   const saved = useDeviceStore(wishStore);
   const hydrated = useHydrated();
   const [loaded, setLoaded] = useState<{ ids: string[]; products: Product[] } | null>(null);
@@ -26,7 +33,7 @@ export function WishlistView() {
 
   if (hydrated && !saved.length) return (
     <div className="empty">
-      <p>Nothing saved yet. Tap the heart on anything you like and it will be kept here, on this device.</p>
+      <p>Nothing saved yet. Tap the heart on anything you like and it will be kept here, {inAccount ? "in your account" : "on this device"}.</p>
       <Link className="btn" href="/shop">See all products</Link>
     </div>
   );
@@ -45,7 +52,7 @@ export function WishlistView() {
   const products = loaded.products.filter((p) => saved.includes(p.id));
   return (
     <>
-      <p className="count" role="status">{plural(products.length, "item", "items")} saved on this device{products.length < saved.length && `. ${plural(saved.length - products.length, "saved item is", "saved items are")} no longer sold`}</p>
+      <p className="count" role="status">{plural(products.length, "item", "items")} saved {inAccount ? "in your account" : "on this device"}{products.length < saved.length && `. ${plural(saved.length - products.length, "saved item is", "saved items are")} no longer sold`}</p>
       <h2 className="sr">Saved products</h2>
       <div className="product-grid saved">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
     </>

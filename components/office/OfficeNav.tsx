@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { signOut } from "@/app/actions/account";
 import type { Need } from "@/lib/rights";
 import { Brand } from "../Brand";
 import { Icon } from "../Icon";
+import { SignOutForm } from "../SignOutForm";
 import type { IconName } from "../icons";
 import { Sheet } from "../Sheet";
 
@@ -36,7 +36,7 @@ export function OfficeNav({ can = [], counts }: { can?: Need[]; counts?: Counts 
     const n = p.count && counts ? counts[p.count] : 0;
     return <Link key={p.href} href={p.href} onClick={close} aria-current={on(p.href)}><Icon name={p.icon} /><span>{p.name}</span>{n > 0 && <b className="num">{n}<span className="sr"> waiting</span></b>}</Link>;
   };
-  const leave = <><Link href="/"><Icon name="external-link" /><span>See the shop</span></Link>{counts && <form action={signOut}><button type="submit"><Icon name="log-out" /><span>Sign out</span></button></form>}</>;
+  const leave = <><Link href="/"><Icon name="external-link" /><span>See the shop</span></Link>{counts && <SignOutForm><button type="submit"><Icon name="log-out" /><span>Sign out</span></button></SignOutForm>}</>;
   return (
     <>
       <div className="office-side">

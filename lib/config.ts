@@ -30,6 +30,8 @@ export const store = {
   /** The team signs in again after this many days. */
   teamDays: 7,
   maxAddresses: 10,
+  /** Pieces one account can keep in its wishlist. Past it the oldest make room. */
+  maxWishes: 200,
   /** Stock at or below this counts as low in the office. */
   lowStock: 3,
   /** GST on clothing, by the price of one piece after discounts. A category under `fixed` has one rate whatever it costs.

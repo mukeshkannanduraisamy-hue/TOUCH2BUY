@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, jsonb, pgTable, serial, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, serial, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 /* All money is in whole rupees, inclusive of all taxes. */
 const at = (name: string) => timestamp(name, { withTimezone: true });
@@ -289,6 +289,13 @@ export const staff = pgTable("staff", {
   addedBy: text("added_by").notNull(),
   createdAt: at("created_at").notNull().defaultNow(),
 }, (t) => [check("staff_email", sql`${t.email} = lower(${t.email})`), check("staff_rights", sql`cardinality(${t.rights}) > 0 and ${t.rights} <@ array['orders', 'products', 'money']`)]);
+
+/** The wishlist of someone with an account. Everyone else's is only on their own device. */
+export const wishes = pgTable("wishes", {
+  customerId: uuid("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  productId: text("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  addedAt: at("added_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.customerId, t.productId] })]);
 
 export const REVIEW_STATUS = ["waiting", "shown", "hidden"] as const;
 

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { store as rules } from "@/lib/config";
 import { bagStore, sameLine, wishStore } from "@/lib/device-store";
 import { plural, sizeText } from "@/lib/format";
 import { flyToBag } from "@/lib/motion";
 import { pictureOf } from "@/lib/pictures";
 import type { Product, ProductPhoto } from "@/lib/types";
+import { accountWishes, syncWishlist, wishesChanged } from "@/lib/wish-sync";
 import { Photo } from "./bits";
 
 export type Choice = { product: Product; colour: string; size: string; qty?: number };
@@ -85,10 +86,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const w = wishStore.get();
         const saved = w.includes(id);
         wishStore.set(saved ? w.filter((x) => x !== id) : [...w, id]);
+        wishesChanged();
         show({ text: saved ? "Removed from wishlist" : "Saved to wishlist" });
       },
     };
   }, [show]);
+
+  /* Hearts from this person's other devices */
+  useEffect(() => { if (accountWishes.get()) void syncWishlist(); }, []);
 
   const { text, added } = message;
   /* The message waits while someone is pointing at it or has tabbed into it. */

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { signOut } from "@/app/actions/account";
 import { accountsReady, officeEntry, type Team } from "@/lib/auth";
 import type { Need } from "@/lib/rights";
 import { SignIn } from "../SignIn";
+import { SignOutForm } from "../SignOutForm";
 
 type Props = { /** What someone must be allowed to do to see this page. Absent when it is for the whole team. */ need?: Need; children: (team: Team) => Promise<React.ReactNode> };
 
@@ -22,7 +22,7 @@ async function Gate({ need, children }: Props) {
   if (entry === "no") return (
     <div className="empty"><h1>This account cannot open the store office</h1>
       <p>Sign out and use a team email address. The owner decides which addresses are on the team.</p>
-      <div className="actions"><form action={signOut}><button className="btn" type="submit">Sign out</button></form><Link className="btn btn-line" href="/">Go to the shop</Link></div></div>
+      <div className="actions"><SignOutForm><button className="btn" type="submit">Sign out</button></SignOutForm><Link className="btn btn-line" href="/">Go to the shop</Link></div></div>
   );
   if (typeof entry === "string") return (
     <div className="office-door"><h1>Store office</h1><SignIn intro={entry === "again" ? "It has been a week since you last signed in here. We email you a new code, to keep the shop safe if a phone is lost." : "For the shop’s team. We email you a 6-digit code."} /></div>

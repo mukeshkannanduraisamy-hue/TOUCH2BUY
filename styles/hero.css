@@ -1,7 +1,7 @@
 /* The first screen. Four layers, from back to front: wall, headline, saree, words.
    Each layer has one job for each movement, so they never fight: `translate` follows the mouse, the outer `animation` follows the scroll,
    and the inner one plays once when the page opens. Only position, size and opacity move. */
-.hero { --px: 0; --py: 0; --wait: 0ms; /* 160 is the strip and the header, 56 the bottom bar. The bar arrives after this, so its height is written out: nothing may move when it comes. */ --tall: clamp(480px, 100svh - 160px - 56px, 720px); --size: calc((100vw - 2 * var(--margin)) / 5.8); position: relative; isolation: isolate; height: var(--tall); background: var(--deep); color: var(--white); overflow: clip; }
+.hero { --px: 0; --py: 0; --wait: 0ms; /* 160 is the strip and the header, 56 the bottom bar. The bar arrives after this, so its height is written out: nothing may move when it comes. */ --tall: clamp(468px, 100svh - 160px - 56px, 720px); --size: calc((100vw - 2 * var(--margin)) / 5.8); position: relative; isolation: isolate; height: var(--tall); background: var(--deep); color: var(--white); overflow: clip; }
 .hero :focus-visible { outline-color: var(--white); }
 .hero-wall { position: absolute; inset: -4%; z-index: -3; translate: calc(var(--px) * -8px) calc(var(--py) * -5px); }
 .hero-wall > div { position: absolute; inset: 0; animation: hero-settle 2200ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
@@ -27,7 +27,7 @@
 .hero-line, .hero-go, .hero-piece { animation: fade 600ms ease-out calc(var(--wait) + 480ms) backwards; }
 .hero-piece { order: 1; width: 40vw; max-width: 240px; display: grid; gap: var(--s1); justify-items: start; animation-delay: calc(var(--wait) + 580ms); }
 .hero-go { order: 2; display: flex; gap: var(--s1); }
-.hero-line { width: 38vw; max-width: 300px; font-size: var(--text-m); line-height: 22px; }
+.hero-line { width: 44vw; max-width: 300px; font-size: var(--text-m); line-height: 22px; }
 .hero-colours { display: flex; margin-left: -10px; }
 .hero-colours label { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
 .hero-colours input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }

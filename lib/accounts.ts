@@ -1,5 +1,5 @@
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
-import { and, count, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { Address } from "./address.ts";
 import { store } from "./config.ts";
 import * as t from "./db/schema.ts";
@@ -84,6 +84,25 @@ export async function saveAddress(db: Db, customerId: string, a: Address, id?: n
 export const removeAddress = (db: Db, customerId: string, id: number) => db.delete(t.addresses).where(and(eq(t.addresses.id, id), eq(t.addresses.customerId, customerId)));
 
 export const saveProfile = (db: Db, customerId: string, set: { name: string | null; mobile: string | null }) => db.update(t.customers).set(set).where(eq(t.customers.id, customerId));
+
+/* ---------- Wishlist ---------- */
+
+/** Adds and removes, then gives the whole list, oldest first. Pieces the shop does not know are left out, and past the most there is room for the oldest go. */
+export async function syncWishes(db: Db, customerId: string, add: string[], remove: string[], now = Date.now()): Promise<string[]> {
+  return db.transaction(async (tx) => {
+    const mine = eq(t.wishes.customerId, customerId);
+    if (remove.length) await tx.delete(t.wishes).where(and(mine, inArray(t.wishes.productId, remove)));
+    if (add.length) {
+      const known = new Set((await tx.select({ id: t.products.id }).from(t.products).where(inArray(t.products.id, add))).map((p) => p.id));
+      const rows = [...new Set(add)].filter((id) => known.has(id)).map((productId, i) => ({ customerId, productId, addedAt: new Date(now + i) }));
+      if (rows.length) await tx.insert(t.wishes).values(rows).onConflictDoNothing();
+    }
+    const list = (await tx.select({ id: t.wishes.productId }).from(t.wishes).where(mine).orderBy(asc(t.wishes.addedAt), asc(t.wishes.productId))).map((w) => w.id);
+    const over = list.slice(0, Math.max(0, list.length - store.maxWishes));
+    if (over.length) await tx.delete(t.wishes).where(and(mine, inArray(t.wishes.productId, over)));
+    return list.slice(over.length);
+  });
+}
 
 /* ---------- Orders ---------- */
 

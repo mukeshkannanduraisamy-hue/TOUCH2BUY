@@ -32,7 +32,7 @@ async function Account() {
       <section><h2>Saved for you</h2>
         <ul className="rows">
           <Row icon="house" href="/account/addresses" title="Addresses" note={addresses.length ? `${plural(addresses.length, "address", "addresses")}. The last used is in ${addresses[0].city}.` : "None yet. The address of your next order is kept here."} />
-          <Row icon="heart" href="/wishlist" title="Wishlist" note="Kept on this device" />
+          <Row icon="heart" href="/wishlist" title="Wishlist" note="Kept in your account, on every phone and computer" />
           <Row icon="circle-help" href="/help" title="Help" note="Delivery, payment, sizes and contact" />
         </ul>
       </section>
