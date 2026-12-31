@@ -345,13 +345,16 @@ const save = (name: string, svg: string) => { writeFileSync(new URL(name, out), 
 const wide = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${WHITE}"/><rect width="${w}" height="${h}" fill="${GROUND}" fill-opacity=".55"/>${body.replaceAll('<rect width="600" height="800"', `<rect width="${w}" height="${h}"`)}</svg>`;
 const draw = (id: string, colour: string, back: boolean, zoom = 1) => { ids = 0; used = []; pen = zoom; const s = DRAW[id](colour, back); pen = 1; return s; };
 
-for (const p of products) for (const colour of p.colours) {
-  const name = `${p.id}-${colour.toLowerCase()}`;
-  save(`${name}-front.svg`, sheet(draw(p.id, colour, false)));
-  save(`${name}-back.svg`, sheet(draw(p.id, colour, true)));
-  const own = used.filter((c) => c.colour === dye(colour));
-  save(`${name}-fabric.svg`, sheet(fabric(own.findLast((c) => c.print) ?? own[0])));
-  CLOSE[p.category].forEach(([x, y, w], i) => save(`${name}-${i ? "edge" : "neck"}.svg`, sheet(draw(p.id, colour, false, 600 / w * 0.7), `${x} ${y} ${w} ${n((w * 4) / 3)}`)));
+for (const p of products) {
+  if (!DRAW[p.id] || !CLOSE[p.category]) continue;
+  for (const colour of p.colours) {
+    const name = `${p.id}-${colour.toLowerCase()}`;
+    save(`${name}-front.svg`, sheet(draw(p.id, colour, false)));
+    save(`${name}-back.svg`, sheet(draw(p.id, colour, true)));
+    const own = used.filter((c) => c.colour === dye(colour));
+    save(`${name}-fabric.svg`, sheet(fabric(own.findLast((c) => c.print) ?? own[0])));
+    CLOSE[p.category].forEach(([x, y, w], i) => save(`${name}-${i ? "edge" : "neck"}.svg`, sheet(draw(p.id, colour, false, 600 / w * 0.7), `${x} ${y} ${w} ${n((w * 4) / 3)}`)));
+  }
 }
 save("banner.svg", wide(1440, 620, banner()));
 save("block-print.svg", wide(1200, 1000, flatLay()));

@@ -2,18 +2,22 @@ import type { Product } from "./types.ts";
 
 /* Spellings people really type, mapped to the words used in the catalogue. */
 const SAME: Record<string, string> = {
-  sari: "saree", saris: "saree", shari: "saree", kurti: "kurta", kurtis: "kurta", kurthi: "kurta", lehnga: "lehenga", ghagra: "lehenga", lengha: "lehenga",
-  chunni: "dupatta", chunri: "dupatta", stole: "dupatta", pant: "trouser", pants: "trouser", palazo: "palazzo", plazo: "palazzo", coord: "co-ord", chikan: "chikankari", lucknowi: "chikankari",
-  kanjeevaram: "kanchipuram", kanjivaram: "kanchipuram", pattu: "silk", blockprint: "block-print", formal: "office", marriage: "wedding", bridal: "wedding", shaadi: "wedding",
-  blue: "indigo", yellow: "mustard", pink: "rose", red: "maroon", green: "olive", cream: "ivory", gown: "dress", frock: "dress",
+  sari: "saree", saris: "saree", shari: "saree", kurti: "kurta", kurtis: "kurta", kurthi: "kurta",
+  lehnga: "lehenga", ghagra: "lehenga", lengha: "lehenga", chunni: "dupatta", chunri: "dupatta", stole: "dupatta",
+  pant: "trouser", pants: "trouser", palazo: "palazzo", plazo: "palazzo", coord: "co-ord", chikan: "chikankari",
+  lucknowi: "chikankari", kanjeevaram: "kanchipuram", kanjivaram: "kanchipuram", pattu: "silk",
+  blockprint: "block-print", formal: "office", marriage: "wedding", bridal: "wedding", shaadi: "wedding",
+  blue: "indigo", yellow: "mustard", pink: "rose", red: "maroon", green: "olive", cream: "ivory",
+  gown: "dress", frock: "dress", tshirt: "t-shirt", tee: "t-shirt", tees: "t-shirt", polo: "polo",
+  boy: "boys", girl: "girls", child: "kids", children: "kids", kid: "kids",
+  earring: "earrings", jhumki: "jhumka", jhumkas: "jhumka", bag: "clutch", potli: "clutch",
+  men: "mens", man: "mens", gentleman: "mens", jewellery: "earrings", jewelry: "earrings",
 };
-const SKIP = new Set(["for", "in", "with", "and", "the", "a", "of", "women", "womens", "ladies"]);
+const SKIP = new Set(["for", "in", "with", "and", "the", "a", "of", "ladies"]);
 
 const split = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[’']/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-/** "Dresses" and "dress", "sarees" and "saree" count as the same word. */
 const stem = (w: string) => (w.length > 4 && /(ss|sh|ch|x)es$/.test(w) ? w.slice(0, -2) : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
 
-/** One letter wrong, missing, extra or swapped. Only for words of five letters or more. */
 function near(a: string, b: string) {
   if (Math.abs(a.length - b.length) > 1) return false;
   let i = 0;
@@ -24,10 +28,9 @@ function near(a: string, b: string) {
 
 export const wordsOf = (q: string) => split(q).filter((w) => !SKIP.has(w)).flatMap((w) => split(SAME[w] ?? w)).map(stem);
 
-/** How well a product fits the words, or 0 when any word is missing. A match in the name counts most. */
 function score(p: Product, words: string[], typos: boolean) {
   const name = split(p.name).map(stem);
-  const other = [p.category, p.fabric, ...p.colours, ...p.occasions].flatMap(split).map(stem);
+  const other = [p.category, p.department ?? "", p.subcategory ?? "", p.brand ?? "", p.fabric, ...p.colours, ...p.occasions].flatMap(split).map(stem);
   let total = 0;
   for (const w of words) {
     const fits = (list: string[]) => (list.includes(w) ? 3 : list.some((x) => x.startsWith(w)) ? 2 : typos && w.length >= 5 && list.some((x) => near(w, x)) ? 1 : 0);
@@ -42,7 +45,6 @@ export function searchProducts(products: Product[], q: string) {
   const words = wordsOf(q);
   if (!words.length) return q.trim() ? [] : products;
   const find = (typos: boolean) => products.map((p) => ({ p, s: score(p, words, typos) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.p);
-  /* Guess at typing mistakes only when nothing matches as typed: "linen" is not a misspelt "lining". */
   const exact = find(false);
   return exact.length ? exact : find(true);
 }

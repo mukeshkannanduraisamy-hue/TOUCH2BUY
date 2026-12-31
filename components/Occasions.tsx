@@ -7,27 +7,40 @@ import { Photo } from "./bits";
 
 type Row = { name: string; href: string; summary: string; look: string; photo?: ProductPhoto };
 
-/** A list that shows one outfit for each occasion. On desktop the large photo follows the pointer or the keyboard. */
+/** Interactive occasion directory with synchronized editorial preview card. */
 export function Occasions({ rows }: { rows: Row[] }) {
-  const [on, setOn] = useState(rows[0]);
-  const [moved, setMoved] = useState(false);
-  const show = (r: Row) => { if (r.name !== on.name) { setOn(r); setMoved(true); } };
+  const [on, setOn] = useState<Row | undefined>(rows[0]);
+  if (!rows.length || !on) return null;
+
   return (
-    <>
+    <div className="occ-grid">
       <ul className="occ-list">
         {rows.map((r) => (
           <li key={r.name}>
-            <Link href={r.href} data-occ={r.name} className={r.name === on.name ? "is-on" : undefined} onPointerEnter={() => show(r)} onFocus={() => show(r)}>
-              <Photo alt={r.look} photo={r.photo} sizes="72px" className="occ-thumb" />
-              <b>{r.name}</b><span>{r.summary}</span>
+            <Link
+              href={r.href}
+              data-occ={r.name}
+              className="occ-row"
+              aria-selected={r.name === on.name}
+              onPointerEnter={() => setOn(r)}
+              onFocus={() => setOn(r)}
+            >
+              <h3>{r.name}</h3>
+              <span>{r.summary}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <figure className="occ-photo" aria-hidden="true">
-        <Photo key={on.name} alt={on.look} photo={on.photo} sizes="33vw" className={moved ? "is-new" : ""} />
-        <figcaption>{on.look}</figcaption>
-      </figure>
-    </>
+      <div className="occ-stage" aria-hidden="true">
+        <Photo key={on.name} alt={on.look} photo={on.photo} sizes="(min-width: 1024px) 420px, 100vw" />
+        <div className="occ-cap">
+          <div>
+            <b>{on.name}</b>
+            <p className="note">{on.look}</p>
+          </div>
+          <span className="link">Explore</span>
+        </div>
+      </div>
+    </div>
   );
 }

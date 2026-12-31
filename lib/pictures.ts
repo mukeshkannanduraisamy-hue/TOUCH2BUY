@@ -1,7 +1,7 @@
 import type { Product, ProductPhoto } from "./types.ts";
 
-/* Which pictures a product shows: its real photos when it has some, otherwise its sample drawings
-   (made by scripts/draw-samples.ts), otherwise none, and a plain labelled box takes their place. */
+/* Which pictures a product shows: its real / verified local editorial photos first,
+   otherwise build-time sample drawings as fallback. */
 
 type Pictured = Pick<Product, "id" | "name" | "category" | "photos" | "drawn">;
 
@@ -17,6 +17,39 @@ export function picturesOf(p: Pictured, colour: string): ProductPhoto[] {
 }
 export const pictureOf = (p: Pictured, colour: string): ProductPhoto | undefined => picturesOf(p, colour)[0];
 
-/** Pictures that are not of one product. */
-export const BANNER: ProductPhoto = { src: "/samples/banner.svg", alt: "Nine silk and cotton sarees hanging from a rail at different lengths, their woven end pieces showing. Sample drawing" };
-export const BLOCK_PRINT: ProductPhoto = { src: "/samples/block-print.svg", alt: "An indigo shirt and trousers, a rust wrap dress and a folded rust dupatta, laid flat beside two wooden printing blocks. Sample drawing" };
+/** Verified campaign hero banners (original generated WebP photography). */
+export const HERO_BANNERS = [
+  {
+    id: "traditional",
+    kicker: "Traditional Indian Elegance",
+    title: "Sarees for Pongal and weddings",
+    body: "Handwoven Kanchipuram silk, Banarasi brocade, Chettinad checks and soft cotton weaves crafted for bright mornings and long evenings.",
+    primaryCta: { label: "Shop sarees", href: "/shop?category=sarees" },
+    secondaryCta: { label: "Explore wedding wear", href: "/shop?occasion=wedding" },
+    photo: { src: "/editorial/hero_sarees_banner.webp", alt: "Nine handloom silk and cotton sarees hanging neatly from a studio rail in soft morning light" },
+  },
+  {
+    id: "new-season",
+    kicker: "New Season Collection",
+    title: "Modern weaves for women, men & kids",
+    body: "Breathable handloom linens, embroidered festive kurtas and coordinated family silhouettes designed for Indian climates.",
+    primaryCta: { label: "Shop new arrivals", href: "/shop?sort=new" },
+    secondaryCta: { label: "Browse all categories", href: "/categories" },
+    photo: { src: "/editorial/hero_new_season.webp", alt: "Woman in sage linen kurta set and man in off-white cotton shirt standing in a sunlit architectural courtyard" },
+  },
+  {
+    id: "everyday",
+    kicker: "Everyday Fashion",
+    title: "Easy cotton & linen staples",
+    body: "Relaxed shirts, combed cotton tees, pocketed kurtas and crease-friendly palazzos built for daily rotation.",
+    primaryCta: { label: "Shop everyday wear", href: "/shop?occasion=casual" },
+    secondaryCta: { label: "View special offers", href: "/shop?discount=10" },
+    photo: { src: "/editorial/hero_everyday_fashion.webp", alt: "Neatly folded stacks of indigo, ivory, olive, mustard, and terracotta cotton and linen garments on a stone bench" },
+  },
+] as const;
+
+export const BANNER: ProductPhoto = HERO_BANNERS[0].photo;
+export const BLOCK_PRINT: ProductPhoto = {
+  src: "/editorial/blockprint_editorial_flatlay.webp",
+  alt: "Indigo block-print co-ord set, rust wrap dress and cotton dupatta laid flat beside two carved wooden printing blocks",
+};

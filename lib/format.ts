@@ -14,6 +14,14 @@ export const isFreeSize = (p: Pick<Product, "stock">) => Object.values(p.stock).
 /** The colour a card shows and adds: the first one that is in stock. */
 export const leadColour = (p: Pick<Product, "stock" | "colours">) => p.colours.find((c) => sum(p.stock[c]) > 0) ?? p.colours[0];
 
+/** Deterministic SKU code for any product + colour + size variant. */
+export function formatSku(p: Pick<Product, "id" | "skuRoot">, colour: string, size: string) {
+  const root = p.skuRoot ?? `T2B-${p.id.toUpperCase()}`;
+  const c = colour.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+  const s = size.replace(/\s+/g, "").toUpperCase();
+  return `${root}-${c}-${s}`;
+}
+
 /** "Only N left" is worked out from stock, never typed in. */
 export const LOW_STOCK = 2;
 export const lowStockText = (stock: SizeStock) =>

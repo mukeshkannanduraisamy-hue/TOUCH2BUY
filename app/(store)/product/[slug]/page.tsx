@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Photo, Stars } from "@/components/bits";
+import { Stars } from "@/components/bits";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductView } from "@/components/ProductView";
+import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { getAbout, getProduct, getProducts, getReviews } from "@/lib/catalogue";
 import { store } from "@/lib/config";
 import { isFreeSize, slugify } from "@/lib/format";
-import { picturesOf } from "@/lib/pictures";
 import type { Product, ReviewSummary } from "@/lib/types";
 import ProductSkeleton from "./skeleton";
 
@@ -18,87 +18,150 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const p = await getProduct((await params).slug);
-  return p ? { title: p.name, description: `${p.name}. ${p.fabric}, in ${p.colours.join(", ").toLowerCase()}.` } : { title: "Product not found" };
+  return p
+    ? { title: p.name, description: p.description ?? `${p.name}. ${p.fabric}, in ${p.colours.join(", ").toLowerCase()}.` }
+    : { title: "Product not found" };
 }
 
 const CARE: Record<string, string> = {
-  Cotton: "Machine wash cold with similar colours. Dry in shade. Warm iron on the reverse.",
+  Cotton: "Machine wash cold with similar colours. Dry in shade. Warm iron on reverse.",
   Mulmul: "Hand wash cold. Dry in shade. Iron while slightly damp.",
-  Linen: "Machine wash cold on gentle. Dry in shade. Hot iron while damp.",
-  "Cotton blend": "Machine wash cold. Dry flat. Do not iron on the rib.",
+  Linen: "Machine wash cold on gentle cycle. Dry in shade. Steam or warm iron.",
+  "Cotton blend": "Machine wash cold. Dry flat. Do not iron directly on embroidery or prints.",
   Viscose: "Hand wash cold. Do not wring. Cool iron.",
 };
-const DRY_CLEAN = "Dry clean only. Store folded in the cotton bag provided, away from direct light.";
-
-/* What to show under "Complete the look" for each kind of garment. The admin panel will let the owner choose for each product. */
-const LOOK: Record<string, { ids: string[]; text: string }> = {
-  Kurtas: { ids: ["p23", "p21", "p30", "p29"], text: "The palazzo or the wide-leg trousers sit well under a kurta. Add the dupatta for contrast." },
-  Sarees: { ids: ["p18", "p17", "p19"], text: "To wear in place of a stitched blouse: a rib-knit top, a pintucked shirt or eyelet cotton." },
-  Lehengas: { ids: ["p29", "p30", "p18"], text: "Change the dupatta, or wear the skirt with a plain top." },
-  Dresses: { ids: ["p20", "p30", "p29"], text: "A linen shirt worn open, or a dupatta as a scarf." },
-  Tops: { ids: ["p21", "p24", "p22"], text: "Three trousers that work with it tucked in." },
-  Trousers: { ids: ["p17", "p20", "p18", "p02"], text: "Tops short enough to show the waistband." },
-  "Co-ord sets": { ids: ["p18", "p30", "p29"], text: "A plain top for the days you split the set, and a dupatta to dress it up." },
-  Dupattas: { ids: ["p02", "p04", "p03"], text: "Plain kurtas that let the dupatta do the work." },
-};
+const DRY_CLEAN = "Dry clean recommended. Store folded in a breathable cotton bag away from direct light.";
 
 const quantity = (p: Product) =>
-  /with dupatta/i.test(p.name) ? "1 kurta, 1 dupatta" : p.category === "Sarees" ? "1 saree with blouse piece" : / set|lehenga/i.test(p.name) ? "1 set" : "1 piece";
+  p.netQuantity
+    ? p.netQuantity
+    : /with dupatta/i.test(p.name)
+      ? "1 kurta, 1 dupatta"
+      : p.category === "Sarees"
+        ? "1 saree with unstitched blouse piece"
+        : /set|lehenga/i.test(p.name)
+          ? "1 set"
+          : "1 piece";
 
-/* The address is read inside the boundary. Without it, this page cannot be rebuilt after a stock change. */
 export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
-  return <Suspense fallback={<ProductSkeleton />}><ProductBody params={params} /></Suspense>;
+  return (
+    <Suspense fallback={<ProductSkeleton />}>
+      <ProductBody params={params} />
+    </Suspense>
+  );
 }
 
 async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "params">) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
   const [reviews, products] = await Promise.all([getReviews(p.id), getProducts()]);
-  const { ids, text } = LOOK[p.category] ?? LOOK.Tops;
-  const look = ids.flatMap((id) => products.find((x) => x.id === id && x.id !== p.id) ?? []).slice(0, 3);
+  const related = products
+    .filter((x) => x.id !== p.id && (x.category === p.category || (p.department && x.department === p.department)))
+    .slice(0, 4);
 
   return (
     <>
-      <div className="wrap"><nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li><li><Link href="/shop">Women</Link></li><li><Link href={`/shop?category=${slugify(p.category)}`}>{p.category}</Link></li><li aria-current="page">{p.name}</li></ol></nav></div>
+      <div className="wrap page" style={{ paddingBottom: 0 }}>
+        <nav className="crumbs" aria-label="Breadcrumb">
+          <ol>
+            <li><Link href="/">Home</Link></li>
+            {p.department && <li><Link href={`/shop?department=${slugify(p.department)}`}>{p.department}</Link></li>}
+            <li><Link href={`/shop?category=${slugify(p.category)}`}>{p.category}</Link></li>
+            <li aria-current="page">{p.name}</li>
+          </ol>
+        </nav>
+      </div>
+
       <ProductView product={p} rating={reviews} />
 
       <section className="wrap facts" aria-label="Product information">
-        <div><h2>Description</h2><p>{getAbout(p.id) ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
-        <div><h2>Fabric and care</h2><p>{p.fabric}. {CARE[p.fabric] ?? DRY_CLEAN}</p></div>
-        <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
-        <div><h2>Details</h2><dl>{!isFreeSize(p) && <><dt>Model in the photos</dt><dd>173 cm (5 ft 8 in) tall, wears size S. Sample details.</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>SAMPLE-{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
+        <div>
+          <h2>Description</h2>
+          <p>{p.description ?? getAbout(p.id) ?? `${p.name}, crafted in ${p.fabric.toLowerCase()}.`}</p>
+        </div>
+        <div>
+          <h2>Fabric &amp; care</h2>
+          <p>{p.fabric}. {p.care ?? CARE[p.fabric] ?? DRY_CLEAN}</p>
+        </div>
+        <div id="returns">
+          <h2>Delivery &amp; returns</h2>
+          <p>
+            Unworn, with original tags, within {store.returnDays} days of delivery. Doorstep pickup arranged where serviceable.{" "}
+            <Link className="link" href="/returns">Returns policy</Link>
+          </p>
+        </div>
+        <div>
+          <h2>Specifications</h2>
+          <dl>
+            {p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}
+            {p.fit && <><dt>Fit</dt><dd>{p.fit}</dd></>}
+            <dt>Net qty</dt><dd>{quantity(p)}</dd>
+            <dt>SKU root</dt><dd>{p.skuRoot ?? p.id.toUpperCase()}</dd>
+            {p.hsn && <><dt>HSN</dt><dd>{p.hsn}{p.gst ? ` (GST ${p.gst}%)` : ""}</dd></>}
+            <dt>Origin</dt><dd>India</dd>
+            {!isFreeSize(p) && <><dt>Model note</dt><dd>Demo sizing reference</dd></>}
+          </dl>
+        </div>
       </section>
 
-      <Reviews reviews={reviews} product={p} />
+      <Reviews reviews={reviews} />
 
       <section className="wrap section look">
-        <div className="look-text"><h2>Complete the look</h2><p>{text}</p></div>
-        <div className="look-row">{look.map((x) => <ProductCard key={x.id} product={x} />)}</div>
+        <div className="head-row">
+          <div>
+            <p className="kicker">More to explore</p>
+            <h2>Related styles</h2>
+          </div>
+          <Link className="link" href={`/shop?category=${slugify(p.category)}`}>See all {p.category}</Link>
+        </div>
+        <div className="look-row">
+          {related.map((x) => <ProductCard key={x.id} product={x} />)}
+        </div>
       </section>
+
+      <RecentlyViewed currentId={p.id} />
     </>
   );
 }
 
-function Reviews({ reviews: r, product: p }: { reviews: ReviewSummary | null; product: Product }) {
+function Reviews({ reviews: r }: { reviews: ReviewSummary | null }) {
   return (
     <section className="wrap section revs" id="reviews">
-      <div className="revs-sum">
-        <h2>Reviews</h2>
+      <div>
+        <h2 style={{ fontSize: 28 }}>Customer reviews</h2>
+        <p className="note" style={{ marginTop: 6 }}>DEMO DATA — simulated sample reviews only.</p>
         {r && (
           <>
-            <p className="avg"><b>{r.average}</b> out of 5<br /><span>{r.total} sample reviews</span></p>
-            <ul className="bars">{[5, 4, 3, 2, 1].map((s) => <li key={s}><span>{s}<span className="sr"> stars: </span></span><i style={{ "--w": `${(r.counts[s] / r.total) * 100}%` } as React.CSSProperties} /><span>{r.counts[s]}</span></li>)}</ul>
+            <p className="avg" style={{ marginTop: 14 }}>
+              <b>{r.average}</b> out of 5<br />
+              <span className="note">{r.total} demo reviews</span>
+            </p>
+            <ul className="bars">
+              {[5, 4, 3, 2, 1].map((s) => (
+                <li key={s}>
+                  <span>{s}★</span>
+                  <i style={{ "--w": `${((r.counts[s] ?? 0) / Math.max(1, r.total)) * 100}%` } as React.CSSProperties} />
+                  <span className="note">{r.counts[s] ?? 0}</span>
+                </li>
+              ))}
+            </ul>
           </>
         )}
       </div>
       {r ? (
-        <ul className="revs-list">{r.items.map((x, i) => (
-          <li key={x.date}>
-            <div><Stars stars={x.stars} /><p>{x.text}</p><p className="note">Sample customer, {x.city}, {x.date}. Bought size {x.size}.</p></div>
-            {x.hasPhoto && <Photo label="Customer photo" alt={`Customer photo in size ${x.size}`} photo={picturesOf(p, p.colours[i % p.colours.length])[i % 2 ? 1 : 3]} sizes="120px" />}
-          </li>
-        ))}</ul>
-      ) : <p className="revs-none">No one has reviewed this yet. Only customers who bought it can leave a review.</p>}
+        <ul className="rev-list">
+          {r.items.map((x, i) => (
+            <li key={`${x.date}-${x.city}-${i}`}>
+              <Stars stars={x.stars} />
+              {x.title && <b style={{ fontSize: 15 }}>{x.title}</b>}
+              <p>{x.text}</p>
+              <p className="note">DEMO reviewer ({x.author ?? "Sample"}), {x.city} · {x.date} · Bought {x.size}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="note">No demo reviews recorded for this product yet.</p>
+      )}
     </section>
   );
 }

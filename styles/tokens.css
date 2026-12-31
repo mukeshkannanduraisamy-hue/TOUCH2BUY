@@ -1,58 +1,77 @@
 /* All colours used by the store live in this file. Nothing else may define a colour. */
 
-
 :root {
-  /* Palette */
+  /* Core TOUCH2BUY Brand Palette */
   --white: #FFFFFF;
+  --paper: #FBFAF8;
+  --ivory: #F7F5F1;
+  --soft: #F4F3F0;
+  --line: #E4E2DC;
   --ink: #1A1A1A;
+  --ink-secondary: #5E5D59;
   --emerald: #0F5B4A;
+  --emerald-deep: #0B4739;
+  --emerald-soft: #F1F6F4;
+  --velvet: #0C1412;
+  --champagne: #C2A66E;
+  --champagne-deep: #9E824D;
+  --scrim: rgb(12 20 18 / 0.52);
+  --white-90: rgb(255 255 255 / 0.9);
+  --white-94: rgb(255 255 255 / 0.94);
+  --white-95: rgb(255 255 255 / 0.95);
+  --ink-24: rgb(26 26 26 / 0.24);
 
-  /* Tints of near-black */
-  --ink-secondary: #6B6B6B;
-  --line: #E5E5E5;
-  --soft: #F7F7F7;
-  --scrim: rgb(26 26 26 / 0.5);
+  /* Campaign readability scrims */
+  --hero-scrim: linear-gradient(90deg, rgba(247, 245, 241, 0.94) 0%, rgba(247, 245, 241, 0.80) 36%, rgba(247, 245, 241, 0.14) 68%, rgba(247, 245, 241, 0) 100%);
+  --hero-scrim-mob: linear-gradient(180deg, rgba(247, 245, 241, 0) 18%, rgba(247, 245, 241, 0.88) 70%, rgba(247, 245, 241, 0.97) 100%);
 
-  /* The single exception: sale prices only */
+  /* Semantic States */
   --sale: #B3261E;
+  --success: #0F5B4A;
+  --success-bg: #F1F6F4;
+  --warning: #8A5A00;
+  --warning-bg: #FCF6E8;
+  --error-bg: #FDF2F1;
+  --muted-light: #A7B2AE;
 
-  /* Product colour dots (exempt: they show the colour of the garment) */
+  /* Product colour dots (authentic garment shades) */
   --dot-black: #1A1A1A;
   --dot-white: #FFFFFF;
-  --dot-ivory: #F1E9D6;
-  --dot-beige: #CDB594;
-  --dot-mustard: #C8912B;
-  --dot-rust: #A8492A;
-  --dot-rose: #C97B84;
-  --dot-maroon: #6E1F2B;
-  --dot-olive: #6B6B3A;
-  --dot-sage: #9BAA8B;
-  --dot-teal: #1F6F78;
-  --dot-indigo: #33447A;
+  --dot-ivory: #EFE7D5;
+  --dot-beige: #CBB392;
+  --dot-mustard: #C48C28;
+  --dot-rust: #A24729;
+  --dot-rose: #C87B85;
+  --dot-maroon: #6B1D29;
+  --dot-olive: #63643B;
+  --dot-sage: #8FA082;
+  --dot-teal: #1D6972;
+  --dot-indigo: #2F4375;
 
   /* Type */
-  --font-heading: var(--font-marcellus), "Times New Roman", serif;
+  --font-heading: var(--font-marcellus), "Georgia", "Times New Roman", serif;
   --font-body: var(--font-figtree), "Helvetica Neue", Arial, sans-serif;
+  --text-xs: 12px;
   --text-s: 13px;
-  --text-m: 16px;
+  --text-m: 15px;
   --text-l: 20px;
 
   /* Spacing: multiples of 8 */
   --s1: 8px;  --s2: 16px; --s3: 24px; --s4: 32px;  --s5: 40px;
   --s6: 48px; --s8: 64px; --s10: 80px; --s12: 96px;
 
-  /* Grid */
+  /* Layout Grid */
   --margin: 16px;
   --gutter: 16px;
-  --section: 64px;
+  --section: 56px;
 
   --radius: 4px;
-  --ease: 200ms ease-out;
+  --ease: 220ms cubic-bezier(0.22, 1, 0.36, 1);
   --header: 56px;
-  --bar: 56px;
+  --bar: 60px;
 }
 
 @media (min-width: 1024px) {
-  :root { --margin: 48px; --gutter: 24px; --section: 96px; --header: 80px; --bar: 0px; }
+  :root { --margin: 48px; --gutter: 24px; --section: 84px; --header: 80px; --bar: 0px; }
 }
 @media (prefers-reduced-motion: reduce) { :root { --ease: 0ms; } }

@@ -14,10 +14,12 @@ export function FinishPaying({ number, amount, cod, open }: { number: string; am
   const router = useRouter();
   const [busy, setBusy] = useState<"pay" | "cod" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-
-  /* The shopper may already have paid: banks can be slower than browsers. Look a few times. */
   const tries = useRef(0);
+
+  /* Only poll while order is still held for payment, resetting retry count per order number (P2-21). */
   useEffect(() => {
+    if (!open) return;
+    tries.current = 0;
     let timer: ReturnType<typeof setTimeout>;
     let live = true;
     const look = async () => {
@@ -28,7 +30,7 @@ export function FinishPaying({ number, amount, cod, open }: { number: string; am
     };
     look();
     return () => { live = false; clearTimeout(timer); };
-  }, [number, router]);
+  }, [number, open, router]);
 
   async function pay() {
     setBusy("pay"); setMessage(null);
@@ -37,18 +39,29 @@ export function FinishPaying({ number, amount, cod, open }: { number: string; am
       if ("message" in r) setMessage(r.message);
       else {
         const done = await openRazorpay(r.pay);
-        if (done) await confirmPayment({ orderId: done.razorpay_order_id, paymentId: done.razorpay_payment_id, signature: done.razorpay_signature });
+        if (done) {
+          await confirmPayment({
+            orderId: done.razorpay_order_id,
+            paymentId: done.razorpay_payment_id,
+            signature: done.razorpay_signature,
+          });
+        }
       }
       router.refresh();
-    } catch { setMessage("The payment window did not open. Check your connection and try again."); }
+    } catch {
+      setMessage("The payment window did not open. Check your connection and try again.");
+    }
     setBusy(null);
   }
+
   async function cash() {
     setBusy("cod"); setMessage(null);
     const r = await payOnDelivery(number).catch(() => ({ ok: false, message: "We could not reach the store. Try again." }));
-    if (r.ok) router.refresh(); else setMessage(r.message ?? null);
+    if (r.ok) router.refresh();
+    else setMessage(r.message ?? null);
     setBusy(null);
   }
+
   if (!open) return null;
   return (
     <>
@@ -64,14 +77,21 @@ export function FinishPaying({ number, amount, cod, open }: { number: string; am
 export function BackToBag({ items }: { items: BagLine[] }) {
   const router = useRouter();
   return (
-    <button className="btn" type="button" onClick={() => {
-      const bag = bagStore.get().slice();
-      for (const { id, colour, size, qty } of items) {
-        const i = bag.findIndex((l) => sameLine(l, { id, colour, size }));
-        if (i < 0) bag.push({ id, colour, size, qty }); else bag[i] = { ...bag[i], qty: Math.min(bag[i].qty + qty, store.maxQty) };
-      }
-      bagStore.set(bag);
-      router.push("/bag");
-    }}>Put these back in my bag</button>
+    <button
+      className="btn"
+      type="button"
+      onClick={() => {
+        const bag = bagStore.get().slice();
+        for (const { id, colour, size, qty } of items) {
+          const i = bag.findIndex((l) => sameLine(l, { id, colour, size }));
+          if (i < 0) bag.push({ id, colour, size, qty });
+          else bag[i] = { ...bag[i], qty: Math.min(bag[i].qty + qty, store.maxQty) };
+        }
+        bagStore.set(bag);
+        router.push("/bag");
+      }}
+    >
+      Put these back in my bag
+    </button>
   );
 }
