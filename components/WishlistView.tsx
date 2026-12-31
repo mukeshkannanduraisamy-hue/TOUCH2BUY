@@ -27,7 +27,7 @@ export function WishlistView() {
   if (hydrated && !saved.length) return (
     <div className="empty">
       <p>Nothing saved yet. Tap the heart on anything you like and it will be kept here, on this device.</p>
-      <Link className="btn" href="/shop">See all clothing</Link>
+      <Link className="btn" href="/shop">See all products</Link>
     </div>
   );
   if (failed) return (

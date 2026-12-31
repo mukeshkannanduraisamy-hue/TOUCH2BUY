@@ -9,8 +9,8 @@ const figtree = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-fig
 const marcellus = Marcellus({ subsets: ["latin"], weight: "400", variable: "--font-marcellus" });
 
 export const metadata: Metadata = {
-  title: { default: `${store.name}: kurtas, sarees and everyday wear`, template: `%s | ${store.name}` },
-  description: "Women’s ethnic and western wear, with clear delivery dates and easy returns.",
+  title: { default: `${store.name}: sarees, kurtas and everyday wear`, template: `%s | ${store.name}` },
+  description: "Ethnic and everyday wear for the whole family, with clear delivery dates and easy returns.",
   robots: { index: false, follow: false },
 };
 

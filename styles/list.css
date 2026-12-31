@@ -35,7 +35,9 @@
 .opts-size { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s1); }
 .opts-size .opt { min-height: 48px; border: 1px solid var(--ink-secondary); border-radius: var(--radius); justify-content: center; }
 .opts-size .opt small { display: none; }
-.opts-size .opt:nth-last-child(1) { grid-column: span 3; }
+.opts-size .opt:has([value="free-size"]) { grid-column: span 3; }
+.opts-size:has([value$="-years"]) { grid-template-columns: repeat(2, 1fr); }
+.opts-size:has([value$="-years"]) .opt:has([value="free-size"]) { grid-column: span 2; }
 .opts-size input { position: absolute; opacity: 0; pointer-events: none; }
 .opts-size .opt:has(:checked) { background: var(--emerald); border-color: var(--emerald); color: var(--white); font-weight: 600; }
 .opts-size .opt:has(:focus-visible) { outline: 2px solid var(--emerald); outline-offset: 2px; }

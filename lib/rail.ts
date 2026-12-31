@@ -1,25 +1,24 @@
-import { inr } from "./format.ts";
-import type { Product } from "./types.ts";
+import { inr, productHref } from "./format.ts";
+import type { Product, ProductPhoto } from "./types.ts";
 
-/* The saree rail on the home page. Every saree on it is a product. scripts/draw-samples.ts draws them.
-   Lengths are out of 640. On a desktop the first four are short, which leaves room for the heading under them. */
-const RAIL: [id: string, colour: string, tag: string, desktop: number, phone: number][] = [
-  ["p31", "Rose", "Sequinned georgette", 200, 430],
-  ["p05", "Mustard", "Kanchipuram silk", 248, 560],
-  ["p07", "Teal", "Mangalagiri cotton", 184, 470],
-  ["p06", "Rust", "Chettinad checks", 230, 540],
-  ["p08", "Indigo", "Banarasi silk blend", 330, 590],
-  ["p07", "Ivory", "Mangalagiri cotton", 446, 450],
-  ["p05", "Maroon", "Kanchipuram silk", 566, 570],
-  ["p06", "Black", "Chettinad checks", 404, 500],
-  ["p09", "Sage", "Linen, silver edge", 510, 540],
+/* The saree rail on the home page: one picture made with AI, and the saree each part of it leads to.
+   `from` and `to` are where a saree hangs, in percent across the picture. `dot` is how far down its mark is. */
+export const RAIL_PHOTO: ProductPhoto = { src: "/sample-photos/banner.webp", alt: "" };
+const RAIL: [id: string, colour: string, tag: string, from: number, to: number, dot: number][] = [
+  ["p05", "Maroon", "Kanchipuram silk", 40.5, 47.9, 40],
+  ["p06", "Rust", "Chettinad checks", 47.9, 55.2, 60],
+  ["p07", "Ivory", "Mangalagiri cotton", 55.2, 61.6, 34],
+  ["p09", "Sage", "Linen, silver edge", 61.6, 67.4, 52],
+  ["p05", "Teal", "Kanchipuram silk", 67.4, 73.8, 70],
+  ["p05", "Mustard", "Kanchipuram silk", 73.8, 79, 46],
+  ["p08", "Indigo", "Banarasi silk blend", 79, 84, 28],
 ];
 
-export type Hanging = { key: string; src: string; tag: string; long: number; longPhone: number; product?: { href: string; label: string; price: string } };
+export type Hanging = { key: string; tag: string; from: number; to: number; dot: number; href: string; label: string; price: string };
 
-/** A saree that is no longer sold stays on the rail, but cannot be opened. */
-export const sareeRail = (products: Product[]): Hanging[] => RAIL.map(([id, colour, tag, long, longPhone]) => {
-  const p = products.find((x) => x.id === id && x.colours.includes(colour));
+/** Only sarees that are still sold can be picked. */
+export const sareeRail = (products: Product[]): Hanging[] => RAIL.flatMap(([id, colour, tag, from, to, dot]) => {
+  const p = products.find((x) => x.id === id && x.drawn && x.colours.includes(colour));
   const shade = colour.toLowerCase();
-  return { key: `${id}-${shade}`, src: `/samples/hang-${id}-${shade}.svg`, tag, long, longPhone, product: p && { href: `/product/${p.slug}?colour=${shade}`, label: `${p.name}, ${shade}, ${inr(p.price)}`, price: inr(p.price) } };
+  return p ? [{ key: `${id}-${shade}`, tag, from, to, dot, href: productHref(p, colour), label: `${p.name}, ${shade}, ${inr(p.price)}`, price: inr(p.price) }] : [];
 });

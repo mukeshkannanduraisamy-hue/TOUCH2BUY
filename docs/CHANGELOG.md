@@ -1,5 +1,20 @@
 # Changes
 
+## 31 December 2026: departments, pictures and the name
+
+What was good in Gemini's redesign, brought over and repaired. `GEMINI_REVIEW_ANSWERS.md` says what was taken, what was not, and why.
+
+- The shop is called TOUCH2BUY, with a green “2”, and has its own tab icon. The name is one line in `lib/config.ts`.
+- Women, Men, Kids and Accessories: each has a menu, a list, filters, sizes and a size guide. A department with nothing in it is not shown. A shop with only one looks as it did before.
+- 13 sample pieces for the new departments, so there are 45. They are drawings.
+- 42 pictures for 18 pieces, one for each colour, made with AI and marked as samples.
+- The banner is a picture of sarees on a rail. Point at one, or tap it, to see its price.
+- The product page opens with the piece as it is worn, then two close-ups.
+- Sizes and categories are asked after the department, because a man's M is not a woman's M.
+- Search knows “men kurta”, “girls”, “jhumki”, “purse” and more.
+- GST: jewellery 3% and bags 18%, whatever they cost. An accountant must confirm these.
+- No new database step. A database that already has samples keeps its 32. Only a new one gets all 45.
+
 ## 31 December 2026: Gemini's audit checked and repaired
 
 Every point is answered in `GEMINI_REVIEW_ANSWERS.md`.

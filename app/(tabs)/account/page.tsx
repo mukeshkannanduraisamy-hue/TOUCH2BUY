@@ -27,7 +27,7 @@ async function Account() {
       <p className="lead">{customer.name ? `Hello, ${customer.name}.` : `Signed in as ${customer.email}.`}</p>
       {loose > 0 && <AddOrders count={loose} />}
       <section><div className="head-row m-0"><h2>Recent orders</h2>{total > 2 && <Link className="link" href="/account/orders">All {total} orders</Link>}</div>
-        {orders.length ? <OrderList orders={orders} /> : <div className="empty"><p>You have not ordered yet. Orders you place while signed in appear here.</p><Link className="btn" href="/shop">See all clothing</Link></div>}
+        {orders.length ? <OrderList orders={orders} /> : <div className="empty"><p>You have not ordered yet. Orders you place while signed in appear here.</p><Link className="btn" href="/shop">See all products</Link></div>}
       </section>
       <section><h2>Saved for you</h2>
         <ul className="rows">

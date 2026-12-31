@@ -1,5 +1,11 @@
-/* Body measurements in inches: bust, waist, hip. Sample measurements. */
+/* Body measurements in inches. Sample measurements. The size finder uses the first chart: bust, waist, hip. */
 export const CHART: [size: string, bust: number, waist: number, hip: number][] = [["XS", 32, 26, 35], ["S", 34, 28, 37], ["M", 36, 30, 39], ["L", 38, 32, 41], ["XL", 40, 34, 43], ["XXL", 42, 36, 45]];
+/** The size guide of each department that has sizes. */
+export const GUIDES: Record<string, { parts: [string, string, string]; rows: [size: string, a: number, b: number, c: number][]; note: string }> = {
+  Women: { parts: ["Bust", "Waist", "Hip"], rows: CHART, note: "Bust: around the fullest part. Waist: at the narrowest point. Hip: around the widest part." },
+  Men: { parts: ["Chest", "Waist", "Hip"], rows: [["XS", 36, 30, 36], ["S", 38, 32, 38], ["M", 40, 34, 40], ["L", 42, 36, 42], ["XL", 44, 38, 44], ["XXL", 46, 40, 46]], note: "Chest: under the arms, around the fullest part. Waist: where trousers sit. Hip: around the widest part." },
+  Kids: { parts: ["Height", "Chest", "Waist"], rows: [["2-3 years", 38, 21, 20], ["4-5 years", 43, 23, 21], ["6-7 years", 48, 25, 22.5], ["8-9 years", 52, 27, 24], ["10-11 years", 56, 29, 25.5]], note: "Go by height first, not by age. Height: without shoes, against a wall." },
+};
 
 export const PARTS = ["bust", "waist", "hip"] as const;
 export type Fit = Record<(typeof PARTS)[number], number>;

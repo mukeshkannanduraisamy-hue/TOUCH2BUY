@@ -3,12 +3,16 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { LastOrder } from "@/components/LastOrder";
 import { SizeGuideButton } from "@/components/SizeGuide";
+import { getProducts } from "@/lib/catalogue";
 import { store } from "@/lib/config";
+import { departmentsIn } from "@/lib/departments";
 import { inr } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Help" };
 
-export default function HelpPage() {
+export default async function HelpPage() {
+  /* The page must open even when the products cannot be read. */
+  const guides = departmentsIn(await getProducts().catch(() => [])).map((d) => d.name);
   const b = store.business;
   return (
     <>
@@ -21,7 +25,7 @@ export default function HelpPage() {
         <Question q="When will it arrive?"><p>Enter your pincode on any product to see the delivery date. The date is shown again at checkout, before you pay. <Link className="link" href="/shipping">More about shipping</Link></p></Question>
         <Question q="How much is delivery?"><p>Free when the items in your bag cost more than {inr(store.freeDeliveryOver)}. Otherwise it is {inr(store.deliveryFee)}.</p></Question>
         <Question q="How can I pay?"><p>By UPI, card or net banking through Razorpay, or with Cash on Delivery for orders up to {inr(store.codLimit)} in most pincodes. We never see your card number or UPI PIN.</p></Question>
-        <Question q="Which size should I take?"><p>The size guide lists body measurements. If you are between two sizes, take the larger one. <SizeGuideButton /></p></Question>
+        <Question q="Which size should I take?"><p>The size guide lists body measurements. If you are between two sizes, take the larger one. <SizeGuideButton departments={guides.length ? guides : ["Women"]} /></p></Question>
         <Question q="Can I cancel my order?"><p>Yes, until we pack it. Open the order page and choose “Cancel order”. If you paid online, the full amount goes back to the account you paid from.</p></Question>
         <Question q="Can I return or exchange it?"><p>Yes, within {store.returnDays} days of delivery, unworn and with the tags on. Open the order page and choose what to send back. <Link className="link" href="/returns">How returns work</Link></p></Question>
         <Question q="Do I need an account?"><p>No. An account keeps your orders and addresses together, on any phone or computer. There is no password: we email you a 6-digit code each time you sign in. <Link className="link" href="/account">Your account</Link></p></Question>

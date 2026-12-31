@@ -55,7 +55,7 @@ export function FilterableList({ title, total, samples, selection, groups, chips
       <div className="list-head">
         <div>
           <h1 ref={heading} tabIndex={-1}>{title}</h1>
-          <p className="count" role="status">{plural(total, "item", "items")}{total > 0 && `. ${samples ? "Sample prices and ratings. " : ""}Prices include all taxes`}.</p>
+          <p className="count" role="status">{plural(total, "item", "items")}{total > 0 && `. ${samples ? "Sample pictures, prices and ratings. " : ""}Prices include all taxes`}.</p>
         </div>
         <label className="sort only-desktop">Sort by <select id="sort" value={now.sort} onChange={(e) => sort(e.target.value)}>{SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
       </div>
@@ -77,7 +77,7 @@ export function FilterableList({ title, total, samples, selection, groups, chips
               <div className="empty">
                 <h2>Nothing matches {selection.q ? "that search" : "these filters"}</h2>
                 <p>{selection.q ? "Check the spelling, or search by fabric, colour or garment." : "Remove a filter, or clear them all to see everything."}</p>
-                {chips.length ? <button className="btn btn-line" type="button" onClick={clear}>Clear filters</button> : <Link className="btn btn-line" href="/shop">See all clothing</Link>}
+                {chips.length ? <button className="btn btn-line" type="button" onClick={clear}>Clear filters</button> : <Link className="btn btn-line" href="/shop">See all products</Link>}
               </div>
             )}
           </div>

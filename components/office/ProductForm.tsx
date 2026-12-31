@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { saveOneProduct } from "@/app/actions/admin";
-import { CATEGORIES, COLOURS, OCCASIONS, SIZES } from "@/lib/config";
+import { COLOURS, DEPARTMENTS, OCCASIONS, SIZES, sizesOf } from "@/lib/config";
+import { departmentOf } from "@/lib/departments";
 import { plural } from "@/lib/format";
 import type { ProductErrors } from "@/lib/products-office";
 import { Dot } from "../bits";
@@ -43,6 +44,8 @@ export function ProductForm({ id, start, sold }: { id: string | null; start: Pro
     <fieldset className="choices" {...describe(k, Boolean(note))}><legend>{label}</legend>{note && <p className="note" id={`p-${k}-note`}>{note}</p>}
       <div>{all.map((x) => <label key={x}><input type="checkbox" checked={f[k].includes(x)} onChange={(e) => set(k, e.target.checked ? [...f[k], x] : f[k].filter((y) => y !== x))} />{k === "colours" && <Dot colour={x} />}{x}</label>)}</div>{error(k)}</fieldset>
   );
+  /* Children’s ages for children’s clothes, letters for the rest. Sizes already ticked stay in view, so they can be taken off. */
+  const fits = sizesOf(departmentOf(f.category)?.name);
   const tick = (k: "active" | "isNew" | "isBest", label: string, note: string) => <label className="tick-row"><input type="checkbox" checked={f[k]} onChange={(e) => set(k, e.target.checked)} /><span>{label}<small>{note}</small></span></label>;
   const off = id ? start.colours.filter((c) => !f.colours.includes(c)).length + start.sizes.filter((s) => !f.sizes.includes(s)).length : 0;
 
@@ -60,14 +63,14 @@ export function ProductForm({ id, start, sold }: { id: string | null; start: Pro
       <div className="product-cols">
         <div>
           {field("name", "Name", "Say what it is, for example “Block-print cotton kurta”.")}
-          <div className="pair"><div className="field"><label htmlFor="p-category">Category</label><select id="p-category" value={f.category} onChange={(e) => set("category", e.target.value)} {...describe("category")}><option value="" disabled>Choose one</option>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>{error("category")}</div>{field("fabric", "Fabric")}</div>
+          <div className="pair"><div className="field"><label htmlFor="p-category">Category</label><select id="p-category" value={f.category} onChange={(e) => set("category", e.target.value)} {...describe("category")}><option value="" disabled>Choose one</option>{DEPARTMENTS.map((d) => <optgroup key={d.name} label={d.name}>{d.categories.map((c) => <option key={c}>{c}</option>)}</optgroup>)}</select>{error("category")}</div>{field("fabric", "Fabric")}</div>
           <div className="trio">{field("price", "Price in ₹", "What shoppers pay, taxes included.", true)}{field("mrp", "Price before the sale", "Only during a sale.", true)}{field("cost", "What it costs you", "Never shown. Needed for profit.", true)}</div>
           <div className="field"><label htmlFor="p-description">Description (optional)</label><textarea id="p-description" rows={5} maxLength={1500} value={f.description} onChange={(e) => set("description", e.target.value)} {...describe("description", true)} /><p className="note" id="p-description-note">Fit, length, lining, and what makes it different.</p>{error("description")}</div>
           <div className="field"><label htmlFor="p-care">Washing and care (optional)</label><textarea id="p-care" rows={2} maxLength={500} value={f.care} onChange={(e) => set("care", e.target.value)} {...describe("care", true)} /><p className="note" id="p-care-note">Left empty, the page shows the usual advice for the fabric.</p>{error("care")}</div>
         </div>
         <div>
           {many("colours", "Colours", COLOURS)}
-          {many("sizes", "Sizes", SIZES)}
+          {many("sizes", "Sizes", SIZES.filter((s) => fits.includes(s) || f.sizes.includes(s)))}
           {off > 0 && <p className="note">Colours and sizes you take off are no longer sold. Their stock is kept, so you can put them back.</p>}
           {many("occasions", "Occasions", OCCASIONS)}
           <fieldset className="ticks"><legend>Where it shows</legend>

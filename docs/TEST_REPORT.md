@@ -8,21 +8,22 @@
 |---|---|---|---|
 | layout | 506 | 0 | Home, categories, list, product, bag, wishlist and checkout at 320, 390, 768, 1024, 1440 and 1920: fits, one main heading, touch size, one bottom bar, contrast, names for controls, red only on sale prices |
 | layout2 | 758 | 0 | The same for tracking, outfit, account, help and policy pages |
-| home | 158 | 0 | Banner, categories, best sellers, shop the photo, at eleven widths from 360 to 1920 |
-| list | 45 | 0 | Filters, sort, search, Back |
-| product | 31 | 0 | Colours, sizes, delivery, bag |
-| play, play2 | 68 | 0 | Quick add, zoom, outfit, size finder, wishlist |
+| home | 168 | 0 | Banner, categories, best sellers, shop the photo, at eleven widths from 360 to 1920 |
+| list | 46 | 0 | Filters, sort, search, Back |
+| departments | 66 | 0 | Women, Men, Kids and Accessories: menus, lists, filters, search words, sizes, size guides, into the bag, at 1440 and 390 |
+| product | 32 | 0 | Colours, sizes, delivery, bag |
+| play, play2 | 67 | 0 | Quick add, zoom, outfit, size finder, wishlist |
 | states | 15 | 0 | Loading, empty, errors, broken saved data |
 | shop: bag, cash, online | 128 | 0 | Buying, stock, coupons, limits, payment problems, paying twice, cancelling an unpaid order |
 | account | 44 | 0 | Sign-in, addresses, orders, cancel, returns |
-| orders (no browser) | 79 | 0 | Two people buying the last piece, late payments, many orders ending while others buy |
+| orders (no browser) | 84 | 0 | Two people buying the last piece, late payments, many orders ending while others buy, GST rates, sizes the office may save |
 | payments (no browser) | 19 | 0 | Money taken once, money sent back once, refunds the bank turns down, a server that stops halfway |
 | empty shop | 144 | 0 | From no products at all to the first order, at 390 and 1440 |
 | office: orders | 43 | 0 | Who may enter, orders, returns, refunds |
 | office: goods | 34 | 0 | Products, photos, stock |
 | office: money | 608 | 0 | Reports against the database, files, every office page at seven widths |
 | office: phone | 19 | 0 | A day's work with a finger, at 390 and 768 |
-| **Total** | **2,699** | **0** | |
+| **Total** | **2,781** | **0** | |
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
@@ -36,11 +37,11 @@ Measured in Chromium slowed down to a cheap phone on a slow connection. Lighthou
 
 | Page | Main picture appears | Page blocked | Things jumping |
 |---|---|---|---|
-| Home | 1.05 s | 100 to 165 ms | 0 |
-| Product list | 1.5 s | 100 to 165 ms | 0 |
-| Product | 1.05 s | 100 to 165 ms | 0 |
+| Home | 1.5 s | 104 ms | 0 |
+| Product list | 1.55 s | 76 ms | 0 |
+| Product | 1.7 s | 89 ms | 0 |
 
-These are with drawings. Real photos are heavier, so measure again once they are in.
+These are with the new pictures. With drawings only, home and product took 1.05 s.
 
 ## Not tested
 

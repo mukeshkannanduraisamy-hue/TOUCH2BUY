@@ -3,9 +3,10 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { store } from "@/lib/config";
+import { departmentOf } from "@/lib/departments";
 import { useMySize } from "@/lib/device-store";
 import { inr, isFreeSize, leadColour, LOW_STOCK, productHref, sizeText, slugify, totalStock } from "@/lib/format";
-import { picturesOf } from "@/lib/pictures";
+import { isDrawing, isMade, picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { stickyColumn } from "@/lib/sticky-column";
 import { Photo, Price } from "./bits";
@@ -20,6 +21,8 @@ import { useStore } from "./StoreProvider";
 import { Swatches } from "./Swatches";
 import { WishButton } from "./WishButton";
 
+/* What "free size" means for each kind of piece. */
+const MEASURES: Record<string, string> = { Sarees: "Saree 5.5 m, with a 0.8 m unstitched blouse piece.", Dupattas: "2.3 m long, 0.9 m wide." };
 const WORN = ["Full length, front", "Full length, back", "Side view, walking", "Neckline and print close-up", "Hem and border detail"];
 const DRAPED = ["Full drape, front", "Full drape, back", "Pallu detail", "Border close-up", "Folded with blouse piece"];
 
@@ -34,7 +37,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
   const [size, setSize] = useState<string | null>(free && inStock ? Object.keys(stock)[0] : null);
   const [picked, setPicked] = useState(false);
   const [missing, setMissing] = useState(false);
-  const mine = useMySize();
+  const mine = useMySize(p.category);
   const left = size ? stock[size] : 0;
   const most = Math.min(size ? left : store.maxQty, store.maxQty);
   const amount = Math.max(1, Math.min(qty, most));
@@ -65,12 +68,12 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
           <div className="pick"><p className="pick-label">Colour: <b>{colour}</b></p><Swatches product={p} colour={colour} onPick={choose} /></div>
 
           <div className="pick" role="group" aria-labelledby="size-label" aria-describedby={missing ? "size-error" : undefined}>
-            <div className="pick-row"><p id="size-label">Size{size && <>: <b>{size}</b></>}</p>{!free && <SizeGuideButton icon />}</div>
-            <Sizes stock={stock} chosen={size} onPick={(s) => { setSize(s); setPicked(true); setMissing(false); }} />
+            <div className="pick-row"><p id="size-label">Size{size && <>: <b>{size}</b></>}</p>{!free && <SizeGuideButton icon departments={[departmentOf(p.category)?.name ?? ""]} />}</div>
+            <Sizes stock={stock} mine={mine} chosen={size} onPick={(s) => { setSize(s); setPicked(true); setMissing(false); }} />
             <div className="stock note" role="status">{picked && size ? left <= LOW_STOCK && `Only ${left} left in ${sizeText(size)}` : <LowStock stock={stock} />}</div>
             {!free && mine && <p className="note mine">Your size is {mine}, from the size guide.{stock[mine] === 0 && ` It is sold out in ${colour.toLowerCase()}.`}</p>}
             {missing && <p className="error" id="size-error" role="alert"><Icon name="circle-alert" />Choose a size first</p>}
-            {free && <p className="note">{p.category === "Sarees" ? "Saree 5.5 m, with a 0.8 m unstitched blouse piece." : "2.3 m long, 0.9 m wide."}</p>}
+            {free && MEASURES[p.category] && <p className="note">{MEASURES[p.category]}</p>}
           </div>
 
           {colourLeft ? <div className="buy-row"><Qty value={amount} most={most} label={p.name} onChange={setQty} /><button className="btn only-desktop-flex" type="button" data-add onClick={() => act()}>Add to Bag</button><button className="btn btn-line only-desktop-flex" type="button" data-buy onClick={() => act(true)}>Buy now</button></div> : <p className="sold"><b>Sold out in {inStock ? colour.toLowerCase() : "every size"}.</b> {inStock ? "Choose another colour, or tap" : "Tap"} the heart to save it for later.</p>}
@@ -124,7 +127,8 @@ function Gallery({ product: p, colour }: { product: Product; colour: string }) {
           : <Photo key={s.view} label={`Photo ${i + 1}: ${s.view}`} alt={`${p.name} in ${colour.toLowerCase()}. ${s.view}`} />)}
       </div>
       {open !== null && <PhotoViewer photos={photos} start={open} name={p.name} onClose={() => setOpen(null)} />}
-      {photos[0]?.src.startsWith("/samples/") && <p className="note drawn">Sample drawings. Product photos will take their place.</p>}
+      {isMade(photos[0]) ? <p className="note drawn">Sample pictures made with AI. Photos of the real product will take their place.</p>
+        : isDrawing(photos[0]) && <p className="note drawn">Sample drawings. Product photos will take their place.</p>}
       <p className="pos only-mobile"><span className="sr">Photo {at + 1} of {shots.length}</span>{shots.map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>
     </div>
   );

@@ -1,6 +1,7 @@
 /* Store settings. Text in [brackets] is a placeholder until the owner supplies it. */
 export const store = {
-  name: "Your Brand",
+  /** A figure in the name is drawn in the button colour, in the header and the footer. */
+  name: "TOUCH2BUY",
   /* Business rules below are placeholders until the owner confirms them. */
   freeDeliveryOver: 999,
   deliveryFee: 79,
@@ -27,21 +28,34 @@ export const store = {
   maxAddresses: 10,
   /** Stock at or below this counts as low in the office. */
   lowStock: 3,
-  /** GST on clothing, by the price of one piece after discounts. [An accountant must confirm the rates before they are used for filing.] */
-  gst: { upTo: 2500, low: 5, high: 18 },
+  /** GST on clothing, by the price of one piece after discounts. A category under `fixed` has one rate whatever it costs.
+      [An accountant must confirm the rates before they are used for filing.] */
+  gst: { upTo: 2500, low: 5, high: 18, fixed: { Jewellery: 3, Bags: 18 } as Record<string, number> },
   business: {
     name: "[Registered business name]",
     address: ["[Street, area]", "[City, state, pincode]"],
     phone: "[+91 00000 00000]",
-    email: "[help@yourbrand.example]",
-    grievance: ["[Name], [grievance@yourbrand.example]", "[Mon to Sat, 10 am to 6 pm]"],
+    email: "[help@touch2buy.example]",
+    grievance: ["[Name], [grievance@touch2buy.example]", "[Mon to Sat, 10 am to 6 pm]"],
     manufacturer: "[Manufacturer name and address]",
   },
 };
 
-export const CATEGORIES = ["Kurtas", "Sarees", "Lehengas", "Dresses", "Tops", "Trousers", "Co-ord sets", "Dupattas"];
+/* What the shop sells, by department. Each category is in one department, so the category of a product says which department it is in.
+   A department or category with nothing in it is never shown to shoppers. `whose` goes in front of "clothing" in titles. */
+export type Department = { name: string; whose?: string; categories: string[] };
+export const DEPARTMENTS: Department[] = [
+  { name: "Women", whose: "Women’s", categories: ["Kurtas", "Sarees", "Lehengas", "Dresses", "Tops", "Trousers", "Co-ord sets", "Dupattas"] },
+  { name: "Men", whose: "Men’s", categories: ["Men’s kurtas", "Men’s shirts", "Men’s T-shirts", "Men’s trousers"] },
+  { name: "Kids", whose: "Children’s", categories: ["Kids’ festive wear", "Kids’ everyday wear"] },
+  { name: "Accessories", categories: ["Jewellery", "Bags"] },
+];
+export const CATEGORIES = DEPARTMENTS.flatMap((d) => d.categories);
 export const OCCASIONS = ["Wedding", "Festive", "Office", "Casual", "Party"];
 export const FREE_SIZE = "Free size";
-export const SIZES = ["XS", "S", "M", "L", "XL", "XXL", FREE_SIZE];
+const ADULT = ["XS", "S", "M", "L", "XL", "XXL"], AGES = ["2-3 years", "4-5 years", "6-7 years", "8-9 years", "10-11 years"];
+export const SIZES = [...ADULT, ...AGES, FREE_SIZE];
+/** The sizes that make sense in a department. */
+export const sizesOf = (department?: string) => (department === "Kids" ? [...AGES, FREE_SIZE] : department === "Accessories" ? [FREE_SIZE] : department ? [...ADULT, FREE_SIZE] : SIZES);
 export const COLOURS = ["Black", "White", "Ivory", "Beige", "Mustard", "Rust", "Rose", "Maroon", "Olive", "Sage", "Teal", "Indigo"];
 export const STATES = ["Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];

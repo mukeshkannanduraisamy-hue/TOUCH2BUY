@@ -3,8 +3,8 @@ import type { Product, SizeStock } from "./types.ts";
 
 export const inr = (rupees: number) => "₹" + rupees.toLocaleString("en-IN");
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-export const sizeText = (size: string) => (size === FREE_SIZE ? "free size" : `size ${size}`);
+export const slugify = (s: string) => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const sizeText = (size: string) => (size === FREE_SIZE ? "free size" : / years$/.test(size) ? `age ${size}` : `size ${size}`);
 
 export const percentOff = (p: Pick<Product, "price" | "mrp">) => (p.mrp ? Math.round((1 - p.price / p.mrp) * 100) : 0);
 

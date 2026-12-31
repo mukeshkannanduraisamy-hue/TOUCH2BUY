@@ -23,7 +23,7 @@ export function BagView() {
   const pieces = lines.reduce((a, l) => a + l.qty, 0);
   const head = <h1 ref={heading} tabIndex={-1}>Bag</h1>;
 
-  if (hydrated && !lines.length) return <>{head}<Notes notes={notes} /><div className="empty"><p>Your bag is empty.</p>{lastOrder && <p>Your last order was <Link className="link" href={`/order/${lastOrder}`}>{lastOrder}</Link>.</p>}<Link className="btn" href="/shop">See all clothing</Link></div><Recent /></>;
+  if (hydrated && !lines.length) return <>{head}<Notes notes={notes} /><div className="empty"><p>Your bag is empty.</p>{lastOrder && <p>Your last order was <Link className="link" href={`/order/${lastOrder}`}>{lastOrder}</Link>.</p>}<Link className="btn" href="/shop">See all products</Link></div><Recent /></>;
   if (failed && !q) return <>{head}<div className="empty" role="alert"><p>Your bag did not load. Everything in it is safe.</p><button className="btn" type="button" onClick={reload}>Try again</button></div></>;
   if (!q) return <>{head}<BagSkeleton /></>;
 

@@ -52,7 +52,7 @@ export default function ReportsPage({ searchParams }: PageProps<"/admin/reports"
           <div>
             <section className="office-part" aria-labelledby="gst"><h2 id="gst">GST</h2>
               <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="gst"><table><thead><tr><th scope="col">Rate</th><th scope="col" className="r">Before tax</th><th scope="col" className="r">GST</th></tr></thead><tbody>
-                {r.gst.map((g) => <tr key={g.rate}><th scope="row">{g.rate}%<span className="note block">{g.rate === store.gst.low ? `Pieces up to ${inr(store.gst.upTo)}` : `Pieces over ${inr(store.gst.upTo)}`}</span></th><td className="r">{money(g.sold - g.soldGst - g.back + g.backGst)}</td><td className="r">{money(g.soldGst - g.backGst)}</td></tr>)}
+                {r.gst.map((g) => <tr key={g.rate}><th scope="row">{g.rate}%<span className="note block">{g.on}</span></th><td className="r">{money(g.sold - g.soldGst - g.back + g.backGst)}</td><td className="r">{money(g.soldGst - g.backGst)}</td></tr>)}
                 <tr className="grand"><th scope="row">Total</th><td className="r">{money(r.net - r.tax)}</td><td className="r">{money(r.tax)}</td></tr></tbody></table></div>
               <p className="note">After refunds. The rates and the {inr(store.gst.upTo)} limit are settings. Have an accountant confirm them before you file anything with these figures.</p>
             </section>

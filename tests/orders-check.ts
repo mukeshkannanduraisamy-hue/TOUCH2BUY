@@ -12,7 +12,9 @@ import { network } from "../lib/network.ts";
 import { cancelUnpaid, findOrder, loadProducts, markPaid, placeOrder, releaseExpired, switchToCod, takesPayment, type NewOrder } from "../lib/orders.ts";
 import { priceBag } from "../lib/pricing.ts";
 import { checkProduct, saveProduct } from "../lib/products-office.ts";
+import { gstRate } from "../lib/reports.ts";
 import { cancelOrder, moveOrder } from "../lib/returns.ts";
+import { skuOf } from "../lib/stock-code.ts";
 
 const url = process.env.TEST_DATABASE_URL;
 if (!url) throw new Error("Set TEST_DATABASE_URL to an empty test database");
@@ -212,7 +214,16 @@ eqv("wrong total refused", await refused(() => db.update(t.orders).set({ total: 
 /* A shop that never had the samples */
 const own = checkProduct({ name: "Handloom kurta", category: "Kurtas", fabric: "Khadi", price: "1200", occasions: ["Casual"], colours: ["Indigo"], sizes: ["M"], active: true });
 const made = own.value && (await saveProduct(db, null, own.value));
-eqv("a real product never gets the number of a sample", made && made.ok && made.id, "p33");
+eqv("a real product never gets the number of a sample", made && made.ok && made.id, "p46");
+
+/* GST: clothing by the price of one piece, jewellery and bags at their own rate */
+eqv("GST rates", [[2500, "Kurtas"], [2501, "Kurtas"], [399, "Kids’ everyday wear"], [499, "Jewellery"], [9000, "Jewellery"], [599, "Bags"]].map(([price, category]) => gstRate(price as number, category as string)), [5, 18, 5, 3, 3, 18]);
+/* Sizes and categories the office may save */
+const child = { name: "Test frock", category: "Kids’ everyday wear", fabric: "Cotton", price: "500", occasions: ["Casual"], colours: ["Teal"], active: true };
+eqv("a child’s piece can be saved in ages", Boolean(checkProduct({ ...child, sizes: ["2-3 years", "10-11 years"] }).value), true);
+eqv("sizes of another department cannot", [checkProduct({ ...child, sizes: ["2-3 years", "M"] }), checkProduct({ ...child, category: "Kurtas", sizes: ["2-3 years"] }), checkProduct({ ...child, category: "Jewellery", sizes: ["M"] })].map((x) => x.errors?.sizes), ["M is not a size for kids’ everyday wear. Take it off.", "2-3 years is not a size for kurtas. Take it off.", "M is not a size for jewellery. Take it off."]);
+eqv("an unknown size or category cannot", [checkProduct({ ...child, sizes: ["12-13 years"] }).value, checkProduct({ ...child, category: "Shoes", sizes: ["2-3 years"] }).value].map(Boolean), [false, false]);
+eqv("stock codes stay different for each age", new Set(["2-3 years", "4-5 years", "10-11 years"].map((size) => skuOf({ productId: "p39", colour: "Teal", size } as never))).size, 3);
 
 console.log(`orders: ${pass} passed, ${fails.length} failed`);
 await pool.end();

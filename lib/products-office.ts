@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNotNull, max, ne, sql } from "drizzle-orm";
-import { CATEGORIES, COLOURS, FREE_SIZE, OCCASIONS, SIZES } from "./config.ts";
+import { CATEGORIES, COLOURS, FREE_SIZE, OCCASIONS, SIZES, sizesOf } from "./config.ts";
+import { departmentOf } from "./departments.ts";
 import * as t from "./db/schema.ts";
 import { products as samples } from "./sample-data.ts";
 import { plural, slugify } from "./format.ts";
@@ -24,6 +25,7 @@ export function checkProduct(raw: Record<string, unknown>): { value: ProductInpu
   const price = rupees(raw.price), mrp = rupees(raw.mrp), cost = rupees(raw.cost);
   const occasions = chosen(raw.occasions, OCCASIONS), sizes = chosen(raw.sizes, SIZES);
   const colours = chosen(raw.colours, COLOURS);
+  const wrong = sizes.filter((s) => !sizesOf(departmentOf(category)?.name).includes(s));
   if (name.length < 3 || name.length > 80) errors.name = "Give it a name of 3 to 80 characters.";
   else if (!slugify(name)) errors.name = "Use some English letters or numbers. They make the page's address.";
   if (!CATEGORIES.includes(category)) errors.category = "Choose a category.";
@@ -37,6 +39,7 @@ export function checkProduct(raw: Record<string, unknown>): { value: ProductInpu
   if (!colours.length) errors.colours = "Choose at least one colour.";
   if (!sizes.length) errors.sizes = "Choose at least one size.";
   else if (sizes.includes(FREE_SIZE) && sizes.length > 1) errors.sizes = "A product is either free size or comes in sizes, not both.";
+  else if (wrong.length) errors.sizes = `${wrong.join(", ")} is not a size for ${category.toLowerCase()}. Take it off.`;
   if (Object.keys(errors).length) return { errors };
   return { value: { name, category, fabric, price: price!, mrp, cost, description: description || null, care: care || null, occasions, colours, sizes, active: raw.active === true, isNew: raw.isNew === true, isBest: raw.isBest === true } };
 }

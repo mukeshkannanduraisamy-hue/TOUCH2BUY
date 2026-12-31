@@ -50,7 +50,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
   useEffect(() => { if (message) alert.current?.scrollIntoView({ block: "center" }); }, [message]);
 
   if (away) return <div className="empty" role="status"><h1>{step === "paying" ? "Opening payment" : "Opening your order"}</h1><p>{step === "paying" ? "Finish paying in the Razorpay window. Your items are being held." : "One moment."}</p></div>;
-  if (hydrated && !lines.length) return <div className="empty"><h1>Checkout</h1><Notes notes={notes} /><p>Your bag is empty.</p><Link className="btn" href="/shop">See all clothing</Link></div>;
+  if (hydrated && !lines.length) return <div className="empty"><h1>Checkout</h1><Notes notes={notes} /><p>Your bag is empty.</p><Link className="btn" href="/shop">See all products</Link></div>;
   if (failed && !q) return <div className="empty" role="alert"><h1>Checkout</h1><p>Checkout did not load. Your bag is safe and nothing was ordered.</p><button className="btn" type="button" onClick={reload}>Try again</button></div>;
   if (!q) return <CheckoutSkeleton />;
   if (!q.open) return <div className="empty"><h1>Checkout is not open yet</h1><p>This is a test store without an order system connected. Your bag is kept on this device.</p><Link className="btn" href="/bag">Back to bag</Link></div>;

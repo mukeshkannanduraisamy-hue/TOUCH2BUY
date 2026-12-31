@@ -24,7 +24,7 @@ export function StockTables({ products }: { products: StockProduct[] }) {
         return (
           <section key={p.id} aria-labelledby={`s-${p.id}`}>
             <div className="stock-head"><h2 id={`s-${p.id}`}><Link href={`/admin/products/${p.id}`}>{p.name}</Link></h2><p className="note">{p.id.toUpperCase()}, {plural(p.variants.reduce((a, v) => a + v.stock, 0), "piece", "pieces")} for sale. <Link className="link" href={`/admin/stock/history?product=${p.id}`}>History<span className="sr"> of {p.name}</span></Link></p></div>
-            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={`s-${p.id}`}><table className="matrix"><thead><tr><th scope="col">Colour</th>{sizes.map((s) => <th key={s} scope="col">{s}</th>)}</tr></thead>
+            <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={`s-${p.id}`}><table className="matrix"><thead><tr><th scope="col">Colour</th>{sizes.map((s) => <th key={s} scope="col">{s.endsWith(" years") ? <>{s.slice(0, -6)}<br />years</> : s}</th>)}</tr></thead>
               <tbody>{colours.map((c) => <tr key={c}><th scope="row"><span><Dot colour={c} />{c}</span></th>{sizes.map((s) => {
                 const v = p.variants.find((x) => x.colour === c && x.size === s);
                 const low = v && v.stock <= store.lowStock;

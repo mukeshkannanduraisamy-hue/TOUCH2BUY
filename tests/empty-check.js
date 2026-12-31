@@ -48,7 +48,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   /* Nothing in the menus leads to an empty page */
   for (const w of [390, 1440]) {
     const p = await open(w); await go(p, "/categories"); eq(`empty categories page at ${w}: no bare headings`, [await p.$$eval("main h2", (x) => x.length), await p.$$eval('main a[href="/outfit"]', (x) => x.length)], [0, 0]);
-    await go(p, "/outfit"); eq(`empty outfit page at ${w}: nothing to press but the way out`, [await p.$$eval("main button", (x) => x.length), await text(p, "main .btn")], [0, "See all clothing"]);
+    await go(p, "/outfit"); eq(`empty outfit page at ${w}: nothing to press but the way out`, [await p.$$eval("main button", (x) => x.length), await text(p, "main .btn")], [0, "See all products"]);
     if (w > 1000) eq("empty shop: the menu has only New in", await p.$$eval("header nav a, header nav button", (x) => x.map((e) => e.innerText.trim())), ["New in"]);
     await p.context().close();
   }
@@ -61,7 +61,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   for (const label of ["Indigo", "Olive"]) await p.check(`.choices label:has-text('${label}') input`);
   for (const label of ["S", "M"]) await p.check(`.choices label:text-is('${label}') input`);
   await p.check("label:has-text('Casual') input"); await p.check("label:has-text('In the shop') input"); await p.click("text=Save product");
-  await p.waitForURL(/products\/p\d+$/); const id = p.url().split("/").pop(); eq("its number is not a sample's", id, "p33");
+  await p.waitForURL(/products\/p\d+$/); const id = p.url().split("/").pop(); eq("its number is not a sample's", id, "p46");
   await sql("update variants set stock=8 where product_id=$1", [id]);
   /* Opened afresh, because Next.js keeps the form that was just left, out of sight. Saved again, so that the shop reads the new stock. */
   await p.goto(`${BASE}/admin/products/${id}`); await p.waitForSelector("#p-description"); await p.fill("#p-description", "Handspun and handwoven."); await p.click(".product-form button[type=submit]"); await p.waitForFunction(() => document.querySelector(".toast.is-on")?.textContent.includes("saved")); await p.context().close();
@@ -74,10 +74,10 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
       ok(`one product, ${at} at ${w}: nothing made up`, !/sample|rated|reviews? \(|December|Pongal/i.test(words.replace(/Sample delivery date/g, "")), words.match(/.{0,40}(sample|rated|December|Pongal).{0,40}/i)?.[0]);
       await shot(p, `one-${w}-${at.slice(1).replace(/\W+/g, "-") || "home"}`);
     }
-    const page = await text(p, "main"); ok(`its own text and number at ${w}`, page.includes("Handspun and handwoven.") && page.includes("P33") && !page.includes("SAMPLE-") && page.includes("No reviews yet"));
+    const page = await text(p, "main"); ok(`its own text and number at ${w}`, page.includes("Handspun and handwoven.") && page.includes("P46") && !page.includes("SAMPLE-") && page.includes("No reviews yet"));
     ok(`no empty “Complete the look” at ${w}`, !(await p.$(".look")));
     ok(`without photos, each colour shows a round dot at ${w}`, await p.$$eval(".swatch .dot", (x) => x.length === 2 && x.every((d) => { const r = d.getBoundingClientRect(); return Math.round(r.width) === 16 && Math.round(r.height) === 16; })));
-    eq(`one kurta is no outfit yet at ${w}`, [(await go(p, "/outfit")) && (await text(p, "main .btn")), await p.$$eval('header a[href="/outfit"], header a[href*="discount"]', (x) => x.length)], ["See all clothing", 0]);
+    eq(`one kurta is no outfit yet at ${w}`, [(await go(p, "/outfit")) && (await text(p, "main .btn")), await p.$$eval('header a[href="/outfit"], header a[href*="discount"]', (x) => x.length)], ["See all products", 0]);
     await go(p, "/shop?fabric=khadi-cotton"); eq(`a fabric typed in the office can be filtered at ${w}`, [await p.$$eval(".product-grid .card", (x) => x.length), (await text(p, ".chips")).includes("Khadi cotton")], [1, true]);
     if (w > 1000) { await p.click("[data-menu]"); eq("the menu lists what is in the shop", await p.$$eval("#menu ul", (x) => [x[0].children.length, x[2].innerText.trim()]), [1, "Khadi cotton"]); }
     await p.context().close();
@@ -90,7 +90,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("the first order", [await text(p, "h1"), (await sql("select status, total from orders"))[0], (await sql("select stock from variants where product_id=$1 and colour='Olive' and size='M'", [id]))[0].stock], ["Order placed", { status: "placed", total: 1450 }, 7]);
 
   /* A second piece makes the smallest possible outfit. The database is changed directly, so the shop hears of it from the next save in the office. */
-  const [more] = await sql("insert into products (id, slug, name, category, fabric, occasions, price, active) values ('p34', 'wide-trousers', 'Wide trousers', 'Trousers', 'Cotton', '{Casual}', 990, true) returning id"); await sql("insert into variants (product_id, colour, size, colour_order, size_order, stock) values ($1, 'Black', 'M', 0, 0, 3)", [more.id]);
+  const [more] = await sql("insert into products (id, slug, name, category, fabric, occasions, price, active) values ('p47', 'wide-trousers', 'Wide trousers', 'Trousers', 'Cotton', '{Casual}', 990, true) returning id"); await sql("insert into variants (product_id, colour, size, colour_order, size_order, stock) values ($1, 'Black', 'M', 0, 0, 3)", [more.id]);
   p = await open(1440, owner); await p.goto(`${BASE}/admin/products/${id}`); await p.waitForSelector("#p-description"); await p.fill("#p-description", "Handspun and handwoven in Erode."); await p.click(".product-form button[type=submit]"); await p.waitForFunction(() => document.querySelector(".toast.is-on")?.textContent.includes("saved")); await p.context().close();
   p = await open(390); await go(p, "/outfit"); await p.waitForSelector(".board"); await shot(p, "two-390-outfit");
   const pieces = () => p.$$eval(".outfit-side h2", (x) => x.map((e) => e.textContent)); eq("two pieces: an outfit, and no arrows where there is nothing to change to", [await pieces(), await p.$$eval(".reel-move", (x) => x.length)], [["Khadi kurta", "Wide trousers"], 0]);

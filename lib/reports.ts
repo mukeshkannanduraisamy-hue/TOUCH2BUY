@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, lt, notInArray, sql } from "drizzle-orm";
 import { store } from "./config.ts";
 import { addDays, eachDay, startOf, type Range } from "./dates.ts";
 import * as t from "./db/schema.ts";
+import { inr } from "./format.ts";
 import type { Db } from "./orders.ts";
 
 /* The store's figures. Everything is added up from real orders, returns, stock changes and expenses. Nothing is guessed:
@@ -14,7 +15,7 @@ const NOT_SOLD = ["awaiting_payment", "expired", "cancelled"] as const;
 export const isSold = notInArray(t.orders.status, [...NOT_SOLD]);
 const within = (column: typeof t.orders.createdAt | typeof t.returns.refundedAt | typeof t.stockMoves.at, r: Range) => and(gte(column, startOf(r.from)), lt(column, startOf(addDays(r.to, 1))));
 
-export const gstRate = (unitPrice: number) => (unitPrice <= store.gst.upTo ? store.gst.low : store.gst.high);
+export const gstRate = (unitPrice: number, category: string) => store.gst.fixed[category] ?? (unitPrice <= store.gst.upTo ? store.gst.low : store.gst.high);
 /** The GST inside a price that already includes it. */
 export const gstIn = (amount: number, rate: number) => (amount * rate) / (100 + rate);
 
@@ -35,7 +36,7 @@ export async function saleLines(db: Db, r: Range): Promise<SaleLine[]> {
     const share = (x.price * x.qty) / itemsTotal;
     const discount = orderDiscount * share, delivery = fee * share;
     const paid = x.price * x.qty - discount;
-    const rate = gstRate(paid / x.qty);
+    const rate = gstRate(paid / x.qty, x.category);
     /* Delivery is taxed at the rate of what it carries. */
     return { ...x, discount, paid, delivery, rate, gst: gstIn(paid + delivery, rate) };
   });
@@ -45,13 +46,13 @@ export async function saleLines(db: Db, r: Range): Promise<SaleLine[]> {
 export async function refundLines(db: Db, r: Range) {
   const rows = await db.select({
     returnId: t.returns.id, at: t.returns.refundedAt, refund: t.returns.refund, ref: t.returns.refundRef, number: t.orders.number, itemsTotal: t.orders.itemsTotal, orderDiscount: t.orders.discount,
-    productId: t.orderItems.productId, name: t.orderItems.name, colour: t.orderItems.colour, size: t.orderItems.size, price: t.orderItems.price, qty: t.returnItems.qty, cost: sql<number | null>`coalesce(${t.orderItems.cost}, ${t.products.cost})`,
+    productId: t.orderItems.productId, name: t.orderItems.name, category: t.products.category, colour: t.orderItems.colour, size: t.orderItems.size, price: t.orderItems.price, qty: t.returnItems.qty, cost: sql<number | null>`coalesce(${t.orderItems.cost}, ${t.products.cost})`,
   }).from(t.returnItems).innerJoin(t.returns, eq(t.returns.id, t.returnItems.returnId)).innerJoin(t.orderItems, eq(t.orderItems.id, t.returnItems.orderItemId)).innerJoin(t.products, eq(t.products.id, t.orderItems.productId)).innerJoin(t.orders, eq(t.orders.id, t.returns.orderId)).where(within(t.returns.refundedAt, r)).orderBy(t.returns.refundedAt, t.returnItems.id);
   const whole = new Map<number, number>();
   for (const x of rows) whole.set(x.returnId, (whole.get(x.returnId) ?? 0) + x.price * x.qty);
   return rows.map(({ refund, itemsTotal, orderDiscount, ...x }) => {
     const back = (refund * x.price * x.qty) / whole.get(x.returnId)!;
-    const rate = gstRate(x.price - (orderDiscount * x.price) / itemsTotal);
+    const rate = gstRate(x.price - (orderDiscount * x.price) / itemsTotal, x.category);
     return { ...x, back, rate, gst: gstIn(back, rate) };
   });
 }
@@ -102,9 +103,12 @@ export async function report(db: Db, r: Range) {
   const add = <T>(list: T[], f: (x: T) => number) => list.reduce((a, x) => a + f(x), 0);
   const goods = add(lines, (l) => l.price * l.qty), coupons = add(lines, (l) => l.discount), delivery = add(lines, (l) => l.delivery);
   const refunded = add(refunds, (x) => x.back);
-  const gst = [store.gst.low, store.gst.high].map((rate) => {
+  /* The two rates for clothing are always listed. Others only when something was sold or refunded at them. */
+  const { upTo, low, high, fixed } = store.gst;
+  const gst = [...new Set([low, high, ...[...lines, ...refunds].map((x) => x.rate)])].map((rate) => {
+    const pieces = [...(rate === low ? [`clothing up to ${inr(upTo)}`] : []), ...(rate === high ? [`clothing over ${inr(upTo)}`] : []), ...Object.keys(fixed).filter((c) => fixed[c] === rate && [...lines, ...refunds].some((x) => x.category === c)).map((c) => c.toLowerCase())].join(", ");
     const s = lines.filter((l) => l.rate === rate), b = refunds.filter((x) => x.rate === rate);
-    return { rate, sold: add(s, (l) => l.paid + l.delivery), soldGst: add(s, (l) => l.gst), back: add(b, (x) => x.back), backGst: add(b, (x) => x.gst) };
+    return { rate, on: pieces[0].toUpperCase() + pieces.slice(1), sold: add(s, (l) => l.paid + l.delivery), soldGst: add(s, (l) => l.gst), back: add(b, (x) => x.back), backGst: add(b, (x) => x.gst) };
   });
   const tax = add(gst, (g) => g.soldGst - g.backGst);
 

@@ -22,7 +22,7 @@ async function Orders({ searchParams }: Pick<PageProps<"/account/orders">, "sear
     <AccountFrame here="/account/orders" customer={customer}>
       {loose > 0 && <AddOrders count={loose} />}
       {orders.length ? <section><p className="count">{plural(total, "order", "orders")}, newest first</p><OrderList orders={orders} /><Pages page={page} pages={Math.ceil(total / SIZE)} href={(n) => `/account/orders?page=${n}`} /></section>
-        : <div className="empty"><p>You have not ordered yet. Orders you place while signed in appear here.</p><Link className="btn" href="/shop">See all clothing</Link></div>}
+        : <div className="empty"><p>You have not ordered yet. Orders you place while signed in appear here.</p><Link className="btn" href="/shop">See all products</Link></div>}
     </AccountFrame>
   );
 }

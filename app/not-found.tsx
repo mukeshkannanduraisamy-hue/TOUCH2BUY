@@ -10,7 +10,7 @@ export default function NotFound() {
       <div className="wrap empty">
         <h1>We can’t find that page</h1>
         <p>The link may be old, or the page may have moved.</p>
-        <Link className="btn" href="/shop">See all clothing</Link>
+        <Link className="btn" href="/shop">See all products</Link>
       </div>
     </SiteFrame>
   );

@@ -144,8 +144,12 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 /* Categories */
 .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--gutter); padding-top: var(--s1); }
 .cat-grid a { display: block; }
-.cat-grid h2 { font-size: 24px; line-height: 32px; margin-top: var(--s1); }
-.cat-grid a:hover h2 { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.cat-grid :is(h2, h3) { font: 400 24px/32px var(--font-heading); margin-top: var(--s1); }
+.cat-grid a:hover :is(h2, h3) { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.cat-jump { display: flex; flex-wrap: wrap; gap: 0 var(--s3); }
+.cat-jump a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.cat-parts { display: grid; gap: var(--s6) var(--gutter); }
+.cat-part { min-width: 0; scroll-margin-top: calc(var(--header) + var(--s2)); }
 .cat-outfit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); padding-top: var(--s4); }
 .cat-more { display: grid; gap: var(--s4) var(--gutter); padding-top: var(--s4); }
 .cat-more ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gutter); border-top: 1px solid var(--line); margin-top: var(--s2); }
@@ -236,6 +240,11 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 @media (min-width: 1024px) {
   .page { padding-top: var(--s5); }
   .cat-grid { gap: var(--s5) var(--gutter); }
+  /* A department with one or two categories shares its row. */
+  .cat-parts { grid-template-columns: 1fr 1fr; }
+  .cat-part { grid-column: span 2; }
+  .cat-part.is-small { grid-column: span 1; }
+  .is-small .cat-grid { grid-template-columns: 1fr 1fr; }
   /* The search box is narrow here, so the list under it is wider than the box */
   .suggest { left: auto; width: max(100%, 360px); }
   .cat-more { grid-template-columns: 1fr 1fr; padding-top: var(--s6); }

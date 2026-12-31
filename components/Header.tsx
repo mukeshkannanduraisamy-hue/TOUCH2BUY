@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { store } from "@/lib/config";
 import type { Menu } from "@/lib/menu";
+import { Brand } from "./Brand";
 import { CountLink } from "./CountLink";
 import { Icon } from "./Icon";
 import { MainNav } from "./MainNav";
@@ -43,7 +43,7 @@ export function Header({ tabs, menu }: { tabs?: boolean; menu: Menu }) {
       <header className="header">
         <div className="header-in">
           {!tabs && <Suspense fallback={<Link className="tap back only-mobile" aria-label="Back" href="/"><Icon name="chevron-left" /></Link>}><BackLink /></Suspense>}
-          <Link className="logo" href="/">{store.name}</Link>
+          <Link className="logo" href="/"><Brand /></Link>
           <MainNav menu={menu} />
           <div className="only-desktop search-desk"><SearchForm id="q-desk" /></div>
           <div className="tools">

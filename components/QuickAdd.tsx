@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { departmentOf } from "@/lib/departments";
+import { useMySize } from "@/lib/device-store";
 import { inStockIn, isFreeSize, leadColour } from "@/lib/format";
 import { pictureOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
@@ -23,6 +25,7 @@ export function QuickAdd({ product, colour, children, className, onChoose, does 
   const { addToBag } = useStore();
   const button = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  const mine = useMySize(product.category);
   const [open, setOpen] = useState<"sheet" | HTMLElement | null>(null);
 
   function toggle() {
@@ -42,16 +45,16 @@ export function QuickAdd({ product, colour, children, className, onChoose, does 
           <div className="pick-item"><Photo label="Photo" alt="" photo={pictureOf(product, shade)} sizes="72px" /><div><p>{product.name}</p><Price product={product} /></div></div>
           {product.colours.length > 1 && <Swatches product={product} colour={shade} onPick={setOther} />}
           {!inStockIn(product, shade) && <p className="note">Sold out in {shade.toLowerCase()}. Choose another colour.</p>}
-          <Sizes stock={product.stock[shade]} onPick={pick} />
+          <Sizes stock={product.stock[shade]} mine={mine} onPick={pick} />
           <LowStock stock={product.stock[shade]} />
-          {!isFreeSize(product) && <SizeGuideButton />}
+          {!isFreeSize(product) && <SizeGuideButton departments={[departmentOf(product.category)?.name ?? ""]} />}
         </Sheet>
       )}
       {open && open !== "sheet" && createPortal(
         <Popover title={title} titleId={titleId} opener={button} onClose={() => setOpen(null)}>
-          <Sizes stock={product.stock[shade]} onPick={pick} />
+          <Sizes stock={product.stock[shade]} mine={mine} onPick={pick} />
           <LowStock stock={product.stock[shade]} />
-          {!isFreeSize(product) && <SizeGuideButton />}
+          {!isFreeSize(product) && <SizeGuideButton departments={[departmentOf(product.category)?.name ?? ""]} />}
         </Popover>, open)}
     </>
   );

@@ -24,6 +24,15 @@ Updated 31 December 2026. Marks: PASS built and tested. BLOCKED built, but close
 | 16 | Banner sarees are products | PASS | |
 | 17 | Size finder | PASS | |
 
+## Departments and pictures
+
+| What | Mark | What was done |
+|---|---|---|
+| Women, Men, Kids, Accessories | PASS | Menus, lists, filters, search, sizes, size guides, office, GST |
+| Pictures for 18 of 45 sample pieces | PASS | One for each colour, made with AI, marked as samples |
+| Pictures for the other 27 | PENDING | Drawings. Making more needs the full Higgsfield connector, or real photos |
+| Product video | PENDING | Asked, not decided |
+
 ## The store office
 
 | Page | Mark | What it does |
@@ -55,12 +64,13 @@ Set them in Vercel under Project, Settings, Environment Variables. `.env.example
 - Free delivery over ₹999, else ₹79. Cash on Delivery up to ₹5,000. Returns within 7 days.
 - At most 5 orders a day for each mobile number, and 40 pieces for each order.
 - The delivery charge is not returned with a refund, even when a piece arrives damaged.
-- GST at 5% up to ₹2,500 and 18% above. An accountant must confirm this before anything is filed.
-- Brand name, business details, grievance officer, policy texts. They are in [brackets] on the site.
+- GST at 5% up to ₹2,500 and 18% above. Jewellery at 3% and bags at 18%. An accountant must confirm these before anything is filed.
+- Whether men's and children's clothing, jewellery and bags are really going to be sold. Their pieces are samples.
+- Business details, grievance officer, policy texts. They are in [brackets] on the site.
 
 ## Not built
 
 - PENDING: coupons in the office. They are in the database but have no page.
 - PENDING: reviews by customers. The ones shown are samples and say so.
 - PENDING: messages to shoppers when an order is sent.
-- PENDING: product photos. The drawings stay until photos are added in the office.
+- PENDING: product photos. The sample pictures stay until photos are added in the office.

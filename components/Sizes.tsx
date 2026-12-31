@@ -1,11 +1,10 @@
 "use client";
 
-import { useMySize } from "@/lib/device-store";
 import { lowStockText } from "@/lib/format";
 import type { SizeStock } from "@/lib/types";
 
-export function Sizes({ stock, chosen, onPick }: { stock: SizeStock; chosen?: string | null; onPick: (size: string) => void }) {
-  const mine = useMySize();
+/** `mine` is the shopper’s own size from the size guide, when it is known and applies to this piece. */
+export function Sizes({ stock, chosen, mine, onPick }: { stock: SizeStock; chosen?: string | null; mine?: string | null; onPick: (size: string) => void }) {
   return (
     <div className="sizes">
       {Object.entries(stock).map(([size, left]) => (

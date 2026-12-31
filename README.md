@@ -1,6 +1,6 @@
 # TOUCH2BUY
 
-An online store for Indian women's fashion, and the office to run it. Next.js, TypeScript, Tailwind and PostgreSQL. Pays with Razorpay or Cash on Delivery.
+An online store for Indian fashion, and the office to run it. Next.js, TypeScript, Tailwind and PostgreSQL. Pays with Razorpay or Cash on Delivery.
 
 ```
 npm install

@@ -1,18 +1,19 @@
-/* The saree rail. --u is one drawing unit across, --v one unit down: a wide screen shows wider sarees, not longer ones.
-   Each picture is anchored at its lower end and runs up behind the rail, so it can slide down without a gap. */
-.saree-rail { --u: 0.52px; --v: 0.52px; --drop: 24px; position: relative; overflow: hidden; background: var(--soft); height: calc(640 * var(--v)); }
-.saree-rail::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--ink); z-index: 5; }
-.saree-rail ul { display: flex; height: 100%; overflow: auto hidden; scrollbar-width: none; }
-.saree-rail li { flex: none; width: calc(163 * var(--u)); height: calc(var(--long-phone) * var(--v)); position: relative; }
-.saree-rail li:last-child { width: calc(180 * var(--u)); }
-.saree-rail a { position: absolute; inset: 0; transition: transform var(--ease); }
-.saree-rail img { position: absolute; left: calc(-8 * var(--u)); bottom: calc(-20 * var(--u)); width: calc(192 * var(--u)); max-width: none; height: auto; }
-.saree-rail li:has(:focus-visible, .is-down) { z-index: 3; }
-.saree-rail :is(a:focus-visible, .is-down) { transform: translateY(var(--drop)); }
-.saree-rail a:focus-visible { outline-offset: -4px; }
-.swing { position: absolute; left: 0; bottom: var(--s4); min-width: 100%; background: var(--white); border: 1px solid var(--ink); padding: var(--s1); font-size: var(--text-s); line-height: 16px; opacity: 0; transition: opacity var(--ease); }
+/* The saree rail: one picture, and a strip over each saree that leads to it. The picture always hangs from the top and fills the space.
+   On a phone it starts at the first saree and slides sideways. On a tablet its right side meets the edge of the screen.
+   --tall is the picture, which keeps each saree wide enough for a finger. On a phone the foot of it is cut off, so that the button below shows. */
+.saree-rail { --tall: 440px; position: relative; height: 336px; background: var(--line); overflow: hidden; }
+.saree-scroll { height: 100%; overflow: auto hidden; scrollbar-width: none; }
+.saree-photo { position: relative; width: calc(var(--tall) * 2); height: var(--tall); margin-left: max(var(--tall) * -0.785, 100vw - var(--tall) * 2); }
+.saree-photo img { object-fit: cover; object-position: 0 0; }
+.saree-photo li { position: absolute; inset: 0 auto 0 var(--from); width: var(--wide); }
+.saree-photo a { position: absolute; inset: 0; }
+.saree-photo a:focus-visible { outline-offset: -3px; background: none; }
+.saree-photo i { position: absolute; top: var(--dot); left: 50%; width: 24px; height: 24px; margin: -12px; border-radius: 50%; border: 7px solid var(--white); background: var(--emerald); outline: 1px solid var(--ink); transition: background-color var(--ease); }
+.saree-photo li:has(:focus-visible, .is-picked) { z-index: 3; }
+.swing { position: absolute; left: 50%; top: calc(var(--dot) + 24px); width: 144px; margin-left: -72px; background: var(--white); border: 1px solid var(--ink); padding: var(--s1); font-size: var(--text-s); line-height: 16px; opacity: 0; visibility: hidden; transition: opacity var(--ease), visibility var(--ease); }
 .swing b { display: block; margin-top: 4px; }
-.saree-rail :is(a:focus-visible, .is-down) .swing { opacity: 1; }
+.saree-photo :is(a:focus-visible, .is-picked) .swing { opacity: 1; visibility: visible; }
+.saree-photo :is(a:focus-visible, .is-picked) i { background: var(--ink); }
 .banner-text { display: grid; gap: var(--s2); justify-items: start; padding-block: var(--s3); }
 .banner h1 { font-size: 40px; line-height: 48px; }
 .banner .btn { margin-top: var(--s1); }
@@ -40,8 +41,9 @@
 .featured { background: var(--soft); margin-block: calc(var(--section) / 2); }
 .featured-photo { position: relative; container-type: size; aspect-ratio: 1; overflow: hidden; }
 .photo-feature { aspect-ratio: auto; height: 100%; }
-/* Follows the piece in the photo however the photo is cropped. The photo is 1200 by 1000. */
-.spot { --s: max(100cqw / 1200, 100cqh / 1000); position: absolute; left: calc(50cqw + (var(--x) * 12 - 600) * var(--s) - 22px); top: calc(50cqh + (var(--y) * 10 - 500) * var(--s) - 22px); }
+/* Fills its frame and keeps its own shape, so a mark placed in percent stays on its piece however the photo is cropped. */
+.scene { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); }
+.spot { position: absolute; margin: -22px; }
 .spot i { width: 28px; height: 28px; border-radius: 50%; border: 8px solid var(--white); background: var(--emerald); outline: 1px solid var(--ink); transition: background-color var(--ease); }
 .spot span { position: absolute; top: 44px; left: 50%; width: 176px; margin-left: -88px; background: var(--white); border: 1px solid var(--ink); padding: var(--s1); font-size: var(--text-s); line-height: 16px; opacity: 0; visibility: hidden; transition: opacity var(--ease), visibility var(--ease); }
 .spot span b { display: block; margin-top: 4px; }
@@ -75,16 +77,17 @@
 .trust h3 { font-weight: 600; }
 .trust p { font-size: var(--text-s); line-height: 20px; color: var(--ink-secondary); }
 
-@media (min-width: 768px) { .rail { grid-auto-columns: 30vw; } .featured-photo { aspect-ratio: 4 / 3; } .saree-rail { --u: calc(100vw / 1100); --v: 0.62px; } }
+@media (min-width: 768px) { .rail { grid-auto-columns: 30vw; } .featured-photo { aspect-ratio: 4 / 3; } .saree-rail { --tall: 520px; height: var(--tall); } }
 @media (min-width: 1024px) {
   .banner { position: relative; }
-  .saree-rail { --u: calc(100vw / 1440); --v: max(0.75px, min(100vw / 1440, 1.15px)); --drop: 24px; height: calc(620 * var(--v)); }
-  .saree-rail ul { overflow: hidden; }
-  .saree-rail li { height: calc(var(--long) * var(--v)); }
-  /* The text lies over the sarees behind it, so only its button takes the pointer. */
-  .banner-over { position: absolute; inset: auto 0 0; pointer-events: none; }
+  /* As tall as the picture is at this width, and never taller than what is left of the window */
+  .saree-rail { --tall: clamp(480px, 50vw, max(480px, 100dvh - 152px)); }
+  .saree-scroll { overflow: hidden; }
+  .saree-photo { width: 100%; height: 50vw; min-height: 100%; margin: 0; }
+  /* The left of the picture is an empty wall, kept for these words. */
+  .banner-over { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; }
   .banner-over .btn { pointer-events: auto; }
-  .banner-text { width: 44%; padding: 0 0 var(--s4); }
+  .banner-text { width: 36%; padding: 0; }
   .tiles { grid-template-columns: repeat(6, 1fr); gap: var(--gutter); }
 
   .arrivals { display: grid; grid-template-columns: calc((100% - 120px) / 4 - 2px) 1fr; gap: var(--gutter); padding-left: max(var(--margin), (100vw - 1440px) / 2 + var(--margin)); }
@@ -126,12 +129,12 @@
 }
 
 @media (min-width: 1200px) { .banner h1 { font-size: 48px; line-height: 56px; } }
-@media (min-width: 1280px) { .banner h1 { font-size: 56px; line-height: 64px; } .banner-text { padding-bottom: var(--s5); } .saree-rail { --drop: 32px; } }
-@media (min-width: 1440px) { .banner h1 { font-size: 64px; line-height: 72px; } .banner-text { padding-bottom: var(--s8); } }
+@media (min-width: 1280px) { .banner h1 { font-size: 56px; line-height: 64px; } }
+@media (min-width: 1440px) { .banner h1 { font-size: 64px; line-height: 72px; } }
 @media (hover: hover) {
-  .saree-rail li:hover { z-index: 3; }
-  .saree-rail a:hover { transform: translateY(var(--drop)); }
-  .saree-rail a:hover .swing { opacity: 1; }
+  .saree-photo li:hover { z-index: 3; }
+  .saree-photo a:hover .swing { opacity: 1; visibility: visible; }
+  .saree-photo a:hover i { background: var(--ink); }
   .spot:hover { z-index: 2; }
   .spot:hover span { opacity: 1; visibility: visible; }
   /* The list and the photo point at each other. */

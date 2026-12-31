@@ -81,3 +81,11 @@ The store office is new, so it has no "before". The orders in these pictures are
 
 ![The office on a computer](screens/office-computer.jpg)
 ![The office on a phone](screens/office-phone.jpg)
+
+## Departments and pictures
+
+31 December, after Gemini's redesign was reviewed. Its good ideas were brought in and its faults were not; [the answers](GEMINI_REVIEW_ANSWERS.md) list both. The pictures of people and sarees are made with AI and say so on the product page.
+
+![Home on a computer, before and after](screens/departments-home-computer.jpg)
+![Product on a computer, before and after](screens/departments-product-computer.jpg)
+![Home and product on a phone, before and after](screens/departments-phone.jpg)

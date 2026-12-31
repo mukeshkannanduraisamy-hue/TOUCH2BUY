@@ -28,7 +28,7 @@ Gemini's report is `docs/GEMINI_AUDIT_REPORT.md` on the branch `gemini/brand-ass
 | P2-9 Page and Razorpay taking the money together | Fixed | The stand-in now refuses it as the real one does |
 | P2-10 Rules inside the database | Fixed | New rules for coupons, prices and repeated pieces. An order with pieces cannot be deleted |
 | P2-11 Stricter script rules | Not changed | It would mean building every page for every visitor, which makes the shop slower. No text from shoppers is ever run |
-| P2-12 Search inside the database | Not changed | 32 products are read in one go and kept. Look again above about 1,000. The small ranking bug in the same point is fixed |
+| P2-12 Search inside the database | Not changed | The products are read in one go and kept. Look again above about 1,000. The small ranking bug in the same point is fixed |
 | P2-13 Slow database questions | Fixed | They stop after 20 seconds |
 
 ## What shoppers see
@@ -62,8 +62,55 @@ Gemini's report is `docs/GEMINI_AUDIT_REPORT.md` on the branch `gemini/brand-ass
 
 ## The logo, the loader and the demo page
 
-Nothing of these is in the shop yet.
+- **Logo**: the green “2” is now in the shop's name and in the browser tab, in the shop's own colours. The gold, the ivory and the spaced capital tagline are outside the approved design and were left out.
+- **Loading screen**: not used. It covers the shop for one and a half to three seconds on a first visit, and without JavaScript it never goes away.
+- **Demo page** (`TOUCH2BUY_Storefront.html`): a separate page that is not connected to stock, orders or payments.
 
-- **Logo**: the green “2” is clear and can be used. Its gold, ivory and spaced capital taglines are outside the approved design, so it would go in with the shop's own colours and without a tagline.
-- **Loading screen**: not recommended. It covers the shop for one and a half to three seconds on a first visit, and without JavaScript it never goes away.
-- **Demo page** (`TOUCH2BUY_Storefront.html`): a separate page that is not connected to stock, orders or payments. Its pictures look computer-made and the file does not say where they come from. They do not show your products, so they must not be used as product photos.
+# Answers to Gemini's redesign
+
+This is the second round: the branch `gemini/ui-ux-redesign`, version `d9d5888`, pull request 2. It was built, run and looked at on 31 December, once without a database and once with its own new one. Its branch was not changed.
+
+**It should not be merged.** It started from the shop of 30 December (`b6dbf9f`), before accounts, the office, returns and the payment repairs. 43 files disagree with the shop as it is now, and settling them its way would undo that work. What was good in it was brought over and repaired instead.
+
+## What it says about itself
+
+| Claim | Checked |
+|---|---|
+| It builds, with no type or lint errors | True |
+| No script errors, nothing sticks out sideways | True on 9 pages at 390 and 1440 |
+| Its order tests pass | Not run again |
+
+## What goes wrong when it is used
+
+| Found | Why | In this shop |
+|---|---|---|
+| With a database, every photo disappears | The database has no place for its photos, brands or descriptions | Photos come from the product's number, or from the office. They show with and without a database |
+| With a database, Men and Kids are empty | The department was never saved | A category belongs to one department, so nothing extra has to be saved |
+| All colour dots are blank | It asks for colours by names that do not exist | Dots work, and are tested |
+| One maroon photo for every colour | One photo for each product | 42 pictures, one for each colour, made from its 18 |
+| “Buy Now” does nothing when the bag already holds the most allowed | The refusal is ignored | “Buy now” goes to checkout |
+| Coupons are offered that may not exist | The codes are written into the page | Coupons are checked against the database |
+| `/admin` shows sales of ₹86,058, 30 orders and 20 customers to anyone | The figures are invented and there is no sign-in | The office needs a sign-in, and its figures come from orders |
+| Invented ratings, brands and “Most viewed” | Written into the page | Samples say they are samples. Nothing else is claimed |
+| Gold and ivory, gradients, spaced capitals, 12px text, a loading screen, two bars on a phone | Outside the approved design | Not brought in |
+
+## What was brought over
+
+| From Gemini | Changed on the way |
+|---|---|
+| Pictures of 18 women's pieces, the saree rail and the block-print table | Recoloured, so that the picture matches the colour that is chosen. They say “Sample picture made with AI” everywhere, and are never shown as photos of the product or as customers' photos |
+| Men, Kids and Accessories in the menu | 13 sample pieces, filters, search words, sizes in years for children, size guides, GST by category, the office. A department with nothing in it is not shown |
+| The name with the green “2” | Without gold and tagline |
+
+## What was not brought over
+
+- **29 photos of men, children and jewellery.** The file says they come from Pexels but gives no links, so their licence cannot be checked. These pieces have drawings.
+- **More pictures made with AI.** 14 women's pieces and all of the new departments still have drawings. Nothing connected here could make pictures.
+
+## Found in this shop while doing it, and fixed
+
+- Every free-size piece, even earrings, was said to be “2.3 m long, 0.9 m wide”.
+- A line about the height of the model was made up.
+- GST for clothing would have been used for jewellery and bags.
+- A shopper's own women's size would have been marked on men's clothing.
+- The office could have saved a woman's kurta in a child's size, if the form was sent by hand.

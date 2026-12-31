@@ -10,31 +10,34 @@ import { getHomeReviews, getProducts } from "@/lib/catalogue";
 import { OCCASIONS, store } from "@/lib/config";
 import { canBuild, slots } from "@/lib/outfit";
 import { inr, leadColour, plural, productHref, sizeText, slugify } from "@/lib/format";
-import { categoryMenu, lowest } from "@/lib/menu";
-import { BLOCK_PRINT, IN_PHOTO, pictureOf, picturesOf } from "@/lib/pictures";
+import { departmentMenu, lowest } from "@/lib/menu";
+import { BLOCK_PRINT, pictureOf, picturesOf } from "@/lib/pictures";
 import { sareeRail } from "@/lib/rail";
 
 /* One outfit for each occasion. If it is no longer sold, the first piece for that occasion takes its place. */
 const LOOKS: Record<string, [id: string, colour: string]> = {
-  Wedding: ["p12", "Maroon"], Festive: ["p01", "Rust"], Office: ["p14", "Olive"], Casual: ["p04", "Sage"], Party: ["p31", "Black"],
+  Wedding: ["p12", "Ivory"], Festive: ["p01", "Rust"], Office: ["p14", "Olive"], Casual: ["p04", "Sage"], Party: ["p31", "Black"],
 };
 
 export default async function Home() {
   const [products, reviews] = await Promise.all([getProducts(), getHomeReviews()]);
-  const categories = categoryMenu(products);
+  /* Six tiles: the first department's categories, then one for each other department. */
+  const [first, ...others] = departmentMenu(products);
+  const tiles = first ? [...first.categories.slice(0, 6 - others.length), ...others] : [];
+  const kinds = first ? [first, ...others].reduce((a, d) => a + d.categories.length, 0) : 0;
   const sarees = products.filter((p) => p.category === "Sarees");
   const fresh = products.filter((p) => p.newRank).sort((a, b) => a.newRank! - b.newRank!);
   const best = products.filter((p) => p.bestRank).sort((a, b) => a.bestRank! - b.bestRank!);
   const prints = products.filter((p) => /block-print/i.test(p.name));
-  const inPhoto = IN_PHOTO.flatMap(({ id, ...spot }) => { const p = prints.find((x) => x.id === id); return p ? [{ p, ...spot }] : []; });
+  const inPhoto = BLOCK_PRINT.spots.flatMap(({ id, ...spot }) => { const p = prints.find((x) => x.id === id && x.drawn); return p ? [{ p, ...spot }] : []; });
 
-  /* The banner is about the sample sarees. A shop with its own products opens with a plain heading until it has a banner of its own. */
+  /* The banner is a picture of the sample sarees. A shop with its own products opens with a plain heading until it has a banner of its own. */
   const rail = sareeRail(products);
   if (!products.length) return <div className="wrap page empty"><h1>{store.name} opens soon</h1><p>The first pieces are being added. Nothing is for sale yet.</p></div>;
 
   return (
     <>
-      {rail.every((s) => !s.product) ? <section className="wrap empty"><h1>Women’s clothing</h1><p>{plural(products.length, "style", "styles")} from {lowest(products)}.</p><Link className="btn" href="/shop">See all clothing</Link></section> : <section className="banner" id="banner">
+      {!rail.length ? <section className="wrap empty"><h1>{others.length ? store.name : first.title}</h1><p>{plural(products.length, "style", "styles")} from {lowest(products)}.</p><Link className="btn" href="/shop">See all products</Link></section> : <section className="banner" id="banner">
         <SareeRail sarees={rail} />
         <div className="wrap banner-over"><div className="banner-text">
           <h1>Sarees for Pongal and Sankranti</h1>
@@ -44,9 +47,9 @@ export default async function Home() {
       </section>}
 
       <section className="wrap section" id="categories">
-        <div className="head-row"><h2>Shop by category</h2>{categories.length > 6 && <Link className="link" href="/categories">All {categories.length} categories</Link>}</div>
+        <div className="head-row"><h2>Shop by category</h2>{kinds > tiles.length - others.length && <Link className="link" href="/categories">All {kinds} categories</Link>}</div>
         <ul className="tiles">
-          {categories.slice(0, 6).map((c) => (
+          {tiles.map((c) => (
             <li key={c.name}><Link href={c.href}><Photo label={c.name} alt="" photo={c.photo} sizes="(min-width: 1024px) 17vw, 33vw" /><b>{c.name}</b><span>From {c.from}</span></Link></li>
           ))}
         </ul>
@@ -75,8 +78,8 @@ export default async function Home() {
 
       {inPhoto.length > 0 && <section className="featured" id="featured">
         <div className="featured-photo">
-          <Photo alt={BLOCK_PRINT.alt} photo={BLOCK_PRINT} className="photo-feature" sizes="(min-width: 1024px) 60vw, 100vw" />
-          {inPhoto.map(({ p, colour, x, y }) => <Link key={p.id} className="tap spot" href={productHref(p, colour)} data-spot={p.id} aria-label={`${p.name}, ${inr(p.price)}, in this photo`} style={{ "--x": x, "--y": y } as React.CSSProperties}><i /><span>{p.name}<b>{inr(p.price)}</b></span></Link>)}
+          <div className="scene" style={{ "--ratio": BLOCK_PRINT.ratio } as React.CSSProperties}><Photo alt={BLOCK_PRINT.photo.alt} photo={BLOCK_PRINT.photo} className="photo-feature" sizes="(min-width: 1024px) 70vw, 120vw" />
+          {inPhoto.map(({ p, colour, x, y }) => <Link key={p.id} className="tap spot" href={productHref(p, colour)} data-spot={p.id} aria-label={`${p.name}, ${inr(p.price)}, in this photo`} style={{ left: `${x}%`, top: `${y}%` }}><i /><span>{p.name}<b>{inr(p.price)}</b></span></Link>)}</div>
         </div>
         <div className="featured-text">
           <h2>The block-print edit</h2>
@@ -92,15 +95,15 @@ export default async function Home() {
       </section>}
 
       {best.length > 0 && <section className="wrap section" id="best">
-        <div className="head-row"><h2>Best sellers</h2><Link className="link" href="/shop">See all clothing</Link></div>
+        <div className="head-row"><h2>Best sellers</h2><Link className="link" href="/shop">See all products</Link></div>
         <div className="best-grid">{best.map((p, i) => <ProductCard key={p.id} product={p} big={i === 0} sizes={i === 0 ? "(min-width: 1024px) 50vw, 100vw" : undefined} />)}</div>
       </section>}
 
       {reviews.length > 0 && <section className="wrap section" id="reviews">
-        <div className="head-row"><h2>Customer photos and reviews</h2><p className="sample">Sample reviews. Customers’ own photos will replace the drawings.</p></div>
+        <div className="head-row"><h2>Customer reviews</h2><p className="sample">Sample reviews, with sample pictures. Customers’ own words and photos will take their place.</p></div>
         <div className="rev-grid">{reviews.map((r) => (
           <figure key={r.product.id} className="rev">
-            <Photo label="Customer photo" alt={`Customer photo of the ${r.product.name}`} photo={picturesOf(r.product, leadColour(r.product))[2]} sizes="(min-width: 1024px) 25vw, 96px" />
+            <Photo label="Customer photo" alt={`${r.product.name}. Sample picture`} photo={picturesOf(r.product, leadColour(r.product))[2]} sizes="(min-width: 1024px) 25vw, 96px" />
             <div>
               <Stars stars={r.stars} />
               <blockquote>{r.text}</blockquote>

@@ -3,22 +3,23 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { slugify } from "@/lib/format";
-import type { Menu } from "@/lib/menu";
+import type { Menu, MenuLink } from "@/lib/menu";
 import { Photo } from "./bits";
 import { Icon } from "./Icon";
 
-/** Desktop navigation. "Clothing" opens a panel with every category. It opens on click only, never by itself. */
-export function MainNav({ menu: { categories, occasions, fabrics, outfits, sale } }: { menu: Menu }) {
+/** Desktop navigation. Each department opens a panel with what is in it. Panels open on click only, never by themselves.
+    A shop with one department calls it Clothing, and has room for two categories beside it. */
+export function MainNav({ menu: { parts, sale } }: { menu: Menu }) {
   const nav = useRef<HTMLElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const close = () => setOpen(null);
+  const alone = parts.length === 1;
+  const part = parts.find((p) => p.name === open);
 
   useEffect(() => {
     if (!open) return;
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
-    const outside = (e: Event) => { if (!nav.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(null); nav.current?.querySelector<HTMLElement>(`[data-menu="${open}"]`)?.focus(); } };
+    const outside = (e: Event) => { if (!nav.current?.contains(e.target as Node)) setOpen(null); };
     document.addEventListener("keydown", key);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
@@ -30,9 +31,9 @@ export function MainNav({ menu: { categories, occasions, fabrics, outfits, sale 
     return (
       <>
         {item(["New in", "/shop?sort=new"])}
-        {categories.length > 0 && <button ref={button} type="button" data-menu aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>Clothing<Icon name="chevron-down" /></button>}
-        {categories.slice(0, 2).map((m) => item([m.name, m.href]))}
-        {outfits && item(["Outfits", "/outfit"])}
+        {parts.map((p) => <button key={p.name} type="button" data-menu={p.name} aria-expanded={open === p.name} aria-controls="menu" aria-current={at && [p.href, ...p.categories.map((c) => c.href)].includes(at) && !(alone && p.categories.slice(0, 2).some((c) => c.href === at)) ? "true" : undefined} onClick={() => setOpen(open === p.name ? null : p.name)}>{alone ? "Clothing" : p.name}<Icon name="chevron-down" /></button>)}
+        {alone && parts[0].categories.slice(0, 2).map((m) => item([m.name, m.href]))}
+        {alone && parts[0].outfits && item(["Outfits", "/outfit"])}
         {sale && item(["Sale", "/shop?discount=10"])}
       </>
     );
@@ -41,13 +42,15 @@ export function MainNav({ menu: { categories, occasions, fabrics, outfits, sale 
   return (
     <nav ref={nav} className="nav only-desktop" aria-label="Main">
       <Suspense fallback={links()}><Current>{links}</Current></Suspense>
-      {open && (
-        <div id="menu" className="menu"><div className="wrap menu-in">
-          <ul className="menu-tiles">{categories.map((m) => (
-            <li key={m.name}><Link href={m.href} onClick={close}><Photo label={m.name} alt="" photo={m.photo} sizes="120px" /><b>{m.name}</b></Link></li>
-          ))}</ul>
-          {occasions.length > 0 && <div><h2>By occasion</h2><ul>{occasions.map((o) => <li key={o}><Link href={`/shop?occasion=${slugify(o)}`} onClick={close}>{o}</Link></li>)}</ul></div>}
-          {fabrics.length > 0 && <div><h2>By fabric</h2><ul>{fabrics.map((f) => <li key={f}><Link href={`/shop?fabric=${slugify(f)}`} onClick={close}>{f}</Link></li>)}</ul></div>}
+      {part && (
+        <div id="menu" key={part.name} className="menu"><div className="wrap menu-in">
+          <div>
+            <ul className="menu-tiles">{part.categories.map((m) => (
+              <li key={m.name}><Link href={m.href} onClick={close}><Photo label={m.name} alt="" photo={m.photo} sizes="120px" /><b>{m.name}</b></Link></li>
+            ))}</ul>
+            <p className="menu-more"><Link className="link" href={part.href} onClick={close}>All {part.title.toLowerCase()}</Link>{part.outfits && !alone && <Link className="link" href="/outfit" onClick={close}>Build an outfit</Link>}</p>
+          </div>
+          {[["By occasion", part.occasions], ["By fabric", part.fabrics]].map(([title, links]) => links.length > 0 && <div key={title as string}><h2>{title as string}</h2><ul>{(links as MenuLink[]).map((l) => <li key={l.name}><Link href={l.href} onClick={close}>{l.name}</Link></li>)}</ul></div>)}
         </div></div>
       )}
     </nav>

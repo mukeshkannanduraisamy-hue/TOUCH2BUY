@@ -1,3 +1,4 @@
+import { departmentOf } from "./departments.ts";
 import type { Product } from "./types.ts";
 
 /* Spellings people really type, mapped to the words used in the catalogue. */
@@ -6,8 +7,10 @@ const SAME: Record<string, string> = {
   chunni: "dupatta", chunri: "dupatta", stole: "dupatta", pant: "trouser", pants: "trouser", palazo: "palazzo", plazo: "palazzo", coord: "co-ord", chikan: "chikankari", lucknowi: "chikankari",
   kanjeevaram: "kanchipuram", kanjivaram: "kanchipuram", pattu: "silk", blockprint: "block-print", formal: "office", marriage: "wedding", bridal: "wedding", shaadi: "wedding",
   blue: "indigo", yellow: "mustard", pink: "rose", red: "maroon", green: "olive", cream: "ivory", gown: "dress", frock: "dress",
+  tshirt: "t-shirt", tshirts: "t-shirt", tee: "t-shirt", tees: "t-shirt", pajama: "pyjama", payjama: "pyjama", pyjamas: "pyjama", jhumki: "jhumka", jhumkas: "jhumka", earing: "earring", purse: "bag", handbag: "bag", jewelry: "jewellery", jewelery: "jewellery",
+  ladies: "women", lady: "women", woman: "women", womens: "women", female: "women", mens: "men", man: "men", gents: "men", male: "men", children: "kid", childrens: "kid", child: "kid",
 };
-const SKIP = new Set(["for", "in", "with", "and", "the", "a", "of", "women", "womens", "ladies"]);
+const SKIP = new Set(["for", "in", "with", "and", "the", "a", "of"]);
 
 const split = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[’']/g, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** "Dresses" and "dress", "sarees" and "saree" count as the same word. */
@@ -24,13 +27,17 @@ function near(a: string, b: string) {
 
 export const wordsOf = (q: string) => split(q).filter((w) => !SKIP.has(w)).flatMap((w) => split(SAME[w] ?? w)).map(stem);
 
+/* What shoppers call each department. A piece for children that is not named for boys or girls suits both. */
+const CALLED: Record<string, string[]> = { Women: ["women"], Men: ["men"], Kids: ["kid"], Accessories: ["accessory", "accessorie"] };
+const departmentWords = (p: Product) => { const d = departmentOf(p.category)?.name ?? ""; return [...(CALLED[d] ?? []), ...(d === "Kids" && !/girl|boy/i.test(p.name) ? ["boy", "girl"] : [])]; };
+
 /** How well a product fits the words, or 0 when any word is missing. A match in the name counts most. */
 function score(p: Product, words: string[], typos: boolean) {
   const name = split(p.name).map(stem);
-  const other = [p.category, p.fabric, ...p.colours, ...p.occasions].flatMap(split).map(stem);
+  const other = [p.category, p.fabric, ...p.colours, ...p.occasions].flatMap(split).map(stem).concat(departmentWords(p));
   let total = 0;
   for (const w of words) {
-    const fits = (list: string[]) => (list.includes(w) ? 3 : list.some((x) => x.startsWith(w)) ? 2 : typos && w.length >= 5 && list.some((x) => near(w, x)) ? 1 : 0);
+    const fits = (list: string[]) => (list.includes(w) ? 3 : w.length > 1 && list.some((x) => x.startsWith(w)) ? 2 : typos && w.length >= 5 && list.some((x) => near(w, x)) ? 1 : 0);
     const best = Math.max(fits(name) * 2, fits(other));
     if (!best) return 0;
     total += best;

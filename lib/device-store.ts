@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { departmentOf } from "./departments";
 import { ORDER_NUMBER } from "./order-number";
 import { sizeFor, type Fit } from "./sizes";
 import type { BagLine } from "./types";
@@ -60,8 +61,8 @@ export const sameLine = (a: Omit<BagLine, "qty">, b: Omit<BagLine, "qty">) => a.
 /** Changes the quantity of one line. 0 takes it out. */
 export const setQty = (line: Omit<BagLine, "qty">, qty: number) => bagStore.set(bagStore.get().flatMap((l) => (!sameLine(l, line) ? [l] : qty > 0 ? [{ ...l, qty }] : [])));
 
-/** The size the size guide worked out on this device, or null. */
-export function useMySize() {
+/** The size the size guide worked out on this device, or null. The size finder is for women’s sizes, so it says nothing about anything else. */
+export function useMySize(category: string) {
   const fit = useDeviceStore(fitStore);
-  return fit && sizeFor(fit).size;
+  return fit && departmentOf(category)?.name === "Women" ? sizeFor(fit).size : null;
 }

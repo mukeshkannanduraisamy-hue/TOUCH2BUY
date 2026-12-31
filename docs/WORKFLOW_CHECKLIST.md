@@ -9,6 +9,7 @@ Done on 31 December 2026 in Chromium, with a test database and stand-ins for Raz
 | Workflow | Mark | How it was checked |
 |---|---|---|
 | Home to category to product | PASS | Walked, and tested |
+| Men, Kids and Accessories: menu, list, sizes, size guide, into the bag | PASS | Looked at from 360 to 1440, tested at 1440 and 390 |
 | Filter, sort, clear, and Back keeps them | PASS | Walked, and tested |
 | Search, suggestions, no results | PASS | Walked, and tested |
 | Colour, size, size guide, delivery date | PASS | Walked, and tested |

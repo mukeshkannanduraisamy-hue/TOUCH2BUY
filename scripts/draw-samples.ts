@@ -286,6 +286,23 @@ const DRAW: Record<string, (c: string, back: boolean) => string> = {
   p30: (c, b) => dupatta({ colour: dye(c), print: "buta" }, "print", b),
   p31: (c, b) => saree({ cloth: { colour: dye(c), print: "sequin" }, edge: dark(dye(c)) ? GREY : IVORY, width: 12, blouse: { colour: dye(c), print: "sequin" } }, b),
   p32: (c, b) => saree({ cloth: { colour: dye(c), print: "brocade" }, edge: ZARI, temple: true, rich: true, width: 34, blouse: { colour: dye("Teal"), print: "brocade" } }, b),
+  p33: (c, b) => top({ cloth: { colour: dye(c) }, back: b, neck: "stand", shoulder: 122, chest: 120, waist: 118, hem: 132, len: 660, slit: 130, sleeve: { len: 334, w: 64, out: 86, end: 46 }, buttons: [134, 262, 4] }),
+  p34: (c, b) => { const d = dye(c); return place(74, 236, 0.75, trousers({ cloth: { colour: IVORY }, back: b, hem: 96, gap: 10, elastic: true, len: 700 })) + top({ cloth: { colour: d, print: "butis", motif: c === "Mustard" ? dye("Maroon") : ZARI }, back: b, neck: "stand", shoulder: 122, chest: 118, waist: 116, hem: 128, len: 560, slit: 120, sleeve: { len: 326, w: 62, out: 84, end: 46 }, buttons: [134, 262, 4] }); },
+  p35: (c, b) => { const d = dye(c); return place(-114, 16, 1.38, top({ cloth: { colour: d, print: "buta" }, back: b, neck: "collar", shoulder: 124, chest: 122, waist: 120, hem: 122, len: 450, arm: 250, sleeve: { len: 138, w: 80, out: 50, end: 76 }, buttons: [134, 424, 6], curve: 4 })); },
+  p36: (c, b) => { const d = dye(c); return place(-78, 40, 1.26, top({ cloth: { colour: d, print: "linen" }, back: b, neck: "collar", shoulder: 122, chest: 120, waist: 118, hem: 120, len: 480, sleeve: { len: 306, w: 60, out: 74, end: 44 }, buttons: [134, 450, 7], curve: 22, inside: b ? "" : seam("M336 186h56v56l-28 12-28-12z", d, 1.8), over: both(seam("M452 401L484 392", d, 2)) })); },
+  p37: (c, b) => place(-150, 0, 1.5, top({ cloth: { colour: dye(c) }, back: b, neck: "round", neckW: 48, neckD: 34, shoulder: 112, chest: 108, waist: 106, hem: 108, len: 446, arm: 236, sleeve: { len: 116, w: 62, out: 42, end: 60 }, curve: 5 })),
+  p38: (c, b) => trousers({ cloth: { colour: dye(c), print: "linen" }, back: b, hem: 92, gap: 16, waist: 86, hip: 106, pleats: true, crease: true }),
+  p39: (c, b) => place(102, 300, 0.66, trousers({ cloth: { colour: IVORY }, back: b, hem: 92, gap: 12, elastic: true, len: 660 })) + place(0, 40, 1, top({ cloth: { colour: dye(c) }, back: b, neck: "stand", shoulder: 104, chest: 106, waist: 108, hem: 134, len: 480, slit: 90, sleeve: { len: 250, w: 66, out: 74, end: 54 }, buttons: [134, 236, 4], border: "print", borderW: 18 })),
+  p40: (c, b) => { const cloth: Cloth = { colour: dye(c), print: "buta" }; const skirt = sym([[0, 330], [84, 330], [104, 410, 168, 560, 204, 690], [140, 720, 70, 726, 0, 726]]); const folds = [0.2, 0.46, 0.72].map((r) => both(seam(`M${n(300 + 84 * r)} 330C${n(300 + 104 * r)} 430 ${n(300 + 168 * r)} 590 ${n(300 + 208 * r)} 740`, cloth.colour, 1.5))).join(""); return piece(skirt, cloth, folds + trim("M80 676C160 720 230 726 300 726C370 726 440 720 520 676", "print", cloth, 48)) + top({ cloth, back: b, neck: "round", neckW: 46, neckD: 36, shoulder: 92, chest: 92, waist: 88, waistY: 300, hem: 112, len: 372, sleeve: { len: 104, w: 62, out: 42, end: 56 }, border: "print", borderW: 20, curve: 10 }); },
+  p41: (c, b) => { const d = dye(c); const tier = (y: number, w: number) => seam(`M${300 - w} ${y}C${300 - w * 0.5} ${y + 12} ${300 + w * 0.5} ${y + 12} ${300 + w} ${y}`, d, 2) + Array.from({ length: 15 }, (_, i) => { const x = 300 - w + 10 + (i * (2 * w - 20)) / 14; return seam(`M${n(x)} ${y + 8}q${i % 2 ? 3 : -3} 18 ${i % 2 ? 1 : -2} ${i % 3 ? 30 : 44}`, d, 1.2); }).join(""); return place(-60, 20, 1.2, top({ cloth: { colour: d }, back: b, neck: "round", neckW: 48, neckD: 34, shoulder: 88, chest: 92, waist: 90, waistY: 280, hem: 178, len: 540, sleeve: { len: 96, w: 62, out: 44, end: 60 }, curve: 20, inside: tier(284, 98) + tier(368, 132) + tier(456, 160) })); },
+  p42: (c, b) => place(-150, 0, 1.5, top({ cloth: { colour: dye(c) }, back: b, neck: "round", neckW: 46, neckD: 28, shoulder: 104, chest: 106, waist: 108, hem: 112, len: 420, arm: 236, sleeve: { len: 112, w: 64, out: 42, end: 64 }, curve: 5, inside: b ? "" : flower(300, 268, motifOn(dye(c)), 4.4) })),
+  p43: (c) => { const bead = dye(c); const one = (x: number) => { const ring = Array.from({ length: 11 }, (_, i) => { const at = -80 + i * 16, y = 470 + 14 * Math.sqrt(1 - (at / 90) ** 2); return `<path d="M${n(x + at)} ${n(y - 6)}v14" stroke="${INK}" stroke-width="1.4"/><circle cx="${n(x + at)}" cy="${n(y + 18)}" r="9" fill="${bead}" stroke="${INK}" stroke-width="1.6"/>`; }).join("");
+    return ring + `<path d="M${x} 196V320" stroke="${INK}" stroke-width="3"/>` + piece(`M${x - 88} 470C${x - 88} 400 ${x - 54} 330 ${x} 318C${x + 54} 330 ${x + 88} 400 ${x + 88} 470C${x + 48} 492 ${x - 48} 492 ${x - 88} 470Z`, { colour: ZARI }, seam(`M${x - 74} 408C${x - 34} 426 ${x + 34} 426 ${x + 74} 408M${x - 84} 440C${x - 40} 460 ${x + 40} 460 ${x + 84} 440`, ZARI, 2) + Array.from({ length: 7 }, (_, i) => `<circle cx="${x - 54 + i * 18}" cy="${n(396 + 8 * Math.sqrt(1 - ((i - 3) / 4) ** 2))}" r="5" fill="${bead}" stroke="${INK}" stroke-width="1.2"/>`).join("") + light(`M${x - 52} 460C${x - 50} 400 ${x - 34} 356 ${x - 10} 330L${x - 2} 334C${x - 24} 366 ${x - 34} 410 ${x - 34} 466Z`, 0.3))
+      + piece(`M${x - 40} 196A40 40 0 1 1 ${x + 40} 196A40 40 0 1 1 ${x - 40} 196Z`, { colour: ZARI }) + Array.from({ length: 10 }, (_, i) => { const a = (i * Math.PI) / 5; return `<circle cx="${n(x + 29 * Math.cos(a))}" cy="${n(196 + 29 * Math.sin(a))}" r="5" fill="${WHITE}" stroke="${INK}" stroke-width="1"/>`; }).join("") + piece(`M${x - 17} 196A17 17 0 1 1 ${x + 17} 196A17 17 0 1 1 ${x - 17} 196Z`, { colour: bead }); };
+    used.push({ colour: bead }); return one(184) + one(416); },
+  p44: (c, b) => { const cloth: Cloth = { colour: dye(c), print: "buta" }; const handle = (o: number) => `<path d="M208 300C208 ${120 + o} 236 ${84 + o} 300 ${84 + o}C364 ${84 + o} 392 ${120 + o} 392 300" fill="none" stroke="${INK}" stroke-width="25"/><path d="M208 300C208 ${120 + o} 236 ${84 + o} 300 ${84 + o}C364 ${84 + o} 392 ${120 + o} 392 300" fill="none" stroke="${cloth.colour}" stroke-width="21"/>`; return (b ? "" : `<g opacity=".7">${handle(-22)}</g>`) + piece("M118 270H482L494 706C494 716 488 722 478 722H122C112 722 106 716 106 706Z", cloth, trim("M96 722H504", "print", cloth, 54) + stitch("M118 296H482", cloth.colour) + fold("M118 270L106 722H140C132 560 136 400 150 270Z", 0.1) + fold("M440 270C452 420 452 580 440 722H500V270Z", 0.08)) + handle(0) + both(piece("M379 268H405V322H379Z", { colour: cloth.colour }, stitch("M384 274V316H400V274", cloth.colour))); },
+  p45: (c) => { const d = dye(c), cloth: Cloth = { colour: d, print: "brocade", motif: c === "Mustard" ? dye("Maroon") : ZARI }; const tassel = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="9" fill="${ZARI}" stroke="${INK}" stroke-width="1.6"/><path d="M${x - 8} ${y + 8}L${x - 13} ${y + 60}H${x + 13}L${x + 8} ${y + 8}Z" fill="${ZARI}" stroke="${INK}" stroke-width="1.6"/><path d="M${x - 5} ${y + 14}L${x - 7} ${y + 58}M${x} ${y + 14}V${y + 58}M${x + 5} ${y + 14}L${x + 7} ${y + 58}" stroke="${INK}" stroke-opacity=".5"/>`;
+    return `<path d="M252 300C232 190 256 110 300 110C344 110 368 190 348 300" fill="none" stroke="${INK}" stroke-width="7"/><path d="M252 300C232 190 256 110 300 110C344 110 368 190 348 300" fill="none" stroke="${ZARI}" stroke-width="4"/>` + piece(sym([[0, 256], [30, 262, 62, 244, 92, 250], [78, 276, 60, 296, 50, 316], [104, 350, 172, 440, 172, 540], [172, 640, 104, 700, 0, 700]]), cloth, [-60, -34, -10, 14, 38, 62].map((x) => fold(`M${300 + x * 0.7} 316C${300 + x * 1.2} 380 ${300 + x * 2} 450 ${300 + x * 2.3} 560C${300 + x * 2.2} 470 ${300 + x * 1.4} 370 ${300 + x * 0.7 + 7} 316Z`, 0.16)).join("") + trim("M128 640C180 724 240 740 300 740C360 740 420 724 472 640", "zari", { colour: d }, 40)) + `<path d="M246 316C270 326 330 326 354 316" fill="none" stroke="${INK}" stroke-width="13"/><path d="M246 316C270 326 330 326 354 316" fill="none" stroke="${ZARI}" stroke-width="9"/><path d="M262 320C240 360 226 390 222 420M338 320C360 360 374 390 378 420" fill="none" stroke="${ZARI}" stroke-width="4"/>` + tassel(222, 426) + tassel(378, 426); },
 };
 
 /** The cloth itself, one corner turned back. */
@@ -299,46 +316,14 @@ function fabric(cloth: Cloth) {
   return flat + turned;
 }
 
-/* ---------- Saree rail and featured picture ---------- */
-
-/** A saree hanging from the rail, end piece showing. It is drawn long: the page shows as much of it as it needs, from the bottom up. */
-function hang(x: number, w: number, len: number, cloth: Cloth, edge: string, rich = false, temple = false) {
-  const b = len, side = w * 0.085, r = x + w;
-  const d = `M${x} -20H${r}L${r + 3} ${b}C${r - w * 0.3} ${b + 7} ${x + w * 0.3} ${b - 5} ${x - 3} ${b + 2}Z`;
-  const band = (up: number, h: number, colour = edge) => `<path d="M${x - 10} ${n(b - up)}H${r + 10}" stroke="${colour}" stroke-width="${h}"/>`;
-  const end = band(14, 28) + band(14, 3, cloth.colour) + `<path d="M${x} ${n(b - 7)}H${r}M${x} ${n(b - 21)}H${r}" stroke="${cloth.colour}" stroke-width="4" stroke-dasharray="0 9" stroke-linecap="round"/>` + band(38, 4) + band(50, 10) + band(62, 3) + (rich ? band(84, 26) + band(84, 14, cloth.colour) + `<path d="M${x} ${n(b - 84)}H${r}" stroke="${edge}" stroke-width="8" stroke-dasharray="0 14" stroke-linecap="round"/>` + band(106, 3) : "");
-  const sides = [x, r].map((v) => `<path d="M${v} 0V${b}" stroke="${edge}" stroke-width="${n(side * 2)}"/><path d="M${v} 0V${b}" stroke="${cloth.colour}" stroke-width="${n(side * 0.9)}"/><path d="M${v} 0V${b}" stroke="${edge}" stroke-width="${n(side * 0.4)}"/>`).join("") + (temple ? temples(x + side, b - 64, x + side, 20, Math.round(b / 15), 10, edge) + temples(r - side, 20, r - side, b - 64, Math.round(b / 15), 10, edge) : "");
-  const folds = [0.24, 0.5, 0.74].map((k, i) => fold(`M${n(x + w * k)} 20C${n(x + w * k + 7)} ${b * 0.4} ${n(x + w * k - 6)} ${b * 0.7} ${n(x + w * k + 3)} ${b + 10}h${9 + i * 3}C${n(x + w * k + 6)} ${b * 0.7} ${n(x + w * k + 17)} ${b * 0.4} ${n(x + w * k + 6)} 20Z`, 0.13)).join("");
-  const tassels = Array.from({ length: 15 }, (_, i) => { const tx = n(x + 4 + (i * (w - 8)) / 14); return `<path d="M${tx} ${b - 2}v17" stroke="${INK}" stroke-width="1.2"/><path d="M${tx} ${b + 10}v9" stroke="${edge === WHITE ? GREY : edge}" stroke-width="4" stroke-linecap="round"/>`; }).join("");
-  return tassels + piece(d, cloth, sides + end + folds + fold(`M${x - 4} 0H${n(x + w * 0.07)}V${b + 9}H${x - 4}Z`, 0.16));
-}
-const maroon = dye("Maroon");
-/* The sarees in lib/rail.ts, each in the cloth of the product it stands for. */
-const HANG: Record<string, [Cloth, string, boolean?, boolean?]> = {
-  "p31-rose": [{ colour: dye("Rose"), print: "sequin" }, IVORY],
-  "p05-mustard": [{ colour: ZARI, print: "butis", motif: maroon }, maroon, true, true],
-  "p07-teal": [{ colour: dye("Teal"), print: "linen" }, ZARI],
-  "p06-rust": [{ colour: dye("Rust"), print: "checks" }, ZARI],
-  "p08-indigo": [{ colour: dye("Indigo"), print: "brocade" }, ZARI, true],
-  "p07-ivory": [{ colour: IVORY, print: "linen" }, ZARI],
-  "p05-maroon": [{ colour: maroon, print: "butis" }, ZARI, true, true],
-  "p06-black": [{ colour: INK, print: "checks" }, ZARI],
-  "p09-sage": [{ colour: dye("Sage"), print: "linen" }, WHITE],
-};
-function flatLay() {
-  const rust: Cloth = { colour: dye("Rust"), print: "buta" };
-  const under = piece("M-20 -20H1220V1020H-20Z", { colour: IVORY }, "") + `<path d="M0 0H1200V1000H0Z" fill="${IVORY}"/>` + seam("M392 0C398 300 388 700 396 1000M804 0C798 320 808 660 802 1000M0 506C360 498 820 512 1200 502", IVORY, 1);
-  const turn = (x: number, y: number, s: number, a: number, body: string) => `<g transform="translate(${x} ${y}) rotate(${a} ${300 * s} ${400 * s}) scale(${s})">${body}</g>`;
-  /* A dupatta folded in a neat stack, border at the front */
-  const stack = [0, 1, 2].map((i) => piece(`M${40 + i * 3} ${340 - i * 34}C${60 + i * 3} ${322 - i * 34} ${540 - i * 3} ${322 - i * 34} ${560 - i * 3} ${340 - i * 34}V${480 - i * 34}C${540 - i * 3} ${494 - i * 34} ${60 + i * 3} ${494 - i * 34} ${40 + i * 3} ${480 - i * 34}Z`, rust, i === 2 ? trim("M20 414H580", "print", rust, 60) : "")).join("");
-  const block = (x: number, y: number, a: number, dyeName: string) => `<g transform="translate(${x} ${y}) rotate(${a})">${piece("M0 0H104V136H0Z", { colour: dye("Beige") }, `<rect width="104" height="140" fill="${INK}" fill-opacity=".3"/>` + seam("M0 114C30 110 70 118 104 113M0 124C40 128 60 120 104 125", dye("Beige")))}${piece("M0 0H104V104H0Z", { colour: dye("Beige") }, `<rect x="9" y="9" width="86" height="86" fill="${dye(dyeName)}"/>` + flower(52, 58, dye("Beige"), 2.9))}</g>`;
-  return under + turn(520, 30, 1.18, 5, DRAW.p15("Rust", false)) + turn(150, 40, 1.2, -4, DRAW.p25("Indigo", false)) + turn(655, 640, 0.66, -9, stack) + block(176, 770, -12, "Indigo") + block(306, 806, 8, "Rust");
-}
+/* ---------- Files ---------- */
 
 /* Close-ups: where to look on each kind of garment [x, y, width] */
 const CLOSE: Record<string, [[number, number, number], [number, number, number]]> = {
   Kurtas: [[180, 64, 240], [300, 420, 240]], Sarees: [[200, 100, 230], [170, 500, 210]], Lehengas: [[196, 100, 240], [240, 480, 230]], Dresses: [[180, 64, 240], [290, 420, 230]],
   Tops: [[170, 120, 260], [300, 300, 230]], Trousers: [[176, 66, 250], [150, 470, 240]], "Co-ord sets": [[180, 66, 240], [180, 420, 240]], Dupattas: [[290, 70, 220], [170, 470, 210]],
+  "Men’s kurtas": [[180, 64, 240], [300, 400, 240]], "Men’s shirts": [[170, 90, 260], [300, 320, 240]], "Men’s T-shirts": [[170, 100, 260], [300, 330, 240]], "Men’s trousers": [[176, 66, 250], [150, 470, 240]],
+  "Kids’ festive wear": [[180, 64, 240], [180, 420, 240]], "Kids’ everyday wear": [[170, 90, 260], [290, 330, 240]], Jewellery: [[130, 130, 220], [130, 380, 220]], Bags: [[170, 90, 260], [180, 440, 240]],
 };
 
 const sheet = (body: string, box = "0 0 600 800") => `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="${box}"><rect width="600" height="800" fill="${WHITE}"/><rect width="600" height="800" fill="${GROUND}" fill-opacity=".55"/>${body}</svg>`;
@@ -347,7 +332,6 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 let files = 0;
 const save = (name: string, svg: string) => { writeFileSync(new URL(name, out), svg); files++; };
-const wide = (w: number, h: number, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${WHITE}"/><rect width="${w}" height="${h}" fill="${GROUND}" fill-opacity=".55"/>${body.replaceAll('<rect width="600" height="800"', `<rect width="${w}" height="${h}"`)}</svg>`;
 const draw = (id: string, colour: string, back: boolean, zoom = 1) => { ids = 0; used = []; pen = zoom; const s = DRAW[id](colour, back); pen = 1; return s; };
 
 for (const p of products) for (const colour of p.colours) {
@@ -358,6 +342,4 @@ for (const p of products) for (const colour of p.colours) {
   save(`${name}-fabric.svg`, sheet(fabric(own.findLast((c) => c.print) ?? own[0])));
   CLOSE[p.category].forEach(([x, y, w], i) => save(`${name}-${i ? "edge" : "neck"}.svg`, sheet(draw(p.id, colour, false, 600 / w * 0.7), `${x} ${y} ${w} ${n((w * 4) / 3)}`)));
 }
-for (const [name, [cloth, edge, rich, temple]] of Object.entries(HANG)) save(`hang-${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="192" height="660" viewBox="0 0 192 660">${hang(8, 176, 640, cloth, edge, rich, temple)}</svg>`);
-save("block-print.svg", wide(1200, 1000, flatLay()));
 console.log(`Drew ${files} sample pictures.`);

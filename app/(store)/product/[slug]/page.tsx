@@ -8,7 +8,8 @@ import { ProductView } from "@/components/ProductView";
 import { Recent } from "@/components/Recent";
 import { getAbout, getProduct, getProducts, getReviews } from "@/lib/catalogue";
 import { store } from "@/lib/config";
-import { isFreeSize, slugify, totalStock } from "@/lib/format";
+import { departmentHref, departmentOf, departmentsIn } from "@/lib/departments";
+import { slugify, totalStock } from "@/lib/format";
 import { canBuild, outfitHref, slots } from "@/lib/outfit";
 import { picturesOf } from "@/lib/pictures";
 import type { Product, ReviewSummary } from "@/lib/types";
@@ -32,13 +33,17 @@ const CARE: Record<string, string> = {
   "Cotton blend": "Machine wash cold. Dry flat. Do not iron on the rib.",
   Viscose: "Hand wash cold. Do not wring. Cool iron.",
 };
+/* Some things are not cloth, or are cared for by what they are and not by what they are made of. */
+const CARE_FOR: Record<string, string> = { Jewellery: "Keep it dry and away from perfume. Wipe with a soft cloth and store it in its pouch.", Bags: "Wipe clean with a damp cloth. Dry in shade. Do not machine wash." };
 const DRY_CLEAN = "Dry clean only. Store folded in the cotton bag provided, away from direct light.";
 
 /* What to show under "Complete the look" for each kind of garment. When these are not sold, whatever goes with it is shown instead. */
-const GOES_WITH: Record<string, string[]> = { Kurtas: ["Trousers", "Dupattas"], Sarees: ["Tops"], Lehengas: ["Dupattas", "Tops"], Dresses: ["Dupattas", "Tops"], Tops: ["Trousers"], Trousers: ["Tops", "Kurtas"], "Co-ord sets": ["Dupattas", "Tops"], Dupattas: ["Kurtas"] };
+const GOES_WITH: Record<string, string[]> = { Kurtas: ["Trousers", "Dupattas"], Sarees: ["Tops"], Lehengas: ["Dupattas", "Tops"], Dresses: ["Dupattas", "Tops"], Tops: ["Trousers"], Trousers: ["Tops", "Kurtas"], "Co-ord sets": ["Dupattas", "Tops"], Dupattas: ["Kurtas"],
+  "Men’s kurtas": ["Men’s trousers"], "Men’s shirts": ["Men’s trousers"], "Men’s T-shirts": ["Men’s trousers"], "Men’s trousers": ["Men’s shirts", "Men’s T-shirts", "Men’s kurtas"],
+  "Kids’ festive wear": ["Kids’ festive wear"], "Kids’ everyday wear": ["Kids’ everyday wear"], Jewellery: ["Sarees", "Kurtas"], Bags: ["Jewellery", "Kurtas"] };
 const LOOK: Record<string, { ids: string[]; text: string }> = {
   Kurtas: { ids: ["p23", "p21", "p30", "p29"], text: "The palazzo or the wide-leg trousers sit well under a kurta. Add the dupatta for contrast." },
-  Sarees: { ids: ["p18", "p17", "p19"], text: "To wear in place of a stitched blouse: a rib-knit top, a pintucked shirt or eyelet cotton." },
+  Sarees: { ids: ["p18", "p17", "p43"], text: "A rib-knit top or a pintucked shirt in place of a stitched blouse, and jhumkas to finish." },
   Lehengas: { ids: ["p29", "p30", "p18"], text: "Change the dupatta, or wear the skirt with a plain top." },
   Dresses: { ids: ["p20", "p30", "p29"], text: "A linen shirt worn open, or a dupatta as a scarf." },
   Tops: { ids: ["p21", "p24", "p22"], text: "Three trousers that work with it tucked in." },
@@ -48,7 +53,7 @@ const LOOK: Record<string, { ids: string[]; text: string }> = {
 };
 
 const quantity = (p: Product) =>
-  /with dupatta/i.test(p.name) ? "1 kurta, 1 dupatta" : p.category === "Sarees" ? "1 saree with blouse piece" : / set|lehenga/i.test(p.name) ? "1 set" : "1 piece";
+  p.category === "Jewellery" ? "1 pair" : /with dupatta/i.test(p.name) ? "1 kurta, 1 dupatta" : p.category === "Sarees" ? "1 saree with blouse piece" : / set|lehenga/i.test(p.name) ? "1 set" : "1 piece";
 
 /* The address is read inside the boundary. Without it, this page cannot be rebuilt after a stock change. */
 export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
@@ -59,21 +64,22 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
   const p = await getProduct((await params).slug);
   if (!p) notFound();
   const [reviews, products, about] = await Promise.all([getReviews(p.id), getProducts(), getAbout(p.id)]);
-  const { ids, text } = LOOK[p.category] ?? LOOK.Tops;
-  const picked = ids.flatMap((id) => products.find((x) => x.id === id && x.id !== p.id) ?? []).slice(0, 3);
-  const look = picked.length ? picked : products.filter((x) => GOES_WITH[p.category]?.includes(x.category) && totalStock(x) > 0).slice(0, 3);
+  const { ids, text } = LOOK[p.category] ?? { ids: [], text: "" };
+  const picked = ids.flatMap((id) => products.find((x) => x.id === id && x.id !== p.id && totalStock(x) > 0) ?? []).slice(0, 3);
+  const look = picked.length ? picked : products.filter((x) => x.id !== p.id && GOES_WITH[p.category]?.includes(x.category) && totalStock(x) > 0).slice(0, 3);
+  const department = departmentsIn(products).length > 1 ? departmentOf(p.category) : undefined;
   const tryOut = canBuild(slots(products)) && outfitHref(p);
 
   return (
     <>
-      <div className="wrap"><nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li><li><Link href="/shop">Women</Link></li><li><Link href={`/shop?category=${slugify(p.category)}`}>{p.category}</Link></li><li aria-current="page">{p.name}</li></ol></nav></div>
+      <div className="wrap"><nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li><li><Link href={department ? departmentHref(department) : "/shop"}>{department?.name ?? "Clothing"}</Link></li><li><Link href={`/shop?category=${slugify(p.category)}`}>{p.category}</Link></li><li aria-current="page">{p.name}</li></ol></nav></div>
       <ProductView product={p} rating={reviews} />
 
       <section className="wrap facts" aria-label="Product information">
         <div><h2>Description</h2><p>{about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
-        <div><h2>Fabric and care</h2><p>{p.fabric}. {about.care ?? CARE[p.fabric] ?? DRY_CLEAN}</p></div>
+        <div><h2>{CARE_FOR[p.category] ? "Material" : "Fabric"} and care</h2><p>{p.fabric}. {about.care ?? CARE_FOR[p.category] ?? CARE[p.fabric] ?? DRY_CLEAN}</p></div>
         <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
-        <div><h2>Details</h2><dl>{p.drawn && !isFreeSize(p) && <><dt>Model in the photos</dt><dd>173 cm (5 ft 8 in) tall, wears size S. Sample details.</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
+        <div><h2>Details</h2><dl><dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
       </section>
 
       <Reviews reviews={reviews} product={p} />
@@ -103,7 +109,7 @@ function Reviews({ reviews: r, product: p }: { reviews: ReviewSummary | null; pr
         <ul className="revs-list">{r.items.map((x, i) => (
           <li key={i}>
             <div><Stars stars={x.stars} /><p>{x.text}</p><p className="note">Sample customer, {x.city}, {x.date}. Bought size {x.size}.</p></div>
-            {x.hasPhoto && <Photo label="Customer photo" alt={`Customer photo in size ${x.size}`} photo={picturesOf(p, p.colours[i % p.colours.length])[i % 2 ? 1 : 3]} sizes="120px" />}
+            {x.hasPhoto && <Photo label="Customer photo" alt={`${p.name} in size ${x.size}. Sample picture`} photo={picturesOf(p, p.colours[i % p.colours.length])[i % 2 ? 1 : 2]} sizes="120px" />}
           </li>
         ))}</ul>
       ) : <p className="revs-none">No one has reviewed this yet. Only customers who bought it can leave a review.</p>}

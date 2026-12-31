@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMySize } from "@/lib/device-store";
 import { inr, inStockIn, isFreeSize, leadColour, plural, productHref, slugify } from "@/lib/format";
 import { choiceText, type Slot, type SlotKey } from "@/lib/outfit";
-import { pictureOf } from "@/lib/pictures";
+import { flatPictureOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { Photo, Price } from "./bits";
 import { ColourDots } from "./ColourDots";
@@ -23,7 +23,7 @@ const FIRST: Record<SlotKey, string> = { top: "straight-cotton-kurta-with-side-p
 export function OutfitBuilder({ slots }: { slots: Slot[] }) {
   const asked = useSearchParams();
   const { addAll } = useStore();
-  const mine = useMySize();
+  const mine = useMySize("Tops");
   const all = slots.flatMap((s) => s.products);
 
   /* The address can name each piece, for example ?top=rib-knit-top.black. Anything it gets wrong is ignored. */
@@ -103,7 +103,7 @@ export function OutfitBuilder({ slots }: { slots: Slot[] }) {
           ))}
         </ul>
         {missing && <p className="error" role="alert"><Icon name="circle-alert" />Choose a size for each piece first</p>}
-        <SizeGuideButton icon />
+        <SizeGuideButton icon departments={["Women"]} />
         <div className="outfit-total"><p aria-live="polite">{plural(chosen.length, "piece", "pieces")}, <b>{inr(total)}</b></p><p className="note">Inclusive of all taxes.{chosen.some((x) => x.drawn) && " Sample prices."}</p></div>
         <button className="btn btn-full only-desktop-flex" type="button" onClick={add}>Add outfit to bag</button>
       </div>
@@ -141,7 +141,7 @@ function Reel({ slot, at, colourOf, onPick }: { slot: Slot; at: string | null; c
       <div ref={row} className="reel-row">
         {items.map((p) => (
           <div key={p?.id ?? "none"} className="reel-item" aria-hidden={(p?.id ?? null) !== at}>
-            {p ? <Photo alt={`${p.name} in ${colourOf(p).toLowerCase()}`} label={p.name} photo={pictureOf(p, colourOf(p))} sizes="(min-width: 1024px) 320px, 58vw" /> : <div className="photo no-piece"><span>No {name}</span></div>}
+            {p ? <Photo alt={`${p.name} in ${colourOf(p).toLowerCase()}`} label={p.name} photo={flatPictureOf(p, colourOf(p))} sizes="(min-width: 1024px) 320px, 58vw" /> : <div className="photo no-piece"><span>No {name}</span></div>}
           </div>
         ))}
       </div>
