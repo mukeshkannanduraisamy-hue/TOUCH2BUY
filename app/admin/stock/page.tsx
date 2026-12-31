@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Stock" };
 const KINDS = [{ key: "", name: "All categories" }, ...CATEGORIES.map((c) => ({ key: c, name: c }))];
 
 export default function StockPage({ searchParams }: PageProps<"/admin/stock">) {
-  return <Office>{async ({ db }) => {
+  return <Office need="products">{async ({ db }) => {
     const p = await searchParams;
     const q = one(p.q), category = pick(KINDS, p.category), show = pick(STOCK_SHOW, p.show), page = pageOf(p.page);
     const { products, pages } = await stockList(db, { q, category, show, page });

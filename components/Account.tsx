@@ -19,12 +19,12 @@ export async function mustSignIn(here: string): Promise<{ db: Db; customer: Cust
   return { db, customer };
 }
 
-export function AccountFrame({ here, customer, children }: { here: string; customer: Customer; children: React.ReactNode }) {
+export async function AccountFrame({ here, customer, children }: { here: string; customer: Customer; children: React.ReactNode }) {
   return (
     <div className="info">
       <nav className="info-nav" aria-label="Account"><ul>
         {PAGES.map(([href, name]) => <li key={href}><Link href={href} aria-current={href === here ? "page" : undefined}>{name}</Link></li>)}
-        {isTeam(customer) && <li><Link href="/admin">Store office</Link></li>}
+        {(await isTeam(customer)) && <li><Link href="/admin">Store office</Link></li>}
       </ul></nav>
       <div className="account">{children}</div>
     </div>

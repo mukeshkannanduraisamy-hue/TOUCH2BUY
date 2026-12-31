@@ -12,7 +12,7 @@ import { skuOf } from "@/lib/stock-code";
 export const metadata: Metadata = { title: "Packing slip" };
 
 export default function SlipPage({ params }: PageProps<"/admin/orders/[number]/slip">) {
-  return <Office>{async ({ db }) => {
+  return <Office need="orders">{async ({ db }) => {
     const found = await orderDetail(db, (await params).number);
     if (!found) return <div className="empty"><h1>No such order</h1><Link className="btn" href="/admin/orders">All orders</Link></div>;
     const { order: o, items } = found, b = store.business;

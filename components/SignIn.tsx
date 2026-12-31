@@ -8,8 +8,9 @@ import { Icon } from "./Icon";
 /** Signing in: an email address, then the code sent to it. In the store office it leads back to the page it stands on. */
 export function SignIn({ intro = "We email you a 6-digit code. There is no password to remember, and new customers get an account the same way." }: { intro?: string }) {
   const path = usePathname();
-  const wanted = useSearchParams().get("next") ?? "";
-  const next = path.startsWith("/admin") ? path : wanted;
+  const query = useSearchParams();
+  /* In the office, back to the same page with the same dates, filters or search. */
+  const next = path.startsWith("/admin") ? `${path}${query.size ? `?${query}` : ""}` : query.get("next") ?? "";
   const [asked, ask, asking] = useActionState(askCode, { step: "email", email: "" } as SignInState);
   const [entered, enter, entering] = useActionState(enterCode, null as unknown as SignInState);
   /* Whichever answer came last decides what to show. */

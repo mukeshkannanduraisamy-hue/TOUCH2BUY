@@ -11,6 +11,10 @@ export const products = pgTable("products", {
   name: text().notNull(),
   category: text().notNull(),
   fabric: text().notNull(),
+  /** Only when the piece has a brand of its own. */
+  brand: text(),
+  /** The tax office's code for this kind of goods. Needed for GST returns. Empty until the owner fills it in. */
+  hsn: text(),
   occasions: text().array().notNull(),
   price: integer().notNull(),
   mrp: integer(),
@@ -28,6 +32,7 @@ export const products = pgTable("products", {
   check("products_price", sql`${t.price} > 0`),
   check("products_mrp", sql`${t.mrp} is null or ${t.mrp} > ${t.price}`),
   check("products_cost", sql`${t.cost} is null or ${t.cost} >= 0`),
+  check("products_hsn", sql`${t.hsn} ~ '^([0-9]{4}|[0-9]{6}|[0-9]{8})$'`),
 ]);
 
 /** Stock for one colour in one size. */
@@ -176,6 +181,8 @@ export const orderItems = pgTable("order_items", {
   price: integer().notNull(),
   /** What the piece cost the store on that day, if it was known. */
   cost: integer(),
+  /** The tax code it was sold under, if it was known. */
+  hsn: text(),
   qty: smallint().notNull(),
 }, (t) => [index("order_items_order").on(t.orderId), unique("order_items_one_each").on(t.orderId, t.variantId), check("order_items_qty", sql`${t.qty} between 1 and 10`), check("order_items_price", sql`${t.price} > 0`)]);
 
@@ -270,3 +277,40 @@ export const expenses = pgTable("expenses", {
   by: text().notNull(),
   createdAt: at("created_at").notNull().defaultNow(),
 }, (t) => [index("expenses_day").on(t.day), check("expenses_amount", sql`${t.amount} > 0`)]);
+
+/** What a person on the team may do. The owners are in ADMIN_EMAILS and may do everything. */
+export const STAFF_RIGHTS = ["orders", "products", "money"] as const;
+
+export const staff = pgTable("staff", {
+  /** Always in small letters. They sign in with a code sent to it, like everyone else. */
+  email: text().primaryKey(),
+  name: text().notNull(),
+  rights: text({ enum: STAFF_RIGHTS }).array().notNull(),
+  addedBy: text("added_by").notNull(),
+  createdAt: at("created_at").notNull().defaultNow(),
+}, (t) => [check("staff_email", sql`${t.email} = lower(${t.email})`), check("staff_rights", sql`cardinality(${t.rights}) > 0 and ${t.rights} <@ array['orders', 'products', 'money']`)]);
+
+export const REVIEW_STATUS = ["waiting", "shown", "hidden"] as const;
+
+/** What someone thinks of a piece they bought. One for each line of an order, so nobody can review what they did not buy. */
+export const reviews = pgTable("reviews", {
+  id: serial().primaryKey(),
+  orderItemId: integer("order_item_id").notNull().unique().references(() => orderItems.id),
+  productId: text("product_id").notNull().references(() => products.id),
+  stars: smallint().notNull(),
+  /** Empty when only stars were given. */
+  text: text(),
+  status: text({ enum: REVIEW_STATUS }).notNull().default("waiting"),
+  /** Why it is not shown. The shopper sees this. */
+  why: text(),
+  /** Who on the team read it. */
+  by: text(),
+  createdAt: at("created_at").notNull().defaultNow(),
+  /** Counts the times the shopper changed it, so the team never approves words it has not read. */
+  version: integer().notNull().default(1),
+}, (t) => [
+  index("reviews_product").on(t.productId, t.createdAt).where(sql`${t.status} = 'shown'`),
+  index("reviews_waiting").on(t.createdAt).where(sql`${t.status} = 'waiting'`),
+  check("reviews_stars", sql`${t.stars} between 1 and 5`),
+  check("reviews_why", sql`(${t.status} = 'hidden') = (${t.why} is not null)`),
+]);

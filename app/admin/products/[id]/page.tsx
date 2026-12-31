@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Edit product" };
 const text = (n: number | null) => (n === null ? "" : String(n));
 
 export default function EditProductPage({ params }: PageProps<"/admin/products/[id]">) {
-  return <Office>{async ({ db }) => {
+  return <Office need="products">{async ({ db, may }) => {
     const { id } = await params;
     const [found, sold] = await Promise.all([productDetail(db, id), soldSince(db, startOf(addDays(dayOf(new Date()), -29)))]);
     if (!found) return <div className="empty"><h1>No such product</h1><Link className="btn" href="/admin/products">All products</Link></div>;
@@ -30,7 +30,7 @@ export default function EditProductPage({ params }: PageProps<"/admin/products/[
         </PageHead>
         <section className="office-part" aria-labelledby="photos"><h2 id="photos">Photos</h2><PhotoManager productId={p.id} name={p.name} colours={colours} photos={photos} drawn={drawnIn(p.id) ?? []} /></section>
         <section className="office-part" aria-labelledby="about"><h2 id="about">Details</h2>
-          <ProductForm key={+p.updatedAt} id={p.id} sold={sold.get(id) ?? 0} start={{ name: p.name, category: p.category, fabric: p.fabric, price: text(p.price), mrp: text(p.mrp), cost: text(p.cost), description: p.description ?? "", care: p.care ?? "", occasions: p.occasions, colours, sizes, active: p.active, isNew: p.newRank !== null, isBest: p.bestRank !== null }} />
+          <ProductForm key={+p.updatedAt} id={p.id} sold={sold.get(id) ?? 0} start={{ name: p.name, category: p.category, fabric: p.fabric, brand: p.brand ?? "", hsn: p.hsn ?? "", price: text(p.price), mrp: text(p.mrp), ...(may("money") && { cost: text(p.cost) }), description: p.description ?? "", care: p.care ?? "", occasions: p.occasions, colours, sizes, active: p.active, isNew: p.newRank !== null, isBest: p.bestRank !== null }} />
         </section>
       </>
     );

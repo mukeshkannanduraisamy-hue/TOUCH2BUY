@@ -28,7 +28,7 @@ export async function loadProducts(db: Db | Tx, only?: { ids?: string[]; slug?: 
   const found = new Map<string, Product>();
   for (const { products: p, variants: v } of rows) {
     let product = found.get(p.id);
-    if (!product) found.set(p.id, (product = { id: p.id, slug: p.slug, name: p.name, category: p.category, fabric: p.fabric, occasions: p.occasions, price: p.price, mrp: p.mrp ?? undefined, newRank: p.newRank ?? undefined, bestRank: p.bestRank ?? undefined, colours: [], stock: {} }));
+    if (!product) found.set(p.id, (product = { id: p.id, slug: p.slug, name: p.name, category: p.category, fabric: p.fabric, ...(p.brand && { brand: p.brand }), occasions: p.occasions, price: p.price, mrp: p.mrp ?? undefined, newRank: p.newRank ?? undefined, bestRank: p.bestRank ?? undefined, colours: [], stock: {} }));
     if (!product.stock[v.colour]) { product.colours.push(v.colour); product.stock[v.colour] = {}; }
     product.stock[v.colour][v.size] = v.stock;
   }
@@ -122,8 +122,8 @@ export async function placeOrder(db: Db, input: NewOrder, now = Date.now()): Pro
       deliverBy: new Date(delivery.day), heldUntil: waits ? new Date(now + store.holdMinutes * 60_000) : null, createdAt: new Date(now),
     }).returning();
     for (const l of quote.lines) await moveStock(tx, variantOf(l).id, -l.qty, "order", { orderId: order.id });
-    const costs = await tx.select({ id: t.products.id, cost: t.products.cost }).from(t.products).where(inArray(t.products.id, quote.lines.map((l) => l.id)));
-    await tx.insert(t.orderItems).values(quote.lines.map((l) => ({ orderId: order.id, cost: costs.find((c) => c.id === l.id)?.cost, variantId: variantOf(l).id, productId: l.id, slug: l.slug, name: l.name, colour: l.colour, size: l.size, price: l.price, qty: l.qty })));
+    const known = await tx.select({ id: t.products.id, cost: t.products.cost, hsn: t.products.hsn }).from(t.products).where(inArray(t.products.id, quote.lines.map((l) => l.id)));
+    await tx.insert(t.orderItems).values(quote.lines.map((l) => { const { cost, hsn } = known.find((k) => k.id === l.id)!; return { orderId: order.id, cost, hsn, variantId: variantOf(l).id, productId: l.id, slug: l.slug, name: l.name, colour: l.colour, size: l.size, price: l.price, qty: l.qty }; }));
     await log(tx, order.id, order.status, waits ? "Waiting for payment" : free ? "Order placed, nothing to pay" : "Order placed, Cash on Delivery");
     return { ok: true, order, key };
   });

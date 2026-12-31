@@ -34,7 +34,7 @@ const departmentWords = (p: Product) => { const d = departmentOf(p.category)?.na
 /** How well a product fits the words, or 0 when any word is missing. A match in the name counts most. */
 function score(p: Product, words: string[], typos: boolean) {
   const name = split(p.name).map(stem);
-  const other = [p.category, p.fabric, ...p.colours, ...p.occasions].flatMap(split).map(stem).concat(departmentWords(p));
+  const other = [p.category, p.fabric, p.brand ?? "", ...p.colours, ...p.occasions].flatMap(split).map(stem).concat(departmentWords(p));
   let total = 0;
   for (const w of words) {
     const fits = (list: string[]) => (list.includes(w) ? 3 : w.length > 1 && list.some((x) => x.startsWith(w)) ? 2 : typos && w.length >= 5 && list.some((x) => near(w, x)) ? 1 : 0);

@@ -1,6 +1,6 @@
 /* Tests the store office in a real browser: who may enter, a day's work on orders, returns, products, photos, stock, reports and downloads.
-   Needs what account-check.js needs, with owner@, packer@, books@ and phone@example.com in ADMIN_EMAILS. Never point it at a real store.
-   TEST_DATABASE_URL=postgres://... node tests/office-check.js http://localhost:3000 [orders|goods|money|phone] */
+   Needs what account-check.js needs, with owner@, packer@, books@, phone@ and boss@example.com in ADMIN_EMAILS. Never point it at a real store.
+   TEST_DATABASE_URL=postgres://... node tests/office-check.js http://localhost:3000 [orders|goods|money|phone|team] */
 const { chromium } = require("playwright");
 const pg = require("pg");
 const fs = require("fs");
@@ -9,7 +9,7 @@ const path = require("path");
 const { randomUUID } = require("crypto");
 const BASE = (process.argv[2] || "http://localhost:3000").replace(/\/$/, ""), PART = process.argv[3];
 if (!process.env.TEST_DATABASE_URL || !/^http:\/\/localhost/.test(BASE)) throw new Error("Needs TEST_DATABASE_URL and a store on localhost");
-const FAKE = "http://localhost:4191", MAIL = "http://localhost:4193", OWNER = { goods: "packer@example.com", money: "books@example.com", phone: "phone@example.com" }[PART] ?? "owner@example.com";
+const FAKE = "http://localhost:4191", MAIL = "http://localhost:4193", OWNER = { goods: "packer@example.com", money: "books@example.com", phone: "phone@example.com", team: "boss@example.com" }[PART] ?? "owner@example.com";
 const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 3 });
 const sql = async (q, v) => (await pool.query(q, v)).rows;
 let pass = 0, now, visitor = 0; const fails = [];
@@ -71,7 +71,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       /* Who may enter */
       p = await open("/account"); await signIn(p, `shopper.${Date.now()}@example.com`); await p.waitForSelector(".account");
       const shopper = await p.context().storageState();
-      for (const at of ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/stock", "/admin/stock/history", "/admin/returns", "/admin/reports", "/admin/expenses"]) { await go(p, at); ok(`a shopper cannot open ${at}`, (await text(p, "main h1")).includes("cannot open") && !(await p.content()).includes("Office Test")); }
+      for (const at of ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/stock", "/admin/stock/history", "/admin/returns", "/admin/reports", "/admin/expenses", "/admin/reviews", "/admin/coupons", "/admin/team"]) { await go(p, at); ok(`a shopper cannot open ${at}`, (await text(p, "main h1")).includes("cannot open") && !(await p.content()).includes("Office Test")); }
       eq("a shopper cannot download", (await p.request.get(`${BASE}/admin/download/orders`)).status(), 403);
       /* Take a real action call from the owner's browser and send it again without the owner's cookie. */
       const o1 = await order(), o2 = await order();
@@ -183,7 +183,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       await sql("delete from expenses where day=$1", [day]);
       /* Orders an earlier run left on this day are moved out of the way. Deleting them would break the stock history. */
       await sql("update orders set created_at='2019-06-01' where created_at between '2021-03-01' and '2021-03-20'");
-      await sql("update products set cost=300 where id='p02'"); await sql("update products set cost=null where id='p17'");
+      await sql("update products set cost=300, hsn='6204' where id='p02'"); await sql("update products set cost=null where id='p17'");
       const [k] = await sql("select id, price from products where id='p02'"), [c] = await sql("select id, price from products where id='p17'");
       const a = await order({ qty: 2 }), b2 = await order({ status: "cancelled" });
       await sql("update orders set created_at=$2, discount=$3::int, total=items_total-$3::int+delivery_fee where id=$1", [a.id, at, 100]); await sql("update orders set created_at=$2 where id=$1", [b2.id, at]);
@@ -198,12 +198,14 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       const u = await order({ product: "p17", colour: "White" }); await sql("update orders set created_at=$2 where id=$1", [u.id, at]); await go(p, `/admin/reports?from=${day}&to=${day}`); ok("no profit shown while a cost is missing, and it says which", (await fig("Profit")) === "Not known" && (await text(p, ".say")).includes("Fill in"));
       /* Files */
       const file = async (name) => (await p.request.get(`${BASE}/admin/download/${name}?from=${day}&to=${day}`)).text();
-      const pieces = (await file("pieces")).trim().split("\r\n"); eq("pieces file: one line for each, with GST", [pieces.length, pieces[1].split(",").slice(3, 4)[0], pieces[1].split(",")[13]], [3, "P02-IND-M", "5"]);
+      const pieces = (await file("pieces")).trim().split("\r\n"); const cell = (name) => pieces[1].split(",")[pieces[0].replace(/^\uFEFF/, "").split(",").indexOf(name)];
+      eq("pieces file: one line for each, with its code, HSN and GST", [pieces.length, cell("Code"), cell("HSN"), cell("GST rate")], [3, "P02-IND-M", "6204", "5"]);
+      eq("HSN file: the same GST as the report, by code", (await file("hsn")).trim().split("\r\n").slice(1).map((l) => l.split(",").slice(0, 3)), [["6204", "5", "2"], ["Not filled in", "5", "1"]]);
       ok("a cell that looks like a formula is made harmless", (await file("expenses")).includes("'=1+1")); ok("orders file", (await file("orders")).includes(a.number)); ok("stock file", (await file("stock")).includes("P02-IND-M"));
       const [d] = await Promise.all([p.waitForEvent("download"), p.click('.files a >> nth=0')]); eq("download has a clear name", d.suggestedFilename(), `orders-${day}-to-${day}.csv`);
       /* Bad dates */
       await go(p, "/admin/reports?from=2026-13-45&to=x"); ok("bad dates explained", (await text(p, "main .error")).includes("Choose both dates")); await go(p, "/admin/reports?from=2020-01-01&to=2026-01-01"); ok("too long a time explained", (await text(p, "main .error")).includes("a year or less"));
-      await sql("delete from expenses where day=$1", [day]);
+      await sql("delete from expenses where day=$1", [day]); await sql("update products set hsn=null where id='p02'");
       /* The dashboard agrees with the database */
       /* Other parts of this test place orders at the same time, so ask again until nothing changed in between. */
       const week = async () => (await sql("select count(*)::int n, coalesce(sum(total),0)::int s from orders where status not in ('awaiting_payment','expired','cancelled') and (created_at at time zone 'Asia/Kolkata')::date > (now() at time zone 'Asia/Kolkata')::date - 7"))[0];
@@ -213,12 +215,18 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       ok("numbers in the chart add up to the tile", (await p.$$eval(".chart-table tbody td:last-child", (l) => l.reduce((x, y) => x + Number(y.textContent.replace(/[₹,]/g, "")), 0))) === sum.s);
       /* Every page at every width: nothing wider than the screen, nothing too small to touch, one h1 */
       const one = (await sql("select number from orders order by created_at desc limit 1"))[0].number, back = (await sql("select id from returns order by id desc limit 1"))[0]?.id;
-      const pages = ["/admin", "/admin/orders", "/admin/orders?tab=pack", `/admin/orders/${one}`, `/admin/orders/${one}/slip`, "/admin/products", "/admin/products/p02", "/admin/products/new", "/admin/stock", "/admin/stock/history", "/admin/returns?tab=closed", ...(back ? [`/admin/returns/${back}`] : []), "/admin/reports", "/admin/expenses"];
+      const pages = ["/admin", "/admin/orders", "/admin/orders?tab=pack", `/admin/orders/${one}`, `/admin/orders/${one}/slip`, "/admin/products", "/admin/products/p02", "/admin/products/new", "/admin/stock", "/admin/stock/history", "/admin/returns?tab=closed", ...(back ? [`/admin/returns/${back}`] : []), "/admin/reports", "/admin/expenses", "/admin/reviews", "/admin/reviews?tab=shown", "/admin/coupons", "/admin/team"];
+      /* Long words and full rows on the pages that are empty otherwise. Nothing of it reaches the shop. */
+      const [piece] = await sql("select i.id, i.product_id from order_items i left join reviews r on r.order_item_id=i.id where r.id is null order by i.id desc limit 1"), long = "Lovelyclothbutthehemistoolong".repeat(4);
+      await sql("insert into reviews (order_item_id, product_id, stars, text, status) values ($1,$2,3,$3,'waiting')", [piece.id, piece.product_id, long]);
+      await sql("insert into staff (email, name, rights, added_by) values ('a.very.long.address.for.a.helper@a-long-shop-name.example.com','Width Test','{orders,products,money}',$1) on conflict do nothing", [OWNER]);
+      await sql("insert into coupons (code, kind, value, min_order, max_discount, max_uses, used, ends_at) values ('WIDTHTESTCOUPON12345','percent',15,1500,500,10000,4321,now() + interval '9 days') on conflict do nothing");
       await Promise.all([[360, 390, 430], [768, 1024], [1280, 1440]].map(async (widths) => { for (const w of widths) {
         const q = await open(pages[0], { state: owner, w });
         for (const at2 of pages) { await go(q, at2); await q.waitForFunction(() => [...document.querySelectorAll(".office-side nav, .bottom-bar")].some((e) => e.checkVisibility())); const seen = await q.evaluate((w) => { const small = [...document.querySelectorAll("main :is(a, button, select), main input:not([type=hidden]), .office-side :is(a, button), .bottom-bar :is(a, button)")].filter((e) => { const r = (e.closest("label") ?? e).getBoundingClientRect(); return e.checkVisibility() && r.width > 0 && !e.closest("p, li:has(> p), .note, .sr, .crumbs, td, th, .stock-head, .plain-rows, .say") && !e.classList.contains("sr") && (r.height < 43.5 || r.width < 24); }).map((e) => (e.textContent || e.name || e.className).trim().slice(0, 30)); const wide = [...document.querySelectorAll("main *")].find((e) => e.getBoundingClientRect().right > w + 1 && !e.closest(".table-wrap, .office-tabs, .sr") && e.checkVisibility()); return { wide: Math.max(document.documentElement.scrollWidth, innerWidth) > w ? "page" : wide && wide.className, cut: [...document.querySelectorAll("main .table-wrap")].some((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1), h1: document.querySelectorAll("h1").length, small, bars: [...document.querySelectorAll(".bottom-bar")].filter((e) => e.checkVisibility()).length }; }, w);
           ok(`${at2} at ${w}: fits`, !seen.wide, String(seen.wide)); ok(`${at2} at ${w}: no table is cut off`, !seen.cut); ok(`${at2} at ${w}: one h1`, seen.h1 === 1); ok(`${at2} at ${w}: no status broken inside a word`, await q.evaluate(() => [...document.querySelectorAll(".list .status > span")].filter((e) => e.checkVisibility()).every((e) => e.getClientRects().length <= 1 && e.getBoundingClientRect().height <= 24 * e.textContent.split(" ").length + 1))); ok(`${at2} at ${w}: easy to touch`, w >= 1024 || !seen.small.length, seen.small.join(" | ")); ok(`${at2} at ${w}: right bars`, seen.bars === (w < 1024 ? 1 : 0)); }
         await q.context().close(); } }));
+      await sql("delete from reviews where order_item_id=$1", [piece.id]); await sql("delete from staff where name='Width Test'"); await sql("delete from coupons where code='WIDTHTESTCOUPON12345'");
       const m = await open("/admin", { state: owner, w: 390 }); await ready(m); await m.click("text=More"); await m.click("dialog >> text=Reports"); await m.waitForURL(/reports/); await ready(m); ok("the More menu opens a page and closes", !(await m.$("dialog[open]")));
     },
     /* The same day's work with a finger, on a phone and a tablet */
@@ -240,6 +248,82 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
         const note = `phone ${w} ${Date.now()}`; await p.tap(".bottom-bar >> text=More"); await p.tap("dialog >> text=Expenses"); await p.waitForURL(/expenses/); await ready(p); await p.tap("text=Add an expense"); await p.fill("#e-amount", "120"); await p.selectOption("#e-kind", "Packaging"); await p.fill("#e-note", note); await p.tap("dialog .btn"); ok(at("expense saved"), await said(p, "Expense saved")); eq(at("one expense"), (await sql("delete from expenses where note=$1 returning amount", [note])).map((x) => Number(x.amount)), [120]);
         await p.context().close();
       }
+    },
+    /* What each person on the team can open and change, reviews from the order page to the shop, and coupons */
+    async team() {
+      const stamp = Date.now().toString(36), helper = `helper.${stamp}@example.com`, NAME = `Helper ${stamp}`;
+      const o = await open("/admin/team", { state: owner }); await ready(o);
+      ok("the owner’s own address is listed", (await text(o, "main")).includes(OWNER));
+      const row1 = `tr:has-text("${helper}")`, tick = async (names) => { for (const c of await o.$$("dialog [name=rights]")) await c.setChecked(names.includes(await c.getAttribute("value"))); };
+      const give = async (names) => { await o.click(`${row1} >> text=Change`); await tick(names); await o.click("dialog .btn"); await said(o, "Saved"); };
+      await press(o, "Add someone"); await o.fill("#t-email", helper); await o.fill("#t-name", NAME); await o.click("dialog .btn"); await o.waitForSelector("dialog .error"); ok("nobody is added without something to do", (await problem(o)).includes("at least one"));
+      await tick(["orders"]); await o.click("dialog .btn"); await said(o, "Added to the team"); ok("listed with what they can do", (await text(o, row1)).includes("Orders and returns") && !(await text(o, row1)).includes("Money"));
+
+      /* Orders only */
+      const one = await order({ product: "p17", colour: "White" }), h = await open("/admin/orders?tab=delivered&q=nobody"); await signIn(h, helper); await h.waitForSelector(".office-side nav"); ok("signing in opens the same list, with its tab and search", h.url().endsWith("/admin/orders?tab=delivered&q=nobody") && (await h.inputValue(".office-search input")) === "nobody", h.url()); await go(h, "/admin");
+      const menu = async () => (await h.$$eval(".office-side nav a > span", (a) => a.map((x) => x.textContent)));
+      eq("orders only: the menu", await menu(), ["Dashboard", "Orders", "Returns"]);
+      ok("orders only: no money and no stock on the dashboard", !(await h.$("#sales")) && !(await h.$("#best")) && !(await h.$("#low")) && Boolean(await h.$("#recent")) && !(await text(h, ".office-note")).includes("₹"));
+      const closed = async (list) => { for (const at of list) { await go(h, at); ok(`closed: ${at}`, (await text(h, "main h1")).includes("not part of your work")); } };
+      await closed(["/admin/products", "/admin/products/p01", "/admin/products/new", "/admin/stock", "/admin/stock/history", "/admin/reviews", "/admin/reports", "/admin/expenses", "/admin/coupons", "/admin/team"]);
+      const file = async (name) => (await h.request.get(`${BASE}/admin/download/${name}`)).status();
+      eq("orders only: files", [await file("orders"), await file("stock"), await file("pieces"), await file("refunds"), await file("hsn"), await file("expenses"), await file("nothing"), await file("constructor")], [200, 403, 403, 403, 403, 403, 404, 404]);
+      await go(h, `/admin/orders/${one.number}`); eq("a piece leads to the shop, not to a closed page", await h.getAttribute(".order-items a", "href"), "/product/" + (await sql("select slug from products where id='p17'"))[0].slug);
+      await press(h, "Mark as packed"); await said(h, "Marked as packed"); eq("orders only: can pack, and is named", [(await row(one.id)).status, (await sql("select by from order_events where order_id=$1 and status='packed'", [one.id]))[0].by], ["packed", helper]);
+
+      /* The owner's own actions, sent again with the helper's cookie */
+      const again = async (what, page, does, check) => {
+        const wait = page.waitForRequest((r) => r.method() === "POST" && Boolean(r.headers()["next-action"])); await does(); const call = await wait; await page.waitForTimeout(600);
+        const before = JSON.stringify(await check()), r = await h.request.post(call.url(), { headers: { "next-action": call.headers()["next-action"], "content-type": call.headers()["content-type"], origin: BASE }, data: call.postDataBuffer() });
+        ok(`the action itself refuses a helper: ${what}`, r.status() >= 400 && JSON.stringify(await check()) === before, String(r.status()));
+      };
+      const code = `T${stamp}`.toUpperCase().slice(0, 20), coupon = async () => (await sql("select * from coupons where code=$1", [code]))[0], cup = await open("/admin/coupons", { state: owner }); await ready(cup);
+      await press(cup, "Add a coupon"); await cup.fill("#c-code", code.toLowerCase()); await cup.fill("#c-value", "150"); await cup.click("dialog .btn"); await cup.waitForSelector("dialog .error"); ok("150 percent is refused", (await problem(cup)).includes("1 to 100"));
+      await cup.fill("#c-value", "15"); await cup.fill("#c-maxDiscount", "100"); await cup.fill("#c-minOrder", "500"); await cup.fill("#c-maxUses", "5"); await cup.click("dialog .btn"); await said(cup, "Coupon saved");
+      eq("coupon saved, in capitals", await coupon().then((c) => [c.kind, c.value, c.min_order, c.max_discount, c.max_uses, c.used, c.active]), ["percent", 15, 500, 100, 5, 0, true]);
+      const cr = `tr:has-text("${code}")`; ok("and described in words", (await text(cup, cr)).includes("15% off, ₹100 at most, on ₹500 or more"));
+      await again("switching a coupon off", cup, () => cup.click(`${cr} >> text=Switch off`), coupon); eq("the owner did switch it off", (await coupon()).active, false);
+      const bag = await open("/"); await bag.evaluate(() => localStorage.setItem("bag", JSON.stringify([{ id: "p02", colour: "Indigo", size: "M", qty: 1 }]))); await go(bag, "/bag");
+      const tryCode = async () => { await bag.reload(); await bag.waitForSelector("details.coupon, .coupon-on"); /* A code that works again is applied by itself: the bag remembers it. */ if (await bag.$(".coupon-on")) return text(bag, "main"); await bag.$eval("details.coupon", (d) => { d.open = true; }); await bag.fill("#coupon", code); await bag.press("#coupon", "Enter"); await bag.waitForSelector(".coupon-on, .coupon .error"); return text(bag, "main"); };
+      ok("switched off: a shopper cannot use it", (await tryCode()).includes("don’t recognise")); await cup.click(`${cr} >> text=Switch on`); await said(cup, "is switched on"); ok("switched on: it takes off what it says", (await tryCode()).includes("−₹100"));
+      await again("adding someone to the team", o, async () => { await o.click(`${row1} >> text=Change`); await tick(["orders"]); await o.click("dialog .btn"); }, () => sql("select * from staff where email=$1", [helper]));
+
+      /* A review, from the order page to the shop */
+      const shopper = await open("/account"), mail = `buyer.${stamp}@example.com`; await signIn(shopper, mail); await shopper.waitForSelector(".account");
+      const two = await order({ product: "p01", size: "L" }), [{ id: who }] = await sql("select id from customers where email=$1", [mail]), slug = (await sql("select slug from products where id='p01'"))[0].slug;
+      await sql("update orders set customer_id=$1 where id=$2", [who, two.id]); await go(shopper, `/order/${two.number}`); ok("no review before delivery", !(await shopper.$("#review")));
+      await sql("update orders set status='delivered', payment_status='paid' where id=$1", [two.id]); await sql("insert into order_events (order_id, status) values ($1, 'delivered')", [two.id]); await go(shopper, `/order/${two.number}`);
+      const words = `Soft, and the collar sits flat. ${stamp}\n<b>Second line</b>`;
+      await shopper.click("#review button"); await shopper.click("dialog .btn"); await shopper.waitForSelector("dialog .error"); ok("stars are needed", (await problem(shopper)).includes("1 to 5 stars"));
+      await shopper.check("dialog [value='4']"); await shopper.fill("dialog textarea", words); await shopper.click("dialog .btn"); await said(shopper, "Thank you for your review"); ok("the shopper sees it is waiting", (await text(shopper, "#review")).includes("once we have read it"));
+      const product = async () => { await bag.goto(`${BASE}/product/${slug}`); await bag.waitForSelector("#reviews"); return text(bag, "#reviews"); };
+      ok("not in the shop yet, where only made-up ones are", await product().then((x) => !x.includes(stamp) && /sample reviews/.test(x)));
+      await give(["products"]); await go(h, "/admin"); eq("products only: the menu, from the next click", await menu(), ["Dashboard", "Products", "Stock", "Reviews"]); await closed(["/admin/orders", `/admin/orders/${one.number}`, `/admin/orders/${one.number}/slip`, "/admin/returns", "/admin/returns/1", "/admin/reports", "/admin/team"]); eq("products only: files", [await file("orders"), await file("stock"), await file("pieces")], [403, 200, 403]);
+      ok("products only: the stock file has no costs", !(await (await h.request.get(`${BASE}/admin/download/stock`)).text()).includes("Cost of one") && (await (await o.request.get(`${BASE}/admin/download/stock`)).text()).includes("Cost of one"));
+      await go(h, "/admin/reviews"); const li = `.read-list li:has-text("${stamp}")`; ok("the review waits, with its words as text", (await text(h, li)).includes("<b>Second line</b>") && (await text(h, li)).includes(two.number) && !(await h.$(`${li} a[href*="/admin/orders"]`)));
+      await h.click(`${li} >> text=Show in the shop`); await said(h, "is in the shop"); const now1 = await product();
+      ok("in the shop, without a name, and the made-up ones are gone", now1.includes(stamp) && now1.includes("Customer, Chennai") && !/sample/i.test(now1) && !now1.includes("Office Test"), now1.slice(0, 300)); ok("the rating beside the name agrees", /from \d+ reviews?$/.test(await text(bag, ".rate")));
+      await bag.goto(`${BASE}/`); await bag.waitForSelector("#reviews"); ok("on the home page only real reviews are left", (await text(bag, "#reviews")).includes(stamp) && !/sample/i.test(await text(bag, "#reviews")));
+      await go(shopper, `/order/${two.number}`); ok("the shopper sees it is in the shop", (await text(shopper, "#review")).includes("It is in the shop"));
+      await go(h, "/admin/reviews?tab=shown"); await h.click(`${li} >> text=Take out of the shop`); await h.click("dialog .btn"); await h.waitForSelector("dialog .error"); ok("a reason is needed", (await problem(h)).includes("Choose the reason")); await h.check("dialog [name=why] >> nth=4"); await h.click("dialog .btn"); await said(h, "not shown"); ok("gone from the shop", await product().then((x) => !x.includes(stamp) && /sample reviews/.test(x)));
+      await go(shopper, `/order/${two.number}`); ok("the shopper reads why", (await text(shopper, "#review")).includes("It is about something else")); await shopper.click("#review button"); await shopper.click("dialog >> text=Delete it"); await said(shopper, "Review deleted"); eq("deleted", (await sql("select count(*)::int n from reviews r join order_items i on i.id=r.order_item_id where i.order_id=$1", [two.id]))[0].n, 0);
+      const stranger = await open(`/order/${two.number}`); await ready(stranger); ok("a stranger sees no order and no review form", !(await stranger.$("#review")));
+
+      /* Products without costs */
+      const [{ cost }] = await sql("update products set cost = coalesce(cost, 500) where id='p30' returning cost"), html = async () => (await h.request.get(`${BASE}/admin/products/p30`)).text();
+      await go(h, "/admin/products/p30"); ok("products only: the cost is neither shown nor sent", !(await h.$("#p-cost")) && !/"cost"|costs you/.test(await html())); ok("nor offered as a filter", !(await (await h.request.get(`${BASE}/admin/products`)).text()).includes("nocost"));
+      await h.fill("#p-hsn", "62"); await h.click(".save-bar .btn"); await h.waitForSelector("#p-hsn-error"); await h.fill("#p-hsn", "6214"); await h.fill("#p-brand", `Loom ${stamp}`); await h.click(".save-bar .btn"); await said(h, "Product saved");
+      eq("saved, and the cost is still there", await sql("select brand, hsn, cost from products where id='p30'").then((r) => r[0]), { brand: `Loom ${stamp}`, hsn: "6214", cost });
+      const p30 = (await sql("select slug from products where id='p30'"))[0].slug; await bag.goto(`${BASE}/product/${p30}`); await bag.waitForSelector(".facts"); ok("the brand is on the product page and can be searched for, the code is not shown", (await text(bag, ".facts")).includes(`Loom ${stamp}`) && !(await bag.content()).includes("6214\"") && (await (await bag.request.get(`${BASE}/api/search?q=${stamp}`)).text()).includes(p30));
+      await sql("update products set brand=null, hsn=null where id='p30'");
+
+      /* Money only, then off the team */
+      await give(["money"]); await go(h, "/admin"); eq("money only: the menu", await menu(), ["Dashboard", "Reports", "Expenses", "Coupons"]); ok("money only: figures but no orders and no links to closed pages", Boolean(await h.$("#sales")) && !(await h.$("#recent")) && !(await h.$("main a[href^='/admin/products'], main a[href^='/admin/orders'], main a[href^='/admin/stock']")));
+      await go(h, "/admin/reports"); ok("the report has no links to closed pages", !(await h.$("main a[href^='/admin/products']"))); const hsn = await h.request.get(`${BASE}/admin/download/hsn`); ok("GST by HSN code downloads", hsn.status() === 200 && (await hsn.text()).includes("HSN,GST rate,Pieces"));
+      await o.click(`${row1} >> text=Remove`); await o.click("dialog .btn"); await said(o, "Taken off the team"); await go(h, "/admin/reports"); ok("off the team: the next click is refused", (await text(h, "main h1")).includes("cannot open")); eq("off the team: no files", await file("hsn"), 403);
+      await go(h, "/account"); ok("still a shopper, without the office link", !(await text(h, "main")).includes("Store office"));
+      await sql("delete from coupons where code=$1", [code]);
+      for (const p of [o, h, cup, bag, shopper, stranger]) await p.context().close();
     },
   };
   /* Other tests set some stock directly, so only what changes here counts. */

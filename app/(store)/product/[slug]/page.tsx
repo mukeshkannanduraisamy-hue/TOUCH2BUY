@@ -9,7 +9,7 @@ import { Recent } from "@/components/Recent";
 import { getAbout, getProduct, getProducts, getReviews } from "@/lib/catalogue";
 import { store } from "@/lib/config";
 import { departmentHref, departmentOf, departmentsIn } from "@/lib/departments";
-import { slugify, totalStock } from "@/lib/format";
+import { reviewCount, sizeText, slugify, totalStock } from "@/lib/format";
 import { canBuild, outfitHref, slots } from "@/lib/outfit";
 import { picturesOf } from "@/lib/pictures";
 import type { Product, ReviewSummary } from "@/lib/types";
@@ -79,7 +79,7 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
         <div><h2>Description</h2><p>{about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
         <div><h2>{CARE_FOR[p.category] ? "Material" : "Fabric"} and care</h2><p>{p.fabric}. {about.care ?? CARE_FOR[p.category] ?? CARE[p.fabric] ?? DRY_CLEAN}</p></div>
         <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
-        <div><h2>Details</h2><dl><dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
+        <div><h2>Details</h2><dl>{p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Product code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
       </section>
 
       <Reviews reviews={reviews} product={p} />
@@ -100,18 +100,19 @@ function Reviews({ reviews: r, product: p }: { reviews: ReviewSummary | null; pr
         <h2>Reviews</h2>
         {r && (
           <>
-            <p className="avg"><b>{r.average}</b> out of 5<br /><span>{r.total} sample reviews</span></p>
+            <p className="avg"><b>{r.average}</b> out of 5<br /><span>{reviewCount(r)}</span></p>
             <ul className="bars">{[5, 4, 3, 2, 1].map((s) => <li key={s}><span>{s}<span className="sr"> stars: </span></span><i style={{ "--w": `${(r.counts[s] / r.total) * 100}%` } as React.CSSProperties} /><span>{r.counts[s]}</span></li>)}</ul>
+            {!r.sample && <p className="note">Only people who bought it here can review it. We read each review first, and show criticism too.</p>}
           </>
         )}
       </div>
       {r ? (
         <ul className="revs-list">{r.items.map((x, i) => (
           <li key={i}>
-            <div><Stars stars={x.stars} /><p>{x.text}</p><p className="note">Sample customer, {x.city}, {x.date}. Bought size {x.size}.</p></div>
+            <div><Stars stars={x.stars} />{x.text && <p className="words">{x.text}</p>}<p className="note">{r.sample ? "Sample customer" : "Customer"}, {x.city}, {x.date}. Bought {sizeText(x.size)}.</p></div>
             {x.hasPhoto && <Photo label="Customer photo" alt={`${p.name} in size ${x.size}. Sample picture`} photo={picturesOf(p, p.colours[i % p.colours.length])[i % 2 ? 1 : 2]} sizes="120px" />}
           </li>
-        ))}</ul>
+        ))}{r.total > r.items.length && !r.sample && <li className="note">These are the newest {r.items.length} of {r.total}.</li>}</ul>
       ) : <p className="revs-none">No one has reviewed this yet. Only customers who bought it can leave a review.</p>}
     </section>
   );

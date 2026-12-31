@@ -9,6 +9,8 @@ import { scramble } from "./connection.ts";
 import { db } from "./db/index.ts";
 import { emailReady } from "./email.ts";
 import type { Db } from "./orders.ts";
+import { RIGHTS, type Need } from "./rights.ts";
+import { rightsIn } from "./staff.ts";
 
 /* Who is asking. Pages and Server Actions each check for themselves: a page that hides a button does not protect what the button does. */
 
@@ -51,24 +53,28 @@ export async function knownHere(email: string) {
 }
 export const keepKnown = async (email: string) => { (await cookies()).set({ name: KNOWN, value: knownKey(email), ...options, maxAge: 365 * 86_400 }); };
 
-/* The team: the email addresses in ADMIN_EMAILS, separated by commas. */
-const TEAM = new Set((process.env.ADMIN_EMAILS ?? "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean));
-export const isTeam = (c: Pick<Customer, "email"> | null) => c !== null && TEAM.has(c.email);
+/* The owners are the email addresses in ADMIN_EMAILS, separated by commas. They may do everything, and let others in on the office's Team page. */
+const OWNERS = new Set((process.env.ADMIN_EMAILS ?? "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean));
+export const owners = () => [...OWNERS];
+/** What this person may do in the office, or null when they are not on the team. Read again for every page and every change, so taking someone off works at once. */
+const mayDo = cache(async (email: string): Promise<Need[] | null> => (OWNERS.has(email) ? [...RIGHTS.map((r) => r.key), "owner"] : db ? rightsIn(db, email) : null));
+export const isTeam = async (c: Pick<Customer, "email">) => (await mayDo(c.email)) !== null;
 
-export type Team = { db: Db; by: string };
+export type Team = { db: Db; by: string; can: Need[]; may: (need: Need) => boolean };
 export type Entry = Team | "sign-in" | "again" | "no";
 
 /** May this person use the office? Team members sign in again after a few days, because a lost phone should not keep the shop open. */
 export async function officeEntry(): Promise<Entry> {
   const s = await session();
   if (!db || !s) return "sign-in";
-  if (!isTeam(s.customer)) return "no";
+  const can = await mayDo(s.customer.email);
+  if (!can) return "no";
   if (Date.now() - s.since.getTime() > store.teamDays * 86_400_000) return "again";
-  return { db, by: s.customer.email };
+  return { db, by: s.customer.email, can, may: (need) => can.includes(need) };
 }
-/** For Server Actions and downloads: stops anyone who is not on the team. */
-export async function team(): Promise<Team> {
+/** For Server Actions: stops anyone who is not on the team, or on it without this right. */
+export async function team(need: Need): Promise<Team> {
   const entry = await officeEntry();
-  if (typeof entry === "string") throw new Error("Not signed in as a team member");
+  if (typeof entry === "string" || !entry.may(need)) throw new Error("Not signed in as a team member who may do this");
   return entry;
 }

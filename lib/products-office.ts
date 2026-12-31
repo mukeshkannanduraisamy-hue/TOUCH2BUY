@@ -10,8 +10,8 @@ import { moveStock } from "./stock.ts";
 
 /* What the team can change about products and stock. Every value is checked here, whatever the form sent. */
 
-export type ProductErrors = Partial<Record<"name" | "category" | "fabric" | "price" | "mrp" | "cost" | "occasions" | "colours" | "sizes" | "description" | "care", string>>;
-export type ProductInput = { name: string; category: string; fabric: string; price: number; mrp: number | null; cost: number | null; description: string | null; care: string | null; occasions: string[]; colours: string[]; sizes: string[]; active: boolean; isNew: boolean; isBest: boolean };
+export type ProductErrors = Partial<Record<"name" | "category" | "fabric" | "brand" | "hsn" | "price" | "mrp" | "cost" | "occasions" | "colours" | "sizes" | "description" | "care", string>>;
+export type ProductInput = { name: string; category: string; fabric: string; brand: string | null; hsn: string | null; price: number; mrp: number | null; /** Absent when the person who saves it may not see it. It then stays as it was. */ cost?: number | null; description: string | null; care: string | null; occasions: string[]; colours: string[]; sizes: string[]; active: boolean; isNew: boolean; isBest: boolean };
 
 const line = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/\p{C}/gu, " ").replace(/\s+/g, " ").trim().slice(0, most + 1) : "");
 const lines = (v: unknown, most: number) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/[^\P{C}\n]/gu, " ").trim().slice(0, most + 1) : "");
@@ -21,7 +21,7 @@ const chosen = (v: unknown, from: string[]) => from.filter((x) => Array.isArray(
 
 export function checkProduct(raw: Record<string, unknown>): { value: ProductInput; errors?: undefined } | { value?: undefined; errors: ProductErrors } {
   const errors: ProductErrors = {};
-  const name = line(raw.name, 80), fabric = line(raw.fabric, 60), category = line(raw.category, 40), description = lines(raw.description, 1500), care = lines(raw.care, 500);
+  const name = line(raw.name, 80), fabric = line(raw.fabric, 60), brand = line(raw.brand, 40), hsn = line(raw.hsn, 12).replace(/\s/g, ""), category = line(raw.category, 40), description = lines(raw.description, 1500), care = lines(raw.care, 500);
   const price = rupees(raw.price), mrp = rupees(raw.mrp), cost = rupees(raw.cost);
   const occasions = chosen(raw.occasions, OCCASIONS), sizes = chosen(raw.sizes, SIZES);
   const colours = chosen(raw.colours, COLOURS);
@@ -30,6 +30,8 @@ export function checkProduct(raw: Record<string, unknown>): { value: ProductInpu
   else if (!slugify(name)) errors.name = "Use some English letters or numbers. They make the page's address.";
   if (!CATEGORIES.includes(category)) errors.category = "Choose a category.";
   if (!fabric || fabric.length > 60) errors.fabric = "Say what it is made of, in 60 characters or fewer.";
+  if (brand.length > 40) errors.brand = "Use 40 characters or fewer.";
+  if (hsn && !/^(\d{4}|\d{6}|\d{8})$/.test(hsn)) errors.hsn = "An HSN code has 4, 6 or 8 digits. Leave it empty if you do not know it yet.";
   if (!price) errors.price = "Enter the price in whole rupees, for example 1299.";
   if (mrp !== null && !(mrp > (price || 0))) errors.mrp = "The price before the sale must be higher than the price now. Leave it empty when there is no sale.";
   if (Number.isNaN(cost)) errors.cost = "Enter what one piece costs you, in whole rupees, or leave it empty.";
@@ -41,7 +43,7 @@ export function checkProduct(raw: Record<string, unknown>): { value: ProductInpu
   else if (sizes.includes(FREE_SIZE) && sizes.length > 1) errors.sizes = "A product is either free size or comes in sizes, not both.";
   else if (wrong.length) errors.sizes = `${wrong.join(", ")} is not a size for ${category.toLowerCase()}. Take it off.`;
   if (Object.keys(errors).length) return { errors };
-  return { value: { name, category, fabric, price: price!, mrp, cost, description: description || null, care: care || null, occasions, colours, sizes, active: raw.active === true, isNew: raw.isNew === true, isBest: raw.isBest === true } };
+  return { value: { name, category, fabric, brand: brand || null, hsn: hsn || null, price: price!, mrp, ...("cost" in raw && { cost }), description: description || null, care: care || null, occasions, colours, sizes, active: raw.active === true, isNew: raw.isNew === true, isBest: raw.isBest === true } };
 }
 
 /** Puts a product first among the new or best-selling ones, or takes it out. The others move along. */

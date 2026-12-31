@@ -42,8 +42,11 @@ Updated 31 December 2026. Marks: PASS built and tested. BLOCKED built, but close
 | Returns | PASS | Approve or turn down, take in, restock or not, send the money |
 | Products | PASS | Search, filters, add, edit, hide, end a sale, change many at once, photos per colour |
 | Stock | PASS | Colour by size, change with a reason, promised pieces, history |
-| Reports | PASS | Sales, refunds, costs, GST, expenses and profit for any days, with spreadsheet files |
+| Reports | PASS | Sales, refunds, costs, GST by rate and by HSN code, expenses and profit for any days, with spreadsheet files |
 | Expenses | PASS | Add and delete |
+| Reviews | PASS | Read each one, then show it or keep it out with a reason the shopper sees |
+| Coupons | PASS | Add, change, switch on and off, how often each was used |
+| Team | PASS | Only for owners. Add people and choose what each can do: orders, products, money |
 
 Figures come from orders in the database. With no orders the pages say so. Nothing is invented.
 
@@ -70,7 +73,7 @@ Set them in Vercel under Project, Settings, Environment Variables. `.env.example
 
 ## Not built
 
-- PENDING: coupons in the office. They are in the database but have no page.
-- PENDING: reviews by customers. The ones shown are samples and say so.
-- PENDING: messages to shoppers when an order is sent.
+- PENDING: messages to shoppers when an order is sent, or to ask for a review.
+- PENDING: photos in reviews.
+- PENDING: HSN codes of the products. The field is there. The codes come from supplier bills or an accountant.
 - PENDING: product photos. The sample pictures stay until photos are added in the office.

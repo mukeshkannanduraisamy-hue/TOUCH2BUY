@@ -141,6 +141,14 @@
 .plain-rows li { display: flex; justify-content: space-between; gap: var(--s2); padding-block: var(--s1); border-bottom: 1px solid var(--line); }
 
 /* Small windows that ask something, and forms */
+.read-list { display: grid; }
+.read-list li { display: grid; gap: var(--s1); padding-block: var(--s2); border-top: 1px solid var(--line); }
+.read-list li > div:first-child { display: grid; gap: 4px; min-width: 0; }
+.read-list .actions { align-items: center; gap: var(--s1) var(--s2); }
+.row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--s2); }
+.row-actions .error { flex-basis: 100%; }
+@media (max-width: 479.98px) { .row-actions { display: grid; justify-items: end; } }
+@media (min-width: 1024px) { .read-list li { grid-template-columns: 1fr auto; gap: var(--s5); align-items: start; } }
 .ask { display: grid; gap: var(--s2); padding-block: var(--s1); }
 .ask .actions { gap: var(--s1); }
 .field .note { overflow-wrap: anywhere; }

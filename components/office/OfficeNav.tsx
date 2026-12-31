@@ -4,26 +4,33 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { signOut } from "@/app/actions/account";
+import type { Need } from "@/lib/rights";
 import { Brand } from "../Brand";
 import { Icon } from "../Icon";
 import type { IconName } from "../icons";
 import { Sheet } from "../Sheet";
 
-type Page = { href: string; name: string; icon: IconName; count?: "orders" | "returns" };
+type Counts = { orders: number; returns: number; reviews: number };
+type Page = { href: string; name: string; icon: IconName; need?: Need; count?: keyof Counts };
 const PAGES: Page[] = [
   { href: "/admin", name: "Dashboard", icon: "layout-dashboard" },
-  { href: "/admin/orders", name: "Orders", icon: "package", count: "orders" },
-  { href: "/admin/products", name: "Products", icon: "shirt" },
-  { href: "/admin/stock", name: "Stock", icon: "boxes" },
-  { href: "/admin/returns", name: "Returns", icon: "rotate-ccw", count: "returns" },
-  { href: "/admin/reports", name: "Reports", icon: "chart-column" },
-  { href: "/admin/expenses", name: "Expenses", icon: "receipt" },
+  { href: "/admin/orders", name: "Orders", icon: "package", need: "orders", count: "orders" },
+  { href: "/admin/products", name: "Products", icon: "shirt", need: "products" },
+  { href: "/admin/stock", name: "Stock", icon: "boxes", need: "products" },
+  { href: "/admin/returns", name: "Returns", icon: "rotate-ccw", need: "orders", count: "returns" },
+  { href: "/admin/reviews", name: "Reviews", icon: "star", need: "products", count: "reviews" },
+  { href: "/admin/reports", name: "Reports", icon: "chart-column", need: "money" },
+  { href: "/admin/expenses", name: "Expenses", icon: "receipt", need: "money" },
+  { href: "/admin/coupons", name: "Coupons", icon: "ticket-percent", need: "money" },
+  { href: "/admin/team", name: "Team", icon: "users", need: "owner" },
 ];
 
-/** Beside the page on wide screens, and a bar at the bottom on phones. Without counts, nobody is signed in to the office. */
-export function OfficeNav({ counts }: { counts?: { orders: number; returns: number } }) {
+/** Beside the page on wide screens, and a bar at the bottom on phones. Shows only what this person can open. Without counts, nobody is signed in to the office. */
+export function OfficeNav({ can = [], counts }: { can?: Need[]; counts?: Counts }) {
   const path = usePathname();
   const [more, setMore] = useState(false);
+  const pages = PAGES.filter((p) => !p.need || can.includes(p.need)), first = pages.slice(0, 4), rest = pages.slice(4);
+  const waiting = counts ? rest.reduce((a, p) => a + (p.count ? counts[p.count] : 0), 0) : 0;
   const on = (href: string) => (path === href || (href !== "/admin" && path.startsWith(`${href}/`)) ? "page" : undefined);
   const item = (p: Page, close?: () => void) => {
     const n = p.count && counts ? counts[p.count] : 0;
@@ -34,16 +41,16 @@ export function OfficeNav({ counts }: { counts?: { orders: number; returns: numb
     <>
       <div className="office-side">
         <p className="logo"><Brand /></p>
-        {counts && <nav aria-label="Office">{PAGES.map((p) => item(p))}</nav>}
+        {counts && <nav aria-label="Office">{pages.map((p) => item(p))}</nav>}
         <div className="office-leave">{leave}</div>
       </div>
       {counts && (
         <nav className="bottom-bar tabs only-mobile" aria-label="Office, bottom">
-          {PAGES.slice(0, 4).map((p) => item(p))}
-          <button type="button" aria-haspopup="dialog" aria-current={PAGES.slice(4).some((p) => on(p.href)) ? "true" : undefined} onClick={() => setMore(true)}><Icon name="menu" /><span>More</span>{counts.returns > 0 && <b className="num">{counts.returns}<span className="sr"> waiting</span></b>}</button>
+          {first.map((p) => item(p))}
+          <button type="button" aria-haspopup="dialog" aria-current={rest.some((p) => on(p.href)) ? "true" : undefined} onClick={() => setMore(true)}><Icon name="menu" /><span>More</span>{waiting > 0 && <b className="num">{waiting}<span className="sr"> waiting</span></b>}</button>
         </nav>
       )}
-      {more && <Sheet title="More" titleId="more-title" onClose={() => setMore(false)}><div className="office-more">{PAGES.slice(4).map((p) => item(p, () => setMore(false)))}{leave}</div></Sheet>}
+      {more && <Sheet title="More" titleId="more-title" onClose={() => setMore(false)}><div className="office-more">{rest.map((p) => item(p, () => setMore(false)))}{leave}</div></Sheet>}
     </>
   );
 }

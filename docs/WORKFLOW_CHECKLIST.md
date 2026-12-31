@@ -27,6 +27,7 @@ Done on 31 December 2026 in Chromium, with a test database and stand-ins for Raz
 | Addresses: add, edit, remove, use at checkout | PASS | Walked, and tested |
 | Cancel an order | PASS | Walked, and tested |
 | Ask for a refund or another size | PASS | Walked, and tested |
+| Review a delivered piece, change it, delete it | PASS | Tested at 1440, and looked at on a phone |
 | Paying with the real Razorpay | NOT TESTED | Needs keys |
 | Getting a real email | NOT TESTED | Needs a key and a domain |
 | Buying on the live site | BLOCKED | Needs a database |
@@ -49,4 +50,8 @@ Done on 31 December 2026 in Chromium, with a test database and stand-ins for Raz
 | Change stock, see its history | PASS | Tested at 1440, 768 and 390 |
 | Reports add up, and the spreadsheet files hold the same numbers | PASS | Tested against the database |
 | Expenses | PASS | Tested at 1440, 768 and 390 |
+| Read a review, show it, keep it out with a reason | PASS | Tested at 1440, to the product page and the home page |
+| Add a coupon, switch it off and on, use it in the bag | PASS | Tested at 1440 |
+| Add someone to the team with one permission, change it, take them off | PASS | Tested at 1440: menu, closed pages, files, and actions sent by hand |
+| HSN code and brand of a product, and GST by HSN code | PASS | Tested, against the database |
 | Every office page fits, with nothing cut off or too small to touch | PASS | Tested at all seven widths |

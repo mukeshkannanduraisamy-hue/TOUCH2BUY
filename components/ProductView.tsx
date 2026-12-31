@@ -5,7 +5,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { store } from "@/lib/config";
 import { departmentOf } from "@/lib/departments";
 import { useMySize } from "@/lib/device-store";
-import { inr, isFreeSize, leadColour, LOW_STOCK, productHref, sizeText, slugify, totalStock } from "@/lib/format";
+import { inr, isFreeSize, leadColour, LOW_STOCK, productHref, reviewCount, sizeText, slugify, totalStock } from "@/lib/format";
 import { isDrawing, isMade, picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { stickyColumn } from "@/lib/sticky-column";
@@ -26,7 +26,7 @@ const MEASURES: Record<string, string> = { Sarees: "Saree 5.5 m, with a 0.8 m un
 const WORN = ["Full length, front", "Full length, back", "Side view, walking", "Neckline and print close-up", "Hem and border detail"];
 const DRAPED = ["Full drape, front", "Full drape, back", "Pallu detail", "Border close-up", "Folded with blouse piece"];
 
-export function ProductView({ product: p, rating }: { product: Product; rating: { average: string; total: number } | null }) {
+export function ProductView({ product: p, rating }: { product: Product; rating: Product["rating"] | null }) {
   const router = useRouter();
   const { addToBag, ensureInBag } = useStore();
   const [qty, setQty] = useState(1);
@@ -62,7 +62,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
         <Gallery key={colour} product={p} colour={colour} />
         <div ref={details} className="details-col"><div ref={stickyColumn} className="details">
           <div className="title-row"><h1>{p.name}</h1><WishButton id={p.id} name={p.name} /></div>
-          {rating ? <a className="rate" href="#reviews"><Icon name="star" full />{rating.average} from {rating.total} sample reviews</a> : <p className="rate">No reviews yet</p>}
+          {rating ? <a className="rate" href="#reviews"><Icon name="star" full />{rating.average} from {reviewCount(rating)}</a> : <p className="rate">No reviews yet</p>}
           <div className="price-row"><Price product={p} /><p className="note">Inclusive of all taxes.{p.drawn && " Sample price."}</p></div>
 
           <div className="pick"><p className="pick-label">Colour: <b>{colour}</b></p><Swatches product={p} colour={colour} onPick={choose} /></div>

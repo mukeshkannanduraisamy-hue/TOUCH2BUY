@@ -14,4 +14,7 @@ const next = () => new Promise((done) => {
   const p = spawn(process.execPath, ["--no-warnings", path.join(__dirname, file), base, ...(name ? [name] : [])], { stdio: "inherit" });
   p.on("exit", (code) => { failed ||= code !== 0; next().then(done); });
 });
-Promise.all([next(), next()]).then(() => process.exit(failed ? 1 : 0));
+Promise.all([next(), next()]).then(() => {
+  /* Alone and last: while it runs, real reviews take the place of the made-up ones that other tests look for. */
+  if (withDb.length) { parts.push(["office-check.js", "team"]); return next(); }
+}).then(() => process.exit(failed ? 1 : 0));

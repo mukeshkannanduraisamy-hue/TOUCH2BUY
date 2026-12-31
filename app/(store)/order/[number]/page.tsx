@@ -13,6 +13,8 @@ import { CancelOrder, WithdrawReturn } from "@/components/ReturnForms";
 import { codBlockedFor, type FullOrder } from "@/lib/orders";
 import { db } from "@/lib/db";
 import { returnable, type ReturnOf } from "@/lib/returns";
+import { reviewsOfOrder } from "@/lib/reviews";
+import { ReviewRow } from "@/components/ReviewForm";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false }, referrer: "no-referrer" };
 
@@ -37,7 +39,7 @@ async function OrderContent({ params }: Pick<PageProps<"/order/[number]">, "para
   );
   const { order: o, items, events, held } = mine;
   const pieces = items.reduce((a, i) => a + i.qty, 0);
-  const [pictures, back] = await Promise.all([orderPictures(items), returnable(db!, o)]);
+  const [pictures, back, said] = await Promise.all([orderPictures(items), returnable(db!, o), o.status === "delivered" ? reviewsOfOrder(db!, o.id) : []]);
   return (
     <>
       <Heading {...mine} canReturn={back.open} until={back.until} />
@@ -52,6 +54,10 @@ async function OrderContent({ params }: Pick<PageProps<"/order/[number]">, "para
             {o.courier && <div><dt>Courier</dt><dd>{o.courier}{o.trackingNumber && <><br />Parcel number {o.trackingNumber}</>}</dd></div>}
           </dl>
           {back.asked.length > 0 && <section className="returns" id="returns"><h2>Returns and exchanges</h2>{back.asked.map((r) => <Return key={r.id} of={r} items={items} number={o.number} cod={o.paymentMethod === "cod"} />)}</section>}
+          {o.status === "delivered" && <section className="returns" id="review"><h2>Reviews</h2><p>Tell others how it fits and wears. Good or bad, both help.</p><ul className="to-review">{items.map((i, n) => {
+            const r = said.find((x) => x.orderItemId === i.id);
+            return <ReviewRow key={i.id} number={o.number} item={{ id: i.id, name: i.name, colour: i.colour, size: i.size, photo: pictures[n], ...(r && { review: { stars: r.stars, text: r.text, status: r.status, why: r.why } }) }} />;
+          })}</ul></section>}
           {o.status === "placed" && <CancelOrder number={o.number} paid={o.paymentStatus === "paid" && o.total > 0} />}
         </div>
         <div><div className="side">

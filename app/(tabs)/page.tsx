@@ -99,15 +99,15 @@ export default async function Home() {
         <div className="best-grid">{best.map((p, i) => <ProductCard key={p.id} product={p} big={i === 0} sizes={i === 0 ? "(min-width: 1024px) 50vw, 100vw" : undefined} />)}</div>
       </section>}
 
-      {reviews.length > 0 && <section className="wrap section" id="reviews">
-        <div className="head-row"><h2>Customer reviews</h2><p className="sample">Sample reviews, with sample pictures. Customers’ own words and photos will take their place.</p></div>
-        <div className="rev-grid">{reviews.map((r) => (
+      {reviews.items.length > 0 && <section className="wrap section" id="reviews">
+        <div className="head-row"><h2>Customer reviews</h2>{reviews.sample ? <p className="sample">Sample reviews, with sample pictures. Customers’ own words and photos will take their place.</p> : <p className="sample">The newest ones, from people who bought the piece here.</p>}</div>
+        <div className="rev-grid">{reviews.items.map((r) => (
           <figure key={r.product.id} className="rev">
-            <Photo label="Customer photo" alt={`${r.product.name}. Sample picture`} photo={picturesOf(r.product, leadColour(r.product))[2]} sizes="(min-width: 1024px) 25vw, 96px" />
+            <Photo label={reviews.sample ? "Customer photo" : "Photo"} alt={reviews.sample ? `${r.product.name}. Sample picture` : r.product.name} photo={picturesOf(r.product, leadColour(r.product))[reviews.sample ? 2 : 0]} sizes="(min-width: 1024px) 25vw, 96px" />
             <div>
               <Stars stars={r.stars} />
               <blockquote>{r.text}</blockquote>
-              <figcaption>Sample customer, {r.city}. Bought {sizeText(r.size)}.<br /><Link className="link" href={`/product/${r.product.slug}`}>{r.product.name}</Link></figcaption>
+              <figcaption>{reviews.sample ? "Sample customer" : "Customer"}, {r.city}. Bought {sizeText(r.size)}.<br /><Link className="link" href={`/product/${r.product.slug}`}>{r.product.name}</Link></figcaption>
             </div>
           </figure>
         ))}</div>

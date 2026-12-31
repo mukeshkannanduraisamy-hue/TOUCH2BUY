@@ -11,7 +11,7 @@ import { EXPENSE_KINDS } from "@/lib/office-words";
 export const metadata: Metadata = { title: "Expenses" };
 
 export default function ExpensesPage({ searchParams }: PageProps<"/admin/expenses">) {
-  return <Office>{async ({ db }) => {
+  return <Office need="money">{async ({ db }) => {
     const p = await searchParams;
     const today = dayOf(new Date());
     const { range, problem } = readRange(one(p.from), one(p.to), today);

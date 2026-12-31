@@ -58,6 +58,12 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   let p = await open(1440); await go(p, "/admin/products/new").catch(() => {});
   await p.goto(`${BASE}/admin/products/new`); await p.fill("#sign-email", "owner@example.com"); await p.click("text=Send me a code"); await p.waitForSelector("#sign-code");
   const mail = await (await fetch(`${MAIL}/_last?to=owner@example.com`)).json(); await p.fill("#sign-code", mail.subject.slice(0, 6)); await p.click(".sign-in button.btn"); await p.waitForSelector("#p-name"); const owner = await p.context().storageState();
+  /* Every office page before there is anything to show: it says so, and invents nothing */
+  await Promise.all([390, 1440].map(async (w) => { const q = await open(w, owner);
+    for (const [at, says] of [["/admin", "No orders yet today"], ["/admin/orders", ""], ["/admin/returns", ""], ["/admin/products", ""], ["/admin/stock", ""], ["/admin/reviews", "No review is waiting"], ["/admin/reports", ""], ["/admin/expenses", ""], ["/admin/coupons", "No coupons yet"], ["/admin/team", "Nobody yet"]]) {
+      await q.goto(BASE + at); await q.waitForFunction(() => document.querySelector("main h1") && !document.querySelector("main .bone")); const seen = await q.evaluate(() => ({ text: document.querySelector("main").innerText, wide: document.documentElement.scrollWidth > innerWidth, rows: document.querySelectorAll("main table.list tbody tr").length }));
+      ok(`${at} with nothing in it, at ${w}`, seen.text.includes(says) && !seen.wide && !/₹[1-9]|NaN|undefined|Infinity/.test(seen.text.replaceAll("₹2,500", "")) && !seen.rows, seen.text.slice(0, 200)); }
+    await q.context().close(); }));
   await p.fill("#p-name", "Khadi kurta"); await p.selectOption("#p-category", "Kurtas"); await p.fill("#p-fabric", "Khadi cotton"); await p.fill("#p-price", "1450");
   for (const label of ["Indigo", "Olive"]) await p.check(`.choices label:has-text('${label}') input`);
   for (const label of ["S", "M"]) await p.check(`.choices label:text-is('${label}') input`);

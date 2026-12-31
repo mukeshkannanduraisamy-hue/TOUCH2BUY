@@ -14,7 +14,7 @@ const money = (n: number) => (Math.round(n) < 0 ? `−${inr(-Math.round(n))}` : 
 const less = (n: number) => (Math.round(n) ? money(-n) : inr(0));
 
 export default function ReportsPage({ searchParams }: PageProps<"/admin/reports">) {
-  return <Office>{async ({ db }) => {
+  return <Office need="money">{async ({ db, may }) => {
     const p = await searchParams;
     const today = dayOf(new Date());
     const { range, problem } = readRange(one(p.from), one(p.to), today);
@@ -45,7 +45,7 @@ export default function ReportsPage({ searchParams }: PageProps<"/admin/reports"
               {!r.spent.length && <Row name="Expenses" value="None entered" />}
               <Row name={r.profit !== null && r.profit < 0 ? "Loss" : "Profit"} value={r.profit === null ? "Not known" : money(r.profit)} strong />
             </tbody></table>
-            {r.missing.length > 0 && <div className="say"><Icon name="circle-alert" /><p>Profit needs the cost of every piece sold. Fill in “What it costs you” for {r.missing.slice(0, 3).map((m, i) => <span key={m.id}>{i > 0 && ", "}<Link className="link" href={`/admin/products/${m.id}`}>{m.name}</Link></span>)}{r.missing.length > 3 && <> and <Link className="link" href="/admin/products?show=nocost">{r.missing.length - 3} more</Link></>}.</p></div>}
+            {r.missing.length > 0 && <div className="say"><Icon name="circle-alert" /><p>Profit needs the cost of every piece sold. Fill in “What it costs you” for <Few of={r.missing} all="/admin/products?show=nocost" open={may("products")} />.</p></div>}
             <p className="note">Before income tax. Fees your payment company keeps are counted only if you add them under <Link className="link" href="/admin/expenses">Expenses</Link>.</p>
           </section>
 
@@ -55,6 +55,7 @@ export default function ReportsPage({ searchParams }: PageProps<"/admin/reports"
                 {r.gst.map((g) => <tr key={g.rate}><th scope="row">{g.rate}%<span className="note block">{g.on}</span></th><td className="r">{money(g.sold - g.soldGst - g.back + g.backGst)}</td><td className="r">{money(g.soldGst - g.backGst)}</td></tr>)}
                 <tr className="grand"><th scope="row">Total</th><td className="r">{money(r.net - r.tax)}</td><td className="r">{money(r.tax)}</td></tr></tbody></table></div>
               <p className="note">After refunds. The rates and the {inr(store.gst.upTo)} limit are settings. Have an accountant confirm them before you file anything with these figures.</p>
+              {r.noCode.length > 0 && <div className="say"><Icon name="circle-alert" /><p>GST returns also ask for the HSN code of what you sold. Fill it in for <Few of={r.noCode} all="/admin/products?show=nohsn" open={may("products")} />.</p></div>}
             </section>
             <section className="office-part" aria-labelledby="paid"><h2 id="paid">How orders were paid</h2>
               <table><thead><tr><th scope="col">Payment</th><th scope="col" className="r">Orders</th><th scope="col" className="r">Amount</th></tr></thead><tbody>
@@ -66,17 +67,20 @@ export default function ReportsPage({ searchParams }: PageProps<"/admin/reports"
         </div>
 
         <section className="office-part" aria-labelledby="products"><h2 id="products">By product</h2>
-          {r.products.length ? <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="products"><table className="list"><thead><tr><th scope="col">Product</th><th scope="col" className="wide">Category</th><th scope="col" className="r">Pieces</th><th scope="col" className="r wide">Returned</th><th scope="col" className="r">Sales</th><th scope="col" className="r wide">Cost</th></tr></thead><tbody>{r.products.slice(0, 15).map((x) => <tr key={x.id}><th scope="row"><Link className="row-link" href={`/admin/products/${x.id}`}>{x.name}</Link></th><td className="wide">{x.category}</td><td className="r">{x.pieces}</td><td className="r wide">{x.returned}</td><td className="r">{money(x.sales)}</td><td className="r wide">{x.cost === null ? "Not known" : money(x.cost)}</td></tr>)}</tbody></table></div> : <p className="office-none">Nothing was sold in this period.</p>}
+          {r.products.length ? <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="products"><table className="list"><thead><tr><th scope="col">Product</th><th scope="col" className="wide">Category</th><th scope="col" className="r">Pieces</th><th scope="col" className="r wide">Returned</th><th scope="col" className="r">Sales</th><th scope="col" className="r wide">Cost</th></tr></thead><tbody>{r.products.slice(0, 15).map((x) => <tr key={x.id}><th scope="row">{may("products") ? <Link className="row-link" href={`/admin/products/${x.id}`}>{x.name}</Link> : x.name}</th><td className="wide">{x.category}</td><td className="r">{x.pieces}</td><td className="r wide">{x.returned}</td><td className="r">{money(x.sales)}</td><td className="r wide">{x.cost === null ? "Not known" : money(x.cost)}</td></tr>)}</tbody></table></div> : <p className="office-none">Nothing was sold in this period.</p>}
           {r.products.length > 15 && <p className="note">The first 15 of {r.products.length}. The file of pieces sold has them all.</p>}
         </section>
 
         <section className="office-part" aria-labelledby="files"><h2 id="files">Download</h2><p>Files for Excel or Google Sheets, for {span}.</p>
-          <ul className="files">{[["orders", "Orders", "One line for each order"], ["pieces", "Pieces sold", "One line for each piece, with discount, GST and cost"], ["refunds", "Refunds", "One line for each returned piece, with its GST"], ["expenses", "Expenses", "Everything entered under Expenses"]].map(([key, name, what]) => <li key={key}><a href={file(key)}><Icon name="download" /><span><b>{name}</b><span className="note">{what}</span></span></a></li>)}</ul>
+          <ul className="files">{[["orders", "Orders", "One line for each order"], ["pieces", "Pieces sold", "One line for each piece, with discount, GST and cost"], ["refunds", "Refunds", "One line for each returned piece, with its GST"], ["hsn", "GST by HSN code", "One line for each code and rate, after refunds"], ["expenses", "Expenses", "Everything entered under Expenses"]].map(([key, name, what]) => <li key={key}><a href={file(key)}><Icon name="download" /><span><b>{name}</b><span className="note">{what}</span></span></a></li>)}</ul>
         </section>
       </>
     );
   }}</Office>;
 }
+
+/** The first three products, and how many more there are. Links only for someone who may change products. */
+const Few = ({ of: list, all, open }: { of: { id: string; name: string }[]; all: string; open: boolean }) => <>{list.slice(0, 3).map((m, i) => <span key={m.id}>{i > 0 && ", "}{open ? <Link className="link" href={`/admin/products/${m.id}`}>{m.name}</Link> : m.name}</span>)}{list.length > 3 && <> and {open ? <Link className="link" href={all}>{list.length - 3} more</Link> : `${list.length - 3} more`}</>}</>;
 
 const Row = ({ name, value, strong }: { name: string; value: string; strong?: boolean }) => <tr className={strong ? "grand" : undefined}><th scope="row">{name}</th><td className="r">{value}</td></tr>;
 

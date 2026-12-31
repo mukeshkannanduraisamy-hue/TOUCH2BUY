@@ -207,6 +207,16 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 .return-sum { font-size: var(--text-l); line-height: 32px; }
 .returns { display: grid; gap: var(--s2); padding-top: var(--s4); scroll-margin-top: calc(var(--header) + var(--s2)); }
 .returns h2 { font-size: 24px; line-height: 32px; }
+.to-review li { display: grid; grid-template-columns: 56px 1fr; gap: var(--s2); padding-block: var(--s2); border-top: 1px solid var(--line); }
+.words { white-space: pre-line; overflow-wrap: anywhere; max-width: 64ch; }
+.review-form { display: grid; gap: var(--s2); padding-block: var(--s1); }
+.star-input > div { display: flex; }
+.star-input label { position: relative; display: grid; place-items: center; width: 48px; height: 48px; color: var(--ink-secondary); cursor: pointer; }
+.star-input label:first-child { margin-left: -10px; }
+.star-input label.is-on { color: var(--emerald); }
+.star-input input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.star-input label:has(:focus-visible) { outline: 2px solid var(--emerald); outline-offset: -4px; border-radius: var(--radius); }
+.star-input .icon { width: 28px; height: 28px; }
 .return { border-top: 1px solid var(--line); padding-top: var(--s2); }
 .return h3 { font-weight: 600; }
 .cancel { padding-top: var(--s2); border-top: 1px solid var(--line); }

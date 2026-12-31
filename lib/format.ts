@@ -6,6 +6,9 @@ export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 
 export const slugify = (s: string) => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const sizeText = (size: string) => (size === FREE_SIZE ? "free size" : / years$/.test(size) ? `age ${size}` : `size ${size}`);
 
+/** "12 reviews", and "38 sample reviews" for made-up ones. */
+export const reviewCount = (r: { total: number; sample: boolean }) => plural(r.total, r.sample ? "sample review" : "review", r.sample ? "sample reviews" : "reviews");
+
 export const percentOff = (p: Pick<Product, "price" | "mrp">) => (p.mrp ? Math.round((1 - p.price / p.mrp) * 100) : 0);
 
 const sum = (s: SizeStock) => Object.values(s).reduce((a, b) => a + b, 0);

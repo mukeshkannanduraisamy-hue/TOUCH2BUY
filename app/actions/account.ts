@@ -15,7 +15,8 @@ import { allowed } from "@/lib/limits";
 
 const text = (form: FormData, key: string) => { const v = form.get(key); return typeof v === "string" ? v : ""; };
 /** Where to go after signing in: only pages of this store, so a link cannot send someone elsewhere. */
-const safeNext = (v: string) => (/^\/(checkout|account|admin)(\/[\w/-]*)?$/.test(v) ? v : "/account");
+/** Only pages of this shop that need a sign-in, with the choices in their address. Anything else could lead people to another site. */
+const safeNext = (v: string) => (/^\/(checkout|account|admin)(\/[\w/-]*)?(\?[\w%=&.+*-]*)?$/.test(v) ? v : "/account");
 
 export type SignInState = { step: "email" | "code"; email: string; problem?: string; note?: string };
 

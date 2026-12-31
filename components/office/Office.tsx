@@ -2,14 +2,17 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/actions/account";
 import { accountsReady, officeEntry, type Team } from "@/lib/auth";
+import type { Need } from "@/lib/rights";
 import { SignIn } from "../SignIn";
 
-/** Every office page goes through here. Nothing of the page is read or sent until we know who is asking. */
-export function Office({ children }: { children: (team: Team) => Promise<React.ReactNode> }) {
-  return <Suspense fallback={<OfficeBones />}><Gate>{children}</Gate></Suspense>;
+type Props = { /** What someone must be allowed to do to see this page. Absent when it is for the whole team. */ need?: Need; children: (team: Team) => Promise<React.ReactNode> };
+
+/** Every office page goes through here. Nothing of the page is read or sent until we know who is asking, and that they may see it. */
+export function Office(props: Props) {
+  return <Suspense fallback={<OfficeBones />}><Gate {...props} /></Suspense>;
 }
 
-async function Gate({ children }: { children: (team: Team) => Promise<React.ReactNode> }) {
+async function Gate({ need, children }: Props) {
   if (!accountsReady) return (
     <div className="empty"><h1>The store office is not open yet</h1>
       <p>It opens once the store has a database and can send sign-in codes by email. The settings it needs are listed in the file .env.example.</p>
@@ -23,6 +26,11 @@ async function Gate({ children }: { children: (team: Team) => Promise<React.Reac
   );
   if (typeof entry === "string") return (
     <div className="office-door"><h1>Store office</h1><SignIn intro={entry === "again" ? "It has been a week since you last signed in here. We email you a new code, to keep the shop safe if a phone is lost." : "For the shop’s team. We email you a 6-digit code."} /></div>
+  );
+  if (need && !entry.may(need)) return (
+    <div className="empty"><h1>This page is not part of your work</h1>
+      <p>The owner decides what each person on the team can open. Ask them if you need it.</p>
+      <Link className="btn" href="/admin">Go to the dashboard</Link></div>
   );
   return children(entry);
 }

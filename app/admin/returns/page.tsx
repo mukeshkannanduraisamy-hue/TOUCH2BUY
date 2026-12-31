@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Returns" };
 const NONE = { ask: "No return is waiting for an answer.", coming: "Nothing is on its way back.", finish: "No refund or new size is waiting to be sent.", closed: "No finished returns yet." };
 
 export default function ReturnsPage({ searchParams }: PageProps<"/admin/returns">) {
-  return <Office>{async ({ db }) => {
+  return <Office need="orders">{async ({ db }) => {
     const p = await searchParams;
     const tab = pick(RETURN_TABS, p.tab), page = pageOf(p.page);
     const { counts, rows, total } = await returnList(db, tab, page);

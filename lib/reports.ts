@@ -22,15 +22,16 @@ export const gstIn = (amount: number, rate: number) => (amount * rate) / (100 + 
 /** One kind of piece in one order, with its share of the coupon and of the delivery charge. */
 export type SaleLine = {
   orderId: string; number: string; at: Date; state: string; productId: string; name: string; category: string; colour: string; size: string;
-  qty: number; price: number; cost: number | null; discount: number; paid: number; delivery: number; rate: number; gst: number;
+  qty: number; price: number; cost: number | null; hsn: string | null; discount: number; paid: number; delivery: number; rate: number; gst: number;
 };
 
 export async function saleLines(db: Db, r: Range): Promise<SaleLine[]> {
   const rows = await db.select({
     orderId: t.orders.id, number: t.orders.number, at: t.orders.createdAt, state: t.orders.state, itemsTotal: t.orders.itemsTotal, orderDiscount: t.orders.discount, fee: t.orders.deliveryFee,
     productId: t.orderItems.productId, name: t.orderItems.name, category: t.products.category, colour: t.orderItems.colour, size: t.orderItems.size, qty: t.orderItems.qty, price: t.orderItems.price,
-    /* The cost on the day of the sale. If nobody had filled it in by then, today's. */
+    /* The cost and the tax code on the day of the sale. If nobody had filled them in by then, today's. */
     cost: sql<number | null>`coalesce(${t.orderItems.cost}, ${t.products.cost})`,
+    hsn: sql<string | null>`coalesce(${t.orderItems.hsn}, ${t.products.hsn})`,
   }).from(t.orderItems).innerJoin(t.orders, eq(t.orders.id, t.orderItems.orderId)).innerJoin(t.products, eq(t.products.id, t.orderItems.productId)).where(and(isSold, within(t.orders.createdAt, r))).orderBy(t.orders.createdAt, t.orderItems.id);
   return rows.map(({ itemsTotal, orderDiscount, fee, ...x }) => {
     const share = (x.price * x.qty) / itemsTotal;
@@ -46,7 +47,7 @@ export async function saleLines(db: Db, r: Range): Promise<SaleLine[]> {
 export async function refundLines(db: Db, r: Range) {
   const rows = await db.select({
     returnId: t.returns.id, at: t.returns.refundedAt, refund: t.returns.refund, ref: t.returns.refundRef, number: t.orders.number, itemsTotal: t.orders.itemsTotal, orderDiscount: t.orders.discount,
-    productId: t.orderItems.productId, name: t.orderItems.name, category: t.products.category, colour: t.orderItems.colour, size: t.orderItems.size, price: t.orderItems.price, qty: t.returnItems.qty, cost: sql<number | null>`coalesce(${t.orderItems.cost}, ${t.products.cost})`,
+    productId: t.orderItems.productId, name: t.orderItems.name, category: t.products.category, colour: t.orderItems.colour, size: t.orderItems.size, price: t.orderItems.price, qty: t.returnItems.qty, cost: sql<number | null>`coalesce(${t.orderItems.cost}, ${t.products.cost})`, hsn: sql<string | null>`coalesce(${t.orderItems.hsn}, ${t.products.hsn})`,
   }).from(t.returnItems).innerJoin(t.returns, eq(t.returns.id, t.returnItems.returnId)).innerJoin(t.orderItems, eq(t.orderItems.id, t.returnItems.orderItemId)).innerJoin(t.products, eq(t.products.id, t.orderItems.productId)).innerJoin(t.orders, eq(t.orders.id, t.returns.orderId)).where(within(t.returns.refundedAt, r)).orderBy(t.returns.refundedAt, t.returnItems.id);
   const whole = new Map<number, number>();
   for (const x of rows) whole.set(x.returnId, (whole.get(x.returnId) ?? 0) + x.price * x.qty);
@@ -91,6 +92,19 @@ export function byProduct(lines: SaleLine[], refunds: Awaited<ReturnType<typeof 
   return [...all.values()].sort((a, b) => b.sales - a.sales || a.name.localeCompare(b.name));
 }
 
+export type TaxCode = { hsn: string | null; rate: number; pieces: number; before: number; gst: number };
+/** What was sold under each tax code and rate, after refunds. Pieces nobody has given a code are on lines of their own. */
+export function byTaxCode(lines: SaleLine[], refunds: Awaited<ReturnType<typeof refundLines>>): TaxCode[] {
+  const all = new Map<string, TaxCode>();
+  const add = (x: { hsn: string | null; rate: number }, pieces: number, amount: number, gst: number) => {
+    const key = `${x.hsn} ${x.rate}`, c = all.get(key) ?? { hsn: x.hsn, rate: x.rate, pieces: 0, before: 0, gst: 0 };
+    all.set(key, { ...c, pieces: c.pieces + pieces, before: c.before + amount - gst, gst: c.gst + gst });
+  };
+  for (const l of lines) add(l, l.qty, l.paid + l.delivery, l.gst);
+  for (const x of refunds) add(x, -x.qty, -x.back, -x.gst);
+  return [...all.values()].sort((a, b) => Number(!a.hsn) - Number(!b.hsn) || (a.hsn ?? "").localeCompare(b.hsn ?? "") || a.rate - b.rate);
+}
+
 export type Report = Awaited<ReturnType<typeof report>>;
 
 export async function report(db: Db, r: Range) {
@@ -115,6 +129,7 @@ export async function report(db: Db, r: Range) {
   /* Profit needs the cost of every piece it covers. One missing cost would make it look better than it is. */
   const costs = [...lines.map((l) => ({ id: l.productId, name: l.name, cost: l.cost, n: l.qty })), ...refunds.map((x) => ({ id: x.productId, name: x.name, cost: x.cost, n: -x.qty })), ...lost.map((m) => ({ id: m.productId, name: m.name, cost: m.cost, n: -m.change }))];
   const missing = [...new Map(costs.filter((c) => c.cost === null && c.n !== 0).map((c) => [c.id, c.name]))].map(([id, name]) => ({ id, name }));
+  const noCode = [...new Map([...lines, ...refunds].filter((x) => !x.hsn).map((x) => [x.productId, x.name]))].map(([id, name]) => ({ id, name }));
   const piecesCost = add(lines, (l) => (l.cost ?? 0) * l.qty) - add(refunds, (x) => (x.cost ?? 0) * x.qty);
   const lostCost = add(lost, (m) => -m.change * (m.cost ?? 0));
   const expenses = add(spent, (e) => e.sum);
@@ -123,7 +138,7 @@ export async function report(db: Db, r: Range) {
     orders: new Set(lines.map((l) => l.orderId)).size, pieces: add(lines, (l) => l.qty), goods, coupons, delivery, refunded, net, gst, tax,
     piecesCost: missing.length ? null : piecesCost, lostCost: missing.length ? null : lostCost, lostPieces: -add(lost, (m) => m.change), expenses, spent, missing,
     profit: missing.length ? null : net - tax - piecesCost - lostCost - expenses,
-    products: byProduct(lines, refunds), paidBy,
+    products: byProduct(lines, refunds), paidBy, codes: byTaxCode(lines, refunds), noCode,
   };
 }
 

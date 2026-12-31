@@ -24,5 +24,5 @@ async function Nav() {
   const entry = accountsReady ? await officeEntry() : "no";
   if (typeof entry === "string") return <OfficeNav />;
   const n = await toDo(entry.db);
-  return <OfficeNav counts={{ orders: n.pack + n.send, returns: n.ask + n.finish }} />;
+  return <OfficeNav can={entry.can} counts={{ orders: n.pack + n.send, returns: n.ask + n.finish, reviews: n.read }} />;
 }

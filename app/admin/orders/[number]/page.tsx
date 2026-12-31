@@ -19,7 +19,7 @@ import { skuOf } from "@/lib/stock-code";
 export async function generateMetadata({ params }: PageProps<"/admin/orders/[number]">): Promise<Metadata> { return { title: `Order ${(await params).number.slice(0, 12)}` }; }
 
 export default function OrderPage({ params }: PageProps<"/admin/orders/[number]">) {
-  return <Office>{async ({ db }) => {
+  return <Office need="orders">{async ({ db, may }) => {
     const found = await orderDetail(db, (await params).number);
     if (!found) return <div className="empty"><h1>No such order</h1><p>Check the number, or search for the shopper’s name or mobile number.</p><Link className="btn" href="/admin/orders">All orders</Link></div>;
     const { order: o, items, events, returns, past } = found;
@@ -36,7 +36,7 @@ export default function OrderPage({ params }: PageProps<"/admin/orders/[number]"
           <div>
             <section className="office-part" aria-labelledby="items"><h2 id="items">{plural(items.reduce((a, i) => a + i.qty, 0), "piece", "pieces")}</h2>
               <ul className="order-items">{items.map((i, n) => (
-                <li key={i.id}><Photo alt="" photo={pictures[n]} sizes="64px" /><div><Link className="row-link-plain" href={`/admin/products/${i.productId}`}>{i.name}</Link><span className="block">{i.colour}, {sizeText(i.size)}</span><span className="note">{skuOf(i)}</span></div><p className="r">{i.qty > 1 && <b>{i.qty} x </b>}{inr(i.price)}</p></li>
+                <li key={i.id}><Photo alt="" photo={pictures[n]} sizes="64px" /><div><Link className="row-link-plain" href={may("products") ? `/admin/products/${i.productId}` : `/product/${i.slug}`}>{i.name}</Link><span className="block">{i.colour}, {sizeText(i.size)}</span><span className="note">{skuOf(i)}</span></div><p className="r">{i.qty > 1 && <b>{i.qty} x </b>}{inr(i.price)}</p></li>
               ))}</ul>
               <dl className="sums"><div><dt>Pieces</dt><dd>{inr(o.itemsTotal)}</dd></div>{o.discount > 0 && <div><dt>Coupon {o.couponCode}</dt><dd>−{inr(o.discount)}</dd></div>}<div><dt>Delivery</dt><dd>{o.deliveryFee ? inr(o.deliveryFee) : "Free"}</dd></div><div className="grand"><dt>Total</dt><dd>{inr(o.total)}</dd></div></dl>
             </section>

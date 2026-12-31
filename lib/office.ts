@@ -119,7 +119,7 @@ export async function moveList(db: Db, { variantId, productId, reason, page }: {
 /* ---------- Products ---------- */
 
 export const PRODUCT_SORT = [{ key: "new", name: "Newest first" }, { key: "name", name: "Name" }, { key: "low", name: "Least stock first" }, { key: "sold", name: "Most sold in 30 days" }, { key: "price", name: "Highest price" }] as const;
-export const PRODUCT_SHOW = [{ key: "all", name: "All" }, { key: "on", name: "In the shop" }, { key: "off", name: "Hidden" }, { key: "sale", name: "On sale" }, { key: "nophoto", name: "No photo yet" }, { key: "nocost", name: "No cost filled in" }] as const;
+export const PRODUCT_SHOW = [{ key: "all", name: "All" }, { key: "on", name: "In the shop" }, { key: "off", name: "Hidden" }, { key: "sale", name: "On sale" }, { key: "nophoto", name: "No photo yet" }, { key: "nohsn", name: "No HSN code" }, { key: "nocost", name: "No cost filled in" }] as const;
 export type ProductSort = (typeof PRODUCT_SORT)[number]["key"];
 export type ProductShow = (typeof PRODUCT_SHOW)[number]["key"];
 
@@ -127,10 +127,10 @@ export async function productList(db: Db, { q, category, show, sort, page }: { q
   const stock = sql<number>`(select coalesce(sum(v.stock), 0)::int from ${t.variants} v where v.product_id = ${PRODUCT} and v.active)`;
   const photo = sql<number | null>`(select f.id from ${t.photos} f where f.product_id = ${PRODUCT} order by f.place, f.id limit 1)`;
   const sold = sql<number>`(select coalesce(sum(i.qty), 0)::int from ${t.orderItems} i join ${t.orders} o on o.id = i.order_id where i.product_id = ${PRODUCT} and o.status not in ('awaiting_payment', 'expired', 'cancelled') and o.created_at >= ${startOf(addDays(dayOf(Date.now()), -29)).toISOString()}::timestamptz)`;
-  const where = and(q ? or(ilike(t.products.name, like(q)), ilike(t.products.fabric, like(q)), ilike(t.products.id, like(q.split("-")[0]))) : undefined, category ? eq(t.products.category, category) : undefined,
-    { all: undefined, on: eq(t.products.active, true), off: eq(t.products.active, false), sale: isNotNull(t.products.mrp), nophoto: sql`${photo} is null`, nocost: isNull(t.products.cost) }[show]);
+  const where = and(q ? or(ilike(t.products.name, like(q)), ilike(t.products.fabric, like(q)), ilike(t.products.brand, like(q)), ilike(t.products.id, like(q.split("-")[0]))) : undefined, category ? eq(t.products.category, category) : undefined,
+    { all: undefined, on: eq(t.products.active, true), off: eq(t.products.active, false), sale: isNotNull(t.products.mrp), nophoto: sql`${photo} is null`, nohsn: isNull(t.products.hsn), nocost: isNull(t.products.cost) }[show]);
   const order = { new: [desc(t.products.createdAt), desc(t.products.id)], name: [asc(t.products.name)], low: [asc(stock), asc(t.products.name)], sold: [desc(sold), asc(t.products.name)], price: [desc(t.products.price), asc(t.products.name)] }[sort];
-  const [total, rows] = await Promise.all([db.$count(t.products, where), db.select({ id: t.products.id, name: t.products.name, category: t.products.category, price: t.products.price, mrp: t.products.mrp, cost: t.products.cost, active: t.products.active, stock, photo, sold,
+  const [total, rows] = await Promise.all([db.$count(t.products, where), db.select({ id: t.products.id, name: t.products.name, category: t.products.category, price: t.products.price, mrp: t.products.mrp, active: t.products.active, stock, photo, sold,
     firstColour: sql<string>`(select v.colour from ${t.variants} v where v.product_id = ${PRODUCT} order by v.active desc, v.colour_order limit 1)`, colours: sql<number>`(select count(distinct v.colour)::int from ${t.variants} v where v.product_id = ${PRODUCT} and v.active)` }).from(t.products).where(where).orderBy(...order).limit(PAGE).offset((page - 1) * PAGE)]);
   return { rows, total };
 }
@@ -150,14 +150,15 @@ export async function productDetail(db: Db, id: string) {
 
 export async function toDo(db: Db) {
   const on = and(eq(t.products.active, true), eq(t.variants.active, true));
-  const [[o], [r], low, out, noPhoto] = await Promise.all([
+  const [[o], [r], low, out, noPhoto, read] = await Promise.all([
     db.select({ pack: sql<number>`count(*) filter (where ${eq(t.orders.status, "placed")})::int`, send: sql<number>`count(*) filter (where ${eq(t.orders.status, "packed")})::int`, late: sql<number>`count(*) filter (where ${isLate()})::int`, refund: sql<number>`count(*) filter (where ${eq(t.orders.paymentStatus, "refund_due")})::int` }).from(t.orders).where(or(inArray(t.orders.status, OPEN), eq(t.orders.paymentStatus, "refund_due"))),
     db.select({ ask: sql<number>`count(*) filter (where ${inReturnTab("ask")})::int`, finish: sql<number>`count(*) filter (where ${inReturnTab("finish")})::int` }).from(t.returns).where(notInArray(t.returns.status, ["done", "rejected", "withdrawn"])),
     db.select({ n: sql<number>`count(*)::int` }).from(t.variants).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(and(on, gt(t.variants.stock, 0), lte(t.variants.stock, store.lowStock))),
     db.select({ n: sql<number>`count(*)::int` }).from(t.variants).innerJoin(t.products, eq(t.products.id, t.variants.productId)).where(and(on, eq(t.variants.stock, 0))),
     db.select({ n: sql<number>`count(*)::int` }).from(t.products).where(and(eq(t.products.active, true), sql`not exists (select 1 from ${t.photos} f where f.product_id = ${t.products.id})`)),
+    db.$count(t.reviews, eq(t.reviews.status, "waiting")),
   ]);
-  return { ...o, ...r, low: low[0].n, out: out[0].n, noPhoto: noPhoto[0].n };
+  return { ...o, ...r, low: low[0].n, out: out[0].n, noPhoto: noPhoto[0].n, read };
 }
 
 export const lowStock = (db: Db, most: number) => db.select({ id: t.variants.id, productId: t.variants.productId, name: t.products.name, colour: t.variants.colour, size: t.variants.size, stock: t.variants.stock }).from(t.variants).innerJoin(t.products, eq(t.products.id, t.variants.productId))

@@ -10,7 +10,7 @@ const PAY = [{ key: "", name: "Any payment" }, { key: "cod", name: "Cash on Deli
 const NONE: Record<string, string> = { all: "No orders yet. The first one appears here as soon as it is placed.", pack: "Nothing to pack.", send: "No packed parcels are waiting for a courier.", way: "No parcels are on the way.", late: "No order is late.", delivered: "Nothing delivered yet.", cancelled: "No cancelled orders.", refund: "Every refund has been sent.", unpaid: "No unpaid orders." };
 
 export default function OrdersPage({ searchParams }: PageProps<"/admin/orders">) {
-  return <Office>{async ({ db }) => {
+  return <Office need="orders">{async ({ db }) => {
     const p = await searchParams;
     const q = one(p.q), tab = pick(ORDER_TABS, p.tab), pay = pick(PAY, p.pay), page = pageOf(p.page);
     const { counts, rows, total } = await orderList(db, { tab, q, pay, page });

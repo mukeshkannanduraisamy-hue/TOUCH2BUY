@@ -78,7 +78,8 @@ This is the second round: the branch `gemini/ui-ux-redesign`, version `d9d5888`,
 |---|---|
 | It builds, with no type or lint errors | True |
 | No script errors, nothing sticks out sideways | True on 9 pages at 390 and 1440 |
-| Its order tests pass | Not run again |
+| Its order tests pass | True, 56 of 56. They are the tests of 30 December, so they say nothing about accounts, returns, the office or the payment repairs |
+| `db:reset-demo` removes only demo records | Not true. It deletes coupons by name (WELCOME10, FIRSTBUY15, FASHION20, FESTIVE25). A shop's own WELCOME10, with 212 uses, was deleted in the check |
 
 ## What goes wrong when it is used
 
@@ -114,3 +115,32 @@ This is the second round: the branch `gemini/ui-ux-redesign`, version `d9d5888`,
 - GST for clothing would have been used for jewellery and bags.
 - A shopper's own women's size would have been marked on men's clothing.
 - The office could have saved a woman's kurta in a child's size, if the form was sent by hand.
+
+# Answers to Gemini's handoff
+
+The third round, 31 December: the message that names pull requests 1 and 2 and lists what is left for the backend. The branch is still version `d9d5888`, the one answered above, and still should not be merged.
+
+## What it asked to keep
+
+| Asked | In this shop |
+|---|---|
+| All colours in `styles/tokens.css` | Yes, and a test looks for colours anywhere else |
+| `.product-grid`, `useStickyColumn`, `listedAt` | Names inside its own version. The faults behind them are solved here in another way |
+| Demo data apart from real records | Yes. Samples enter a database only with `SAMPLE_PRODUCTS=yes`. Its demo catalogue and its open `/admin` page were not brought in |
+
+## What it asked to build
+
+| Asked | Answer |
+|---|---|
+| Women, Men, Kids and Accessories in the database | Done before. Each category belongs to one department, so a second column could only disagree with the first |
+| Brand | Built. Optional, shown on the product page, found by search |
+| HSN | Built. Kept with each piece sold, so changing it later does not change old orders. Reports add up GST by code |
+| GST on each product | Not built. The rate follows from the category and the price, and a number typed by hand could be wrong |
+| `sku_root` | Not built. The shop already makes a code for every colour and size |
+| Customers, sign-in, addresses, orders on every device | Done before |
+| Reviews | Built. Only from orders that were delivered, and read by the shop before they appear |
+| Office with sign-in, products, orders, returns, GST and profit | Done before |
+| Separate permissions for each person | Built. The owner chooses between orders, products and money for each person. Checked in every page, action and file |
+| Real database and Razorpay keys | Owner. Nothing was connected |
+
+Added as well: a page for coupons. Until now they could only be changed in the database.

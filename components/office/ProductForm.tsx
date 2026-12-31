@@ -12,7 +12,7 @@ import { Icon } from "../Icon";
 import { useStore } from "../StoreProvider";
 import { Problem } from "./Ask";
 
-export type ProductStart = { name: string; category: string; fabric: string; price: string; mrp: string; cost: string; description: string; care: string; occasions: string[]; colours: string[]; sizes: string[]; active: boolean; isNew: boolean; isBest: boolean };
+export type ProductStart = { name: string; category: string; fabric: string; brand: string; hsn: string; price: string; mrp: string; /** Absent for someone who may not see it. */ cost?: string; description: string; care: string; occasions: string[]; colours: string[]; sizes: string[]; active: boolean; isNew: boolean; isBest: boolean };
 
 export function ProductForm({ id, start, sold }: { id: string | null; start: ProductStart; sold: number }) {
   const router = useRouter();
@@ -35,8 +35,8 @@ export function ProductForm({ id, start, sold }: { id: string | null; start: Pro
   const set = <K extends keyof ProductStart>(k: K, v: ProductStart[K]) => setF((old) => ({ ...old, [k]: v }));
   const error = (k: Key) => errors[k] && <p className="error" id={`p-${k}-error`}><Icon name="circle-alert" />{errors[k]}</p>;
   const describe = (k: Key, note?: boolean) => ({ "aria-invalid": Boolean(errors[k]), "aria-describedby": [errors[k] && `p-${k}-error`, note && `p-${k}-note`].filter(Boolean).join(" ") || undefined });
-  const field = (k: "name" | "fabric" | "price" | "mrp" | "cost", label: string, note?: string, money?: boolean) => (
-    <div className="field"><label htmlFor={`p-${k}`}>{label}</label><input id={`p-${k}`} value={f[k]} onChange={(e) => set(k, e.target.value)} maxLength={money ? 10 : 80} inputMode={money ? "numeric" : undefined} autoComplete="off" {...describe(k, Boolean(note))} />{note && <p className="note" id={`p-${k}-note`}>{note}</p>}{error(k)}</div>
+  const field = (k: "name" | "fabric" | "brand" | "hsn" | "price" | "mrp" | "cost", label: string, note?: string, digits?: boolean) => (
+    <div className="field"><label htmlFor={`p-${k}`}>{label}</label><input id={`p-${k}`} value={f[k]} onChange={(e) => set(k, e.target.value)} maxLength={digits ? 10 : k === "brand" ? 40 : 80} inputMode={digits ? "numeric" : undefined} autoComplete="off" {...describe(k, Boolean(note))} />{note && <p className="note" id={`p-${k}-note`}>{note}</p>}{error(k)}</div>
   );
   useEffect(() => { if (Object.keys(errors).length) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]:is(input, select, textarea), [aria-invalid="true"] input')?.focus(); }, [errors]);
 
@@ -64,7 +64,8 @@ export function ProductForm({ id, start, sold }: { id: string | null; start: Pro
         <div>
           {field("name", "Name", "Say what it is, for example “Block-print cotton kurta”.")}
           <div className="pair"><div className="field"><label htmlFor="p-category">Category</label><select id="p-category" value={f.category} onChange={(e) => set("category", e.target.value)} {...describe("category")}><option value="" disabled>Choose one</option>{DEPARTMENTS.map((d) => <optgroup key={d.name} label={d.name}>{d.categories.map((c) => <option key={c}>{c}</option>)}</optgroup>)}</select>{error("category")}</div>{field("fabric", "Fabric")}</div>
-          <div className="trio">{field("price", "Price in ₹", "What shoppers pay, taxes included.", true)}{field("mrp", "Price before the sale", "Only during a sale.", true)}{field("cost", "What it costs you", "Never shown. Needed for profit.", true)}</div>
+          <div className="pair">{field("brand", "Brand (optional)", "Leave it empty if it has none of its own.")}{field("hsn", "HSN code", "For GST. It is on your supplier’s bill, or ask your accountant.", true)}</div>
+          <div className="trio">{field("price", "Price in ₹", "What shoppers pay, taxes included.", true)}{field("mrp", "Price before the sale", "Only during a sale.", true)}{f.cost !== undefined && field("cost", "What it costs you", "Never shown. Needed for profit.", true)}</div>
           <div className="field"><label htmlFor="p-description">Description (optional)</label><textarea id="p-description" rows={5} maxLength={1500} value={f.description} onChange={(e) => set("description", e.target.value)} {...describe("description", true)} /><p className="note" id="p-description-note">Fit, length, lining, and what makes it different.</p>{error("description")}</div>
           <div className="field"><label htmlFor="p-care">Washing and care (optional)</label><textarea id="p-care" rows={2} maxLength={500} value={f.care} onChange={(e) => set("care", e.target.value)} {...describe("care", true)} /><p className="note" id="p-care-note">Left empty, the page shows the usual advice for the fabric.</p>{error("care")}</div>
         </div>

@@ -1,5 +1,17 @@
 # Changes
 
+## 31 December 2026: the team, reviews, coupons and HSN codes
+
+What was still open in Gemini's list for the backend. `GEMINI_REVIEW_ANSWERS.md` answers every point.
+
+- **Team**: the owner adds people in the office and chooses what each can do: orders and returns, products with stock and reviews, or money. They see only those pages, and what a piece costs only with "money". Owners are still set in `ADMIN_EMAILS`, and only they can change the team.
+- **Reviews**: a shopper can review each piece of a delivered order, on the order page. The shop reads it before it appears. A changed review is read again. City and size are shown, never the name.
+- Once a sample product has a real review, its made-up ones are gone. The same on the home page.
+- **Coupons**: add, change, and switch on and off in the office.
+- **HSN codes and brands** on products. Reports say which products have no code, and a new file adds up GST by code.
+- Fixed: signing in to the office lost the dates, tab or search in the address, so a saved link to a report opened the wrong days.
+- New database step: `0006_reviews_and_team.sql`. It only adds, and runs by itself with `npm run db:setup`.
+
 ## 31 December 2026: the logo and the loading screen
 
 - The hanger logo is in the header, the footer, the store office and on packing slips, and in the browser tab and on phone home screens.

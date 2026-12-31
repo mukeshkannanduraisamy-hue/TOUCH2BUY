@@ -9,6 +9,7 @@ export type Product = {
   name: string;
   category: string;
   fabric: string;
+  brand?: string;
   occasions: string[];
   /** Whole rupees, inclusive of all taxes. */
   price: number;
@@ -21,8 +22,8 @@ export type Product = {
   newRank?: number;
   /** 1 = best seller. */
   bestRank?: number;
-  /** Average stars and how many reviews. Absent when there are none. */
-  rating?: { average: string; total: number };
+  /** Average stars and how many reviews. Absent when there are none. `sample` when they are made up, to try the shop with. */
+  rating?: { average: string; total: number; sample: boolean };
   /** Real photos. They always come first. */
   photos?: ProductPhoto[];
   /** The colours there is a sample drawing of. */
@@ -30,7 +31,7 @@ export type Product = {
 };
 
 export type Review = { stars: number; size: string; city: string; date: string; hasPhoto: boolean; text: string };
-export type ReviewSummary = { counts: Record<number, number>; total: number; average: string; items: Review[] };
+export type ReviewSummary = { counts: Record<number, number>; total: number; average: string; items: Review[]; sample: boolean };
 export type HomeReview = { product: Product; stars: number; size: string; city: string; text: string };
 
 /** One thing in the bag. Prices are never kept here: the server looks them up. */

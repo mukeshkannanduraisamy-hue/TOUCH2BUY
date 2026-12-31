@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Return" };
 const STEP: Record<string, string> = { requested: "Asked for by the shopper", approved: "Approved", received: "Received and checked", done: "Finished", rejected: "Turned down", withdrawn: "Stopped by the shopper", refund_failed: "The bank turned down the refund. Send it again" };
 
 export default function ReturnPage({ params }: PageProps<"/admin/returns/[id]">) {
-  return <Office>{async ({ db }) => {
+  return <Office need="orders">{async ({ db }) => {
     const { id } = await params;
     const found = /^\d{1,9}$/.test(id) ? await returnDetail(db, Number(id)) : null;
     if (!found) return <div className="empty"><h1>No such return</h1><Link className="btn" href="/admin/returns">All returns</Link></div>;
