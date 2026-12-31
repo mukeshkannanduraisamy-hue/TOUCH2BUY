@@ -47,6 +47,10 @@ const mail = async (to) => (await fetch(`http://localhost:4193/_last?to=${encode
   /* Fast tapping: the last word counts */
   await one.waitForSelector(".card [data-wish]"); await one.waitForTimeout(500); for (let i = 0; i < 5; i++) await heart(one, id).click(); await until(() => inDb(mei), ["p02", "p19"]); await one.waitForTimeout(600); eq("many quick taps end where they ended", [await inDb(mei), await here(one)], [["p02", "p19"], ["p02", "p19"]]);
 
+  /* Signed out from elsewhere, for a device that was lost or is not theirs: at its next page the list is gone from it, and only what the account never got stays */
+  await two.goto(BASE + "/shop"); await until(() => here(two), ["p02", "p19"]); await two.route("**/*", (r) => (r.request().method() === "POST" ? r.abort() : r.continue())); await two.waitForSelector(".card [data-wish]"); await two.waitForTimeout(400); await heart(two, id).click(); await two.waitForTimeout(300); await two.unroute("**/*");
+  await one.goto(BASE + "/account/details"); await one.click(".account form button >> nth=-1"); await one.waitForSelector("#sign-email"); await two.reload(); eq("signing out everywhere clears the other devices too", [await until(() => here(two), [id]), await inDb(mei)], [[id], ["p02", "p19"]]); await signIn(one, mei); await until(() => here(one), ["p02", "p19"]);
+
   /* Signing out, and someone else on the same device */
   await one.goto(BASE + "/account/details"); await one.click(".account form button >> nth=-2"); await one.waitForSelector("#sign-email"); eq("signing out takes the list off the device and leaves it in the account", [await here(one), await inDb(mei)], [[], ["p02", "p19"]]);
   await signIn(one, tara); await one.waitForTimeout(800); eq("the next person starts with their own", [await here(one), await inDb(tara)], [[], []]);

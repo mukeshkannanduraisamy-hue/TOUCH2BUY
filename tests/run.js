@@ -4,7 +4,7 @@
 const { spawn } = require("child_process");
 const path = require("path");
 const base = process.argv[2] || "http://localhost:3000";
-const withDb = process.env.TEST_DATABASE_URL ? [["shop-check.js", "bag"], ["shop-check.js", "cod"], ["shop-check.js", "pay"], ["account-check.js"], ["wishlist-check.js"], ["office-check.js", "orders"], ["office-check.js", "goods"], ["office-check.js", "money"], ["office-check.js", "phone"]] : [];
+const withDb = process.env.TEST_DATABASE_URL ? [["shop-check.js", "bag"], ["shop-check.js", "cod"], ["shop-check.js", "pay"], ["account-check.js"], ["wishlist-check.js"], ["office-check.js", "orders"], ["office-check.js", "people"], ["office-check.js", "goods"], ["office-check.js", "money"], ["office-check.js", "phone"]] : [];
 const parts = [...["layout", "layout2", "layout3", "layout4"].map((x) => ["store-check.js", x]), ...withDb, ...["list", "dept", "product", "play", "play2", "home", "hero", "cards", "menu", "loader", "extras", "finds", "states"].map((x) => ["store-check.js", x])];
 let failed = false;
 const next = () => new Promise((done) => {

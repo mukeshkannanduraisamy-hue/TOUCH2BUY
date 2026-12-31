@@ -18,11 +18,13 @@ const PAGES: Page[] = [
   { href: "/admin/products", name: "Products", icon: "shirt", need: "products" },
   { href: "/admin/stock", name: "Stock", icon: "boxes", need: "products" },
   { href: "/admin/returns", name: "Returns", icon: "rotate-ccw", need: "orders", count: "returns" },
+  { href: "/admin/customers", name: "Customers", icon: "user", need: "orders" },
   { href: "/admin/reviews", name: "Reviews", icon: "star", need: "products", count: "reviews" },
   { href: "/admin/reports", name: "Reports", icon: "chart-column", need: "money" },
   { href: "/admin/expenses", name: "Expenses", icon: "receipt", need: "money" },
   { href: "/admin/coupons", name: "Coupons", icon: "ticket-percent", need: "money" },
   { href: "/admin/team", name: "Team", icon: "users", need: "owner" },
+  { href: "/admin/settings", name: "Settings", icon: "settings", need: "owner" },
 ];
 
 /** Beside the page on wide screens, and a bar at the bottom on phones. Shows only what this person can open. Without counts, nobody is signed in to the office. */

@@ -18,13 +18,16 @@ async function bring() {
     const had = accountWishes.get(), before = wishStore.get();
     const theirs = await syncMyWishes(without(before, had ?? []), had ? without(had, before) : []);
     if (left !== start || (had && !accountWishes.get())) return;
-    if (!theirs) { if (had) accountWishes.set(null); return; }
+    if (!theirs) { if (had) forget(had); return; }
     const now = wishStore.get(), added = without(now, before), removed = without(before, now);
     accountWishes.set(theirs);
     wishStore.set([...without(theirs, [...removed, ...added]), ...added]);
     if (!added.length && !removed.length) return;
   }
 }
+
+/** What came from the account leaves the device. Pieces the account never heard of stay, so nothing is lost. */
+function forget(had: string[]) { accountWishes.set(null); wishStore.set(without(wishStore.get(), had)); }
 
 let running: Promise<void> | null = null;
 /** Brings the two together. Without a connection nothing is lost: it is tried again with the next change or the next page. */
@@ -38,5 +41,5 @@ export function wishesChanged() {
   else void syncWishlist();
 }
 
-/** Signing out: the account keeps the list, and the next person on this device does not find it here. */
+/** Signing out: the account keeps the list, and the next person on this device does not find it here. The same happens with the next page when the session was ended elsewhere, or by time. */
 export function leaveWishlist() { left += 1; if (accountWishes.get()) { accountWishes.set(null); wishStore.set([]); } }

@@ -57,6 +57,34 @@ export async function orderDetail(db: Db, number: string) {
   return { order, items, events, returns, past };
 }
 
+/* ---------- Customers ---------- */
+
+export const CUSTOMER_TABS = [{ key: "all", name: "Everyone" }, { key: "back", name: "Ordered more than once" }] as const;
+export type CustomerTab = (typeof CUSTOMER_TABS)[number]["key"];
+
+/** Everyone who ordered, one line for each mobile number, because most people order without an account. Orders nobody paid for do not count. */
+export async function customerList(db: Db, { tab, q, page }: { tab: CustomerTab; q: string; page: number }) {
+  const digits = q.replace(/\D/g, ""), o = t.orders;
+  const real = notInArray(o.status, ["awaiting_payment", "expired"]);
+  /* Found by anything they ever gave, then shown whole */
+  const match = q ? inArray(o.mobile, db.select({ mobile: o.mobile }).from(o).where(and(real, or(ilike(o.name, like(q)), ilike(o.email, like(q)), ilike(o.city, like(q)), digits.length >= 4 ? ilike(o.mobile, like(digits.slice(-10))) : undefined)))) : undefined;
+  const newest = <T>(column: typeof o.name | typeof o.city) => sql<T>`(array_agg(${column} order by ${o.createdAt} desc))[1]`;
+  const people = db.select({
+    mobile: o.mobile, name: newest<string>(o.name).as("name"), city: newest<string>(o.city).as("city"),
+    email: sql<string | null>`(array_agg(${o.email} order by ${o.createdAt} desc) filter (where ${o.email} is not null))[1]`.as("email"),
+    orders: sql<number>`count(*)::int`.as("orders"), cancelled: sql<number>`(count(*) filter (where ${o.status} = 'cancelled'))::int`.as("cancelled"),
+    bought: sql<number>`coalesce(sum(${o.total}) filter (where ${o.status} = 'delivered'), 0)::int`.as("bought"),
+    account: sql<boolean>`bool_or(${o.customerId} is not null)`.as("account"), last: sql<Date>`max(${o.createdAt})`.mapWith(o.createdAt).as("last"),
+  }).from(o).where(and(real, match)).groupBy(o.mobile).as("people");
+  const inTab = tab === "back" ? gt(people.orders, 1) : undefined;
+  const [[counts], rows, accounts] = await Promise.all([
+    db.select({ all: sql<number>`count(*)::int`, back: sql<number>`(count(*) filter (where ${people.orders} > 1))::int` }).from(people),
+    db.select().from(people).where(inTab).orderBy(desc(people.last), asc(people.mobile)).limit(PAGE).offset((page - 1) * PAGE),
+    db.$count(t.customers),
+  ]);
+  return { counts, rows, accounts, total: counts[tab] };
+}
+
 /* ---------- Returns ---------- */
 
 export const RETURN_TABS = [{ key: "ask", name: "To answer" }, { key: "coming", name: "Coming back" }, { key: "finish", name: "To finish" }, { key: "closed", name: "Closed" }] as const;

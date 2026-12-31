@@ -10,11 +10,12 @@ import { accountWishes } from "@/lib/wish-sync";
 import { ProductCard } from "./ProductCard";
 import { WishSync } from "./WishSync";
 
-export function WishlistView() {
-  return <><WishSync /><Saved /></>;
+/** `accounts`: signing in is open. */
+export function WishlistView({ accounts }: { accounts: boolean }) {
+  return <><WishSync /><Saved accounts={accounts} /></>;
 }
 
-function Saved() {
+function Saved({ accounts }: { accounts: boolean }) {
   const inAccount = useDeviceStore(accountWishes) !== null;
   const saved = useDeviceStore(wishStore);
   const hydrated = useHydrated();
@@ -34,6 +35,7 @@ function Saved() {
   if (hydrated && !saved.length) return (
     <div className="empty">
       <p>Nothing saved yet. Tap the heart on anything you like and it will be kept here, {inAccount ? "in your account" : "on this device"}.</p>
+      {accounts && !inAccount && <p>Saved something while signed in? <Link className="link" href="/account">Sign in</Link> to see it here.</p>}
       <Link className="btn" href="/shop">See all products</Link>
     </div>
   );

@@ -9,7 +9,7 @@ const path = require("path");
 const { randomUUID } = require("crypto");
 const BASE = (process.argv[2] || "http://localhost:3000").replace(/\/$/, ""), PART = process.argv[3];
 if (!process.env.TEST_DATABASE_URL || !/^http:\/\/localhost/.test(BASE)) throw new Error("Needs TEST_DATABASE_URL and a store on localhost");
-const FAKE = "http://localhost:4191", MAIL = "http://localhost:4193", OWNER = { goods: "packer@example.com", money: "books@example.com", phone: "phone@example.com", team: "boss@example.com" }[PART] ?? "owner@example.com";
+const FAKE = "http://localhost:4191", MAIL = "http://localhost:4193", OWNER = { goods: "packer@example.com", money: "books@example.com", phone: "phone@example.com", team: "boss@example.com", people: "books@example.com" }[PART] ?? "owner@example.com";
 const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 3 });
 const sql = async (q, v) => (await pool.query(q, v)).rows;
 let pass = 0, now, visitor = 0; const fails = [];
@@ -71,7 +71,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       /* Who may enter */
       p = await open("/account"); await signIn(p, `shopper.${Date.now()}@example.com`); await p.waitForSelector(".account");
       const shopper = await p.context().storageState();
-      for (const at of ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/stock", "/admin/stock/history", "/admin/returns", "/admin/reports", "/admin/expenses", "/admin/reviews", "/admin/coupons", "/admin/team"]) { await go(p, at); ok(`a shopper cannot open ${at}`, (await text(p, "main h1")).includes("cannot open") && !(await p.content()).includes("Office Test")); }
+      for (const at of ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/stock", "/admin/stock/history", "/admin/returns", "/admin/reports", "/admin/expenses", "/admin/reviews", "/admin/coupons", "/admin/team", "/admin/customers", "/admin/settings"]) { await go(p, at); ok(`a shopper cannot open ${at}`, (await text(p, "main h1")).includes("cannot open") && !(await p.content()).includes("Office Test")); }
       eq("a shopper cannot download", (await p.request.get(`${BASE}/admin/download/orders`)).status(), 403);
       /* Take a real action call from the owner's browser and send it again without the owner's cookie. */
       const o1 = await order(), o2 = await order();
@@ -250,6 +250,28 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       }
     },
     /* What each person on the team can open and change, reviews from the order page to the shop, and coupons */
+    async people() {
+      /* Customers: by mobile number, whether or not they have an account */
+      const mobile = String(7000000000 + Math.floor(Math.random() * 9e8)), stamp = Date.now().toString(36), who = `Kavya ${stamp}`;
+      const list = []; for (const status of ["delivered", "cancelled", "placed", "expired", "awaiting_payment"]) list.push(await order({ mobile, status })); const single = await order({ status: "placed" });
+      await sql("update orders set name = $2, city = 'Madurai', email = 'kavya@example.com' where mobile = $1", [mobile, who]); await sql("update orders set name = $2 where id = $1", [list[0].id, `Old name ${stamp}`]); await sql("update orders set created_at = now() - interval '9 days' where id = $1", [list[0].id]);
+      const delivered = (await row(list[0].id)).total, p = await open(`/admin/customers?q=${mobile}`, { state: owner }); await ready(p); const cells = (p) => p.$$eval("main tbody tr", (x) => x.map((r) => [...r.children].map((c) => c.textContent.trim())));
+      const [line, ...rest] = await cells(p); eq("one line for one number, with the newest name", [rest.length, line[0], line[1]], [0, `${who}Madurai`, `${mobile}kavya@example.com`]);
+      eq("orders nobody paid for do not count, and bought is what was delivered", [line[2], line[3]], ["31 cancelled", `₹${delivered.toLocaleString("en-IN")}`]);
+      await go(p, `/admin/customers?q=${encodeURIComponent(`old name ${stamp}`)}`); eq("found by an older name, and still whole", (await cells(p)).map((c) => [c[0], c[2]]), [[`${who}Madurai`, "31 cancelled"]]);
+      await go(p, `/admin/customers?q=${mobile}&tab=back`); eq("listed among those who came back", (await cells(p)).length, 1); await go(p, `/admin/customers?q=${single.mobile ?? (await row(single.id)).mobile}&tab=back`); ok("someone with one order is not", (await text(p, "main")).includes("Nobody matches"));
+      await go(p, `/admin/customers?q=${encodeURIComponent("%_' or 1=1 --")}`); ok("odd text in the search is only text", (await text(p, "main")).includes("Nobody matches"));
+      await go(p, `/admin/customers?q=${mobile}`); await p.click("main tbody a"); await p.waitForURL(/admin\/orders\?q=/); await p.waitForFunction(() => document.querySelector("main h1")?.textContent === "Orders" && document.querySelectorAll("main tbody tr").length > 0); eq("the name leads to their orders", await p.$$eval("main tbody tr", (x) => x.filter((e) => e.checkVisibility()).length), 5);
+      await go(p, "/admin/customers"); const total = (await sql("select count(distinct mobile)::int n from orders where status not in ('awaiting_payment','expired')"))[0].n; ok("everyone is counted once", (await text(p, ".office-tabs")).includes(`Everyone ${total}`), await text(p, ".office-tabs"));
+
+      /* Settings: what is connected, without a single secret */
+      await go(p, "/admin/settings"); const page = await text(p, "main"), html = await p.content(); ok("test keys are called test keys", page.includes("no real money moves")); ok("the samples are counted", /45 of 45 products are samples/.test(page), page.slice(0, 500));
+      const { readFileSync } = require("fs"), secrets = [process.env.TEST_DATABASE_URL, "fake_secret", "rzp_test_", "hook_secret", "re_fake"]; ok("no key, password or address of the database is on it", !secrets.some((x) => html.includes(x)), secrets.filter((x) => html.includes(x)).join());
+      const listed = (await p.$$eval("#set-write ~ ul a", (x) => x.map((e) => e.getAttribute("href")))).sort(), gaps = []; for (const at of ["about", "help", "shipping", "returns", "privacy", "terms"]) { const own = readFileSync(`${__dirname}/../app/(tabs)/(info)/${at}/page.tsx`, "utf8").replace(/\/\*[^]*?\*\//g, ""); if (/\[[A-Z][^\]\n]{3,}[^\]]*\]/.test(own.replace(/\{[^{}]*\}/g, "x"))) gaps.push(`/${at}`); } eq("the pages that wait for the owner are the ones with a gap", listed, gaps.sort());
+      eq("each category is counted", (await p.$$eval(".setup-cats .num", (x) => x.reduce((a, e) => a + Number(e.textContent), 0))), (await sql("select count(*)::int n from products"))[0].n);
+      for (const w of [360, 768]) { const small = await open("/admin/settings", { state: owner, w }); await ready(small); for (const at of ["/admin/settings", "/admin/customers"]) { await go(small, at); ok(`${at} fits at ${w}`, await small.evaluate(() => Math.max(document.documentElement.scrollWidth, innerWidth) <= screen.width)); } await small.context().close(); }
+      await p.context().close();
+    },
     async team() {
       const stamp = Date.now().toString(36), helper = `helper.${stamp}@example.com`, NAME = `Helper ${stamp}`;
       const o = await open("/admin/team", { state: owner }); await ready(o);
@@ -262,10 +284,10 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       /* Orders only */
       const one = await order({ product: "p17", colour: "White" }), h = await open("/admin/orders?tab=delivered&q=nobody"); await signIn(h, helper); await h.waitForSelector(".office-side nav"); ok("signing in opens the same list, with its tab and search", h.url().endsWith("/admin/orders?tab=delivered&q=nobody") && (await h.inputValue(".office-search input")) === "nobody", h.url()); await go(h, "/admin");
       const menu = async () => (await h.$$eval(".office-side nav a > span", (a) => a.map((x) => x.textContent)));
-      eq("orders only: the menu", await menu(), ["Dashboard", "Orders", "Returns"]);
+      eq("orders only: the menu", await menu(), ["Dashboard", "Orders", "Returns", "Customers"]);
       ok("orders only: no money and no stock on the dashboard", !(await h.$("#sales")) && !(await h.$("#best")) && !(await h.$("#low")) && Boolean(await h.$("#recent")) && !(await text(h, ".office-note")).includes("₹"));
       const closed = async (list) => { for (const at of list) { await go(h, at); ok(`closed: ${at}`, (await text(h, "main h1")).includes("not part of your work")); } };
-      await closed(["/admin/products", "/admin/products/p01", "/admin/products/new", "/admin/stock", "/admin/stock/history", "/admin/reviews", "/admin/reports", "/admin/expenses", "/admin/coupons", "/admin/team"]);
+      await closed(["/admin/products", "/admin/products/p01", "/admin/products/new", "/admin/stock", "/admin/stock/history", "/admin/reviews", "/admin/reports", "/admin/expenses", "/admin/coupons", "/admin/team", "/admin/settings"]);
       const file = async (name) => (await h.request.get(`${BASE}/admin/download/${name}`)).status();
       eq("orders only: files", [await file("orders"), await file("stock"), await file("pieces"), await file("refunds"), await file("hsn"), await file("expenses"), await file("nothing"), await file("constructor")], [200, 403, 403, 403, 403, 403, 404, 404]);
       await go(h, `/admin/orders/${one.number}`); eq("a piece leads to the shop, not to a closed page", await h.getAttribute(".order-items a", "href"), "/product/" + (await sql("select slug from products where id='p17'"))[0].slug);
@@ -298,7 +320,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       await shopper.check("dialog [value='4']"); await shopper.fill("dialog textarea", words); await shopper.click("dialog .btn"); await said(shopper, "Thank you for your review"); ok("the shopper sees it is waiting", (await text(shopper, "#review")).includes("once we have read it"));
       const product = async () => { await bag.goto(`${BASE}/product/${slug}`); await bag.waitForSelector("#reviews"); return text(bag, "#reviews"); };
       ok("not in the shop yet, where only made-up ones are", await product().then((x) => !x.includes(stamp) && /sample reviews/.test(x)));
-      await give(["products"]); await go(h, "/admin"); eq("products only: the menu, from the next click", await menu(), ["Dashboard", "Products", "Stock", "Reviews"]); await closed(["/admin/orders", `/admin/orders/${one.number}`, `/admin/orders/${one.number}/slip`, "/admin/returns", "/admin/returns/1", "/admin/reports", "/admin/team"]); eq("products only: files", [await file("orders"), await file("stock"), await file("pieces")], [403, 200, 403]);
+      await give(["products"]); await go(h, "/admin"); eq("products only: the menu, from the next click", await menu(), ["Dashboard", "Products", "Stock", "Reviews"]); await closed(["/admin/customers", "/admin/settings", "/admin/orders", `/admin/orders/${one.number}`, `/admin/orders/${one.number}/slip`, "/admin/returns", "/admin/returns/1", "/admin/reports", "/admin/team"]); eq("products only: files", [await file("orders"), await file("stock"), await file("pieces")], [403, 200, 403]);
       ok("products only: the stock file has no costs", !(await (await h.request.get(`${BASE}/admin/download/stock`)).text()).includes("Cost of one") && (await (await o.request.get(`${BASE}/admin/download/stock`)).text()).includes("Cost of one"));
       await go(h, "/admin/reviews"); const li = `.read-list li:has-text("${stamp}")`; ok("the review waits, with its words as text", (await text(h, li)).includes("<b>Second line</b>") && (await text(h, li)).includes(two.number) && !(await h.$(`${li} a[href*="/admin/orders"]`)));
       await h.click(`${li} >> text=Show in the shop`); await said(h, "is in the shop"); const now1 = await product();

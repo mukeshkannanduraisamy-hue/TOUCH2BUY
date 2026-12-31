@@ -139,6 +139,18 @@
 .story li:first-child::before { background: var(--emerald); }
 .story :is(b, span) { display: block; }
 .plain-rows li { display: flex; justify-content: space-between; gap: var(--s2); padding-block: var(--s1); border-bottom: 1px solid var(--line); }
+/* Settings */
+.setup li { display: flex; gap: var(--s2); padding-block: var(--s2); border-bottom: 1px solid var(--line); }
+.setup .icon { flex: none; margin-top: 2px; color: var(--emerald); }
+.setup .is-open .icon { color: var(--ink); }
+.setup .is-open { background: var(--soft); margin-inline: calc(-1 * var(--s2)); padding-inline: var(--s2); }
+.setup-list { display: grid; }
+.setup-list li { padding-block: var(--s1); border-bottom: 1px solid var(--line); }
+.setup-list .link, .setup-cats .link { display: inline-flex; align-items: center; min-height: 44px; }
+.setup-rules > div { display: grid; gap: 0 var(--s2); padding-block: var(--s1); border-bottom: 1px solid var(--line); }
+.setup-rules dt { color: var(--ink-secondary); font-size: var(--text-s); }
+.setup-cats { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.setup-cats li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
 
 /* Small windows that ask something, and forms */
 .read-list { display: grid; }
