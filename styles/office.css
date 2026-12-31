@@ -87,10 +87,11 @@
 .tick-cell .tick { width: 44px; }
 .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); min-height: 48px; }
 .bulk .actions { gap: 0 var(--s3); }
-/* A status is never broken inside a word; the shopper's name beside it gives way instead. */
+/* A status is never broken inside a word. On phones a warning may take two lines, and the shopper's name stands below the order number. */
 .status { display: inline-flex; flex-wrap: wrap; gap: 0 var(--s1); overflow-wrap: normal; }
 .status-warn { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }
-.status-warn .icon { width: 16px; height: 16px; stroke-width: 1.75; }
+.status-warn .icon { width: 16px; height: 16px; stroke-width: 1.75; flex: none; }
+@media (max-width: 479.98px) { .list .status-warn { white-space: normal; align-items: flex-start; } .list .status-warn .icon { margin-top: 4px; } }
 
 /* Dashboard */
 .todo { display: grid; column-gap: var(--s5); border-top: 1px solid var(--line); }

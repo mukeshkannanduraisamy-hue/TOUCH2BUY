@@ -461,7 +461,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
 
   /* The first screen: a wall, the headline, the saree in front of it, and the words */
   if (part("hero")) {
-  for (const [w, h] of [[360, 740], [375, 667], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
+  for (const [w, h] of [[360, 740], [375, 667], [390, 844], [430, 932], [768, 1024], [1024, 768], [1100, 800], [1200, 800], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
     p = await open(PAGES.home, w, h); await p.waitForTimeout(1900);
     const r = await p.evaluate(() => {
       const box = (e) => e.getBoundingClientRect(), hero = box(document.querySelector(".hero")), fig = box(document.querySelector(".hero-figure"));
@@ -470,11 +470,12 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
       const from = fig.left + fig.width * 0.1, to = fig.left + fig.width * 0.93, top = fig.top + 6;
       const hidden = words.map((r) => (r.bottom - r.height * 0.2 < top ? 0 : Math.max(0, Math.min(r.right, to) - Math.max(r.left, from)) / r.width));
       const bar = document.querySelector(".bottom-bar"), low = bar?.checkVisibility() ? box(bar).top : innerHeight, btn = box(document.querySelector(".hero .btn"));
-      const parts = [".hero-line", ".hero-piece", ".hero .btn"].map((s) => box(document.querySelector(s)));
+      const both = [...document.querySelectorAll(".hero-go .btn")], parts = [...[".hero-line", ".hero-piece"].map((s) => box(document.querySelector(s))), ...both.map(box)];
+      const lines = Math.max(...both.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }));
       const cross = parts.some((a, i) => parts.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
-      return { hidden: Math.max(...hidden) < 0.06, inside: words.every((r) => r.left >= 0 && r.right <= innerWidth), button: btn.bottom <= low && btn.height >= 44, cross, floor: fig.bottom >= hero.bottom };
+      return { hidden: Math.max(...hidden) < 0.06, inside: words.every((r) => r.left >= 0 && r.right <= innerWidth), button: btn.bottom <= low && btn.height >= 44, lines, cross, floor: fig.bottom >= hero.bottom };
     });
-    eq(`first screen at ${w} by ${h}: the headline can be read, the button is on it, nothing overlaps`, r, { hidden: true, inside: true, button: true, cross: false, floor: true });
+    eq(`first screen at ${w} by ${h}: the headline can be read, the button is on it, nothing overlaps`, r, { hidden: true, inside: true, button: true, lines: 1, cross: false, floor: true });
     await done(p);
   }
   p = await open(PAGES.home); const hero = () => p.evaluate(() => [document.querySelector(".hero-look.is-now").dataset.look, document.querySelector(".hero-link > span:last-child").textContent, new URL(document.querySelector(".hero-link").href).search]);

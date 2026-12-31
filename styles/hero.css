@@ -27,6 +27,8 @@
 .hero-line, .hero-go, .hero-piece { animation: fade 600ms ease-out calc(var(--wait) + 480ms) backwards; }
 .hero-piece { order: 1; width: 40vw; max-width: 240px; display: grid; gap: var(--s1); justify-items: start; animation-delay: calc(var(--wait) + 580ms); }
 .hero-go { order: 2; display: flex; gap: var(--s1); }
+.hero-go .btn { white-space: nowrap; }
+@media (max-width: 339.98px) { .hero-go .btn { padding-inline: var(--s2); } }
 .hero-line { width: 44vw; max-width: 300px; font-size: var(--text-m); line-height: 22px; }
 .hero-colours { display: flex; margin-left: -10px; }
 .hero-colours label { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }

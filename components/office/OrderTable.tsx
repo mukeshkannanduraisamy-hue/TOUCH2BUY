@@ -20,12 +20,12 @@ export function OrderTable({ orders, pack }: { orders: OrderLine[]; pack: boolea
       <Problem>{problem}</Problem>
       <div className="table-wrap" tabIndex={0} role="region" aria-label="Orders">
         <table className="list">
-          <thead><tr>{pack && <th scope="col"><span className="sr">Choose</span></th>}<th scope="col">Order</th><th scope="col">Shopper</th><th scope="col" className="r wide">Pieces</th><th scope="col" className={pack ? "wide" : undefined}>Status</th><th scope="col" className="wide">Payment</th><th scope="col" className="wider">Promised by</th><th scope="col" className="r">Total</th></tr></thead>
+          <thead><tr>{pack && <th scope="col"><span className="sr">Choose</span></th>}<th scope="col">Order</th><th scope="col" className="wide">Shopper</th><th scope="col" className="r wide">Pieces</th><th scope="col" className={pack ? "wide" : undefined}>Status</th><th scope="col" className="wide">Payment</th><th scope="col" className="wider">Promised by</th><th scope="col" className="r">Total</th></tr></thead>
           <tbody>{orders.map((o) => (
             <tr key={o.id}>
               {pack && <td className="tick-cell"><label className="tick"><input type="checkbox" checked={on.includes(o.id)} onChange={(e) => setOn(e.target.checked ? [...on, o.id] : on.filter((x) => x !== o.id))} /><span className="sr">Choose order {o.number}</span></label></td>}
-              <th scope="row"><Link className="row-link nobr" href={`/admin/orders/${o.number}`}>{o.number}</Link><span className="note block nobr">{showDay(o.createdAt.getTime())}<span className="only-wide">, {showTime(o.createdAt.getTime())}</span></span></th>
-              <td>{o.name}<span className="note block">{o.city}{o.note && ". Has a note"}</span></td>
+              <th scope="row"><Link className="row-link nobr" href={`/admin/orders/${o.number}`}>{o.number}</Link><span className="note block nobr">{showDay(o.createdAt.getTime())}<span className="only-wide">, {showTime(o.createdAt.getTime())}</span></span><span className="note narrow">{o.name}, {o.city}{o.note && ". Has a note"}</span></th>
+              <td className="wide">{o.name}<span className="note block">{o.city}{o.note && ". Has a note"}</span></td>
               <td className="r wide">{o.pieces}</td>
               <td className={pack ? "wide" : undefined}><Status order={o} payment /></td>
               <td className="wide"><Payment order={o} /></td>
