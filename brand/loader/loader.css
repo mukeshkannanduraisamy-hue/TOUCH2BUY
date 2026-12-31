@@ -1,0 +1,53 @@
+/* TOUCH2BUY loading screen. Used by loader.html and by react/BrandLoader.tsx.
+   Every rule describes the finished logo. The animations only say where things come from, so without them the logo is simply there. */
+.t2b-loader {
+  --t2b-paper: #FFFFFF; --t2b-ink: #1A1A1A; --t2b-mark: #0F5B4A; --t2b-thread: #E5E5E5; --t2b-light: #FFFFFF;
+  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: clamp(28px, 6vmin, 48px);
+  background: var(--t2b-paper); color: var(--t2b-ink); contain: strict;
+  /* If the script never runs, the screen still goes away */
+  animation: t2b-leave 240ms ease-out 5s both;
+}
+.t2b-loader[data-theme="dark"] { --t2b-paper: #1A1A1A; --t2b-ink: #FFFFFF; --t2b-mark: #8FCDB9; --t2b-thread: #4A4A4A; --t2b-light: #0F5B4A; }
+.t2b-loader.is-off { display: none; }
+/* An animation with its own name: browsers skip a transition while t2b-leave is waiting on the same property */
+.t2b-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; animation: t2b-done 240ms ease-out; }
+
+.t2b-loader__logo { display: block; width: min(76vw, 460px); height: auto; overflow: visible; }
+.t2b-letters path { fill: var(--t2b-ink); animation: t2b-letter 300ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(890ms + var(--n) * 40ms) backwards; }
+.t2b-mark { fill: var(--t2b-mark); transform-origin: 636.44px 29px; animation: t2b-appear 300ms ease-out backwards, t2b-place 1060ms linear backwards; }
+.t2b-hang { transform-origin: 61px 10px; animation: t2b-hang 640ms ease-in-out 680ms backwards; }
+.t2b-ball { transform-origin: 42px 37px; animation: t2b-ball 240ms ease-out backwards; }
+.t2b-ring { fill: none; stroke: var(--t2b-mark); stroke-width: 1.5; opacity: 0; transform-origin: 42px 37px; animation: t2b-ring 480ms ease-out 40ms; }
+.t2b-draw { fill: none; stroke: #FFFFFF; stroke-width: 22; stroke-miterlimit: 12; stroke-dasharray: 1; animation: t2b-draw 480ms cubic-bezier(0.5, 0, 0.3, 1) 180ms backwards; }
+.t2b-draw--short { stroke-width: 12; animation-duration: 200ms; animation-delay: 560ms; animation-timing-function: ease-out; }
+.t2b-sweep { fill: var(--t2b-light); transform: translateX(1240px); animation: t2b-sweep 440ms ease-in-out 1220ms backwards; }
+
+/* Nine stitches, one for each letter of the name */
+.t2b-stitches { display: flex; gap: 8px; margin: 0; animation: t2b-appear-plain 200ms ease-out 900ms backwards; }
+.t2b-stitches i { width: 14px; height: 3px; border-radius: 1.5px; background: var(--t2b-thread); overflow: hidden; }
+.t2b-stitches i::after { content: ""; display: block; height: 100%; background: var(--t2b-mark); transform-origin: 0 0; animation: t2b-stitch 1800ms ease-in-out calc(900ms + var(--n) * 80ms) infinite backwards; }
+
+@keyframes t2b-leave { to { opacity: 0; visibility: hidden; } }
+@keyframes t2b-done { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+@keyframes t2b-appear { from { opacity: 0; } }
+@keyframes t2b-appear-plain { from { opacity: 0; } }
+@keyframes t2b-ball { from { transform: scale(0.5); } }
+@keyframes t2b-ring { from { opacity: 0.6; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
+@keyframes t2b-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Drawn large in the middle of the screen, then carried to its place in the word */
+@keyframes t2b-place {
+  0% { transform: translateX(-129.3px) scale(1.55); animation-timing-function: ease-out; }
+  28% { transform: translateX(-129.3px) scale(1.7); animation-timing-function: linear; }
+  63% { transform: translateX(-129.3px) scale(1.7); animation-timing-function: cubic-bezier(0.5, 0, 0.15, 1); }
+  100% { transform: none; }
+}
+/* It settles once, the way a hanger does */
+@keyframes t2b-hang { 0% { transform: none; } 38% { transform: rotate(4deg); } 74% { transform: rotate(-1.5deg); } 100% { transform: none; } }
+@keyframes t2b-letter { from { opacity: 0; transform: translateX(calc(var(--from) * 26px)); } }
+@keyframes t2b-sweep { from { transform: translateX(-160px); } }
+@keyframes t2b-stitch { 0% { transform: scaleX(0); } 14%, 70% { transform: none; opacity: 1; } 84%, 100% { transform: none; opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .t2b-loader *, .t2b-loader *::after { animation: none !important; }
+  .t2b-loader.is-done { animation: none; }
+}
