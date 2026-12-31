@@ -30,9 +30,20 @@
 | 20 Tests | DONE | `TEST_REPORT.md` |
 | 21 Git | DONE | Own branch, one commit for each part, `main` untouched |
 | 22 Documents | DONE | All ten |
-| 24 Own review | DONE | Seven faults of my own, listed in `PROJECT_AUDIT.md` |
+| 24 Own review | DONE | Nine faults in the new work and one older one, all repaired, listed in `PROJECT_AUDIT.md` |
 
 ## Before and after
+
+This round:
+
+| | |
+|---|---|
+| Cloth that moves | ![Silk, cotton and linen](screens/transformation-cloth.jpg) |
+| Categories on a computer | ![Before and after](screens/transformation-home-computer.jpg) |
+| Phone | ![Before and after](screens/transformation-phone.jpg) |
+| Search, and more like this | ![New](screens/transformation-new-parts.jpg) |
+
+The round before:
 
 | | |
 |---|---|

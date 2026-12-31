@@ -7,12 +7,14 @@
 | Set | Checks | Failed | What it covers |
 |---|---|---|---|
 | layout, layout3 | 844 | 0 | Home, list, product, bag, wishlist and checkout at 320, 360, 375, 390, 430, 768, 1024, 1280, 1440 and 1920: fits, one main heading, touch size, one bottom bar, contrast, names for controls, red only on sale prices |
-| layout2, layout4 | 1,264 | 0 | The same for tracking, outfit, categories, account, help and policy pages |
-| home | 169 | 0 | Order of the sections, categories, saree rail, best sellers, shop the photo, at eleven widths from 360 to 1920 |
-| hero | 39 | 0 | The first screen at ten sizes: nothing covers the words, colours by mouse and keyboard, every colour offered can be bought, nothing moves on load, less motion, no scripts |
+| layout2, layout4 | 1,404 | 0 | The same for tracking, outfit, categories, account, help, About and policy pages |
+| home | 173 | 0 | Order of the sections, categories, saree rail, best sellers, shop the photo, at eleven widths from 360 to 1920. Every section is there without scripts |
+| hero | 44 | 0 | The first screen at twelve sizes: nothing covers the words, both buttons on one line, colours by mouse and keyboard, every colour offered can be bought, less motion, no scripts |
 | cards | 40 | 0 | Lean, zoom, second picture, heart, quick view, flight to the bag, photo into the product page. The same by touch at 360, 390 and 768 |
 | menu | 69 | 0 | The phone menu at four widths: every link, keyboard, focus. The cloth section |
-| loader | 30 | 0 | The loading screen at seven widths, and the logo landing in the header |
+| loader | 31 | 0 | The loading screen at seven widths, the logo landing in the header, leaving early and only once |
+| extras | 43 | 0 | The strip and its pause button, the two buttons, the moving cloth: drawn, at rest, touched, after Back, without WebGL, with less motion. Offers and kites |
+| finds | 19 | 0 | Past searches, related pieces, product code, picks, About |
 | list | 46 | 0 | Filters, sort, search, Back |
 | departments | 66 | 0 | Women, Men, Kids and Accessories: menus, lists, filters, search words, sizes, size guides, into the bag, at 1440 and 390 |
 | product | 32 | 0 | Colours, sizes, delivery, bag |
@@ -20,28 +22,39 @@
 | states | 15 | 0 | Loading, empty, errors, broken saved data |
 | shop: bag, cash, online | 130 | 0 | Buying, stock, coupons, limits, payment problems, paying twice, cancelling an unpaid order. Trending against the orders in the database |
 | account | 44 | 0 | Sign-in, addresses, orders, cancel, returns |
+| wishlist | 14 | 0 | Two devices, no connection, signing out, a session ended elsewhere, the next person on the same device |
 | orders (no browser) | 86 | 0 | Two people buying the last piece, late payments, many orders ending while others buy, GST rates, sizes the office may save, what counts as trending |
-| team (no browser) | 72 | 0 | Who may do what, coupons, reviews that change while they are read, GST by HSN code against the report |
+| team (no browser) | 84 | 0 | Who may do what, coupons, reviews that change while they are read, GST by HSN code against the report, the customer list, the wishlist of an account |
 | payments (no browser) | 19 | 0 | Money taken once, money sent back once, refunds the bank turns down, a server that stops halfway |
 | empty shop | 182 | 0 | From no products at all to the first order and the first own photo, and every office page with nothing in it |
-| office: orders | 46 | 0 | Who may enter, orders, returns, refunds |
+| office: orders | 48 | 0 | Who may enter, orders, returns, refunds |
+| office: customers, settings | 20 | 0 | Counts against the database, search, who may see them, no key on the page |
 | office: goods | 34 | 0 | Products, photos, stock |
-| office: money | 777 | 0 | Reports against the database, files, every office page at seven widths |
+| office: money | 735 | 0 | Reports against the database, files, every office page at seven widths, with the longest words and a large total on phones |
 | office: phone | 19 | 0 | A day's work with a finger, at 390 and 768 |
-| office: team | 65 | 0 | Someone with one permission: menu, closed pages, files, the owner's actions sent by hand. Coupons in the bag. A review from the order page to the shop |
-| **Total** | **4,155** | **0** | |
+| office: team | 68 | 0 | Someone with one permission: menu, closed pages, files, the owner's actions sent by hand. Coupons in the bag. A review from the order page to the shop |
+| **Total** | **4,376** | **0** | |
 
-Before that, ten pages were opened at 360, 375, 390, 430, 768, 1024, 1280 and 1440: 80 visits, none with a missing picture, an error or anything sticking out.
+The last two repairs came after the full run: the office's tables on phones, and the buttons of the first screen. After the first, every office, buying, account and empty-shop set ran again. After the second, every set that opens the home page's first screen ran again. The others ran on the version just before.
+
+Ten pages were also opened at 360, 375, 390, 430, 768, 1024, 1280 and 1440: 80 visits, none with a missing picture, an error or anything sticking out.
 
 **Checks that failed on the way, and why**
 
 | What failed | Cause |
 |---|---|
-| A shop with its own products had no photo on its first screen on wide screens | A real fault. Repaired, and now checked at six widths |
-| The first screen offered a saree colour that was sold out | A real fault. Repaired and checked |
-| Stock differed by one, twice | Two tests used the same piece at the same moment. The stock history showed that the shop was right. The tests now look at their own order, or note their change |
-| "Recently viewed" was missing once | The test left the page before it was saved |
-| The photo did not travel to the product page in about 1 of 10 tries | Only when the server answers at once, on the same computer. With the delay of a normal connection it travelled 48 times out of 48. When it does not, the page simply opens |
+| Without scripts, seven parts of the home page were invisible | A real fault, made the same day while trying to save time on slow phones. Taken out, and now checked |
+| On a phone the total of an order with "Refund to send" was off the screen, on the dashboard and in the list | A real fault, older than this work. It needed such an order among the newest. Repaired, and now checked with the widest possible row |
+| The moving cloth did not answer a touch | Only when several tests share a computer without a graphics chip. The cloth gives up on purpose there and stands still. It is now tested by itself |
+| Stock differed by one, and the number of customers too | Other tests ordered at the same moment. The stock history showed that the shop was right, to the thousandth of a second. The tests now read their own records |
+
+**Found by looking, not by a test**
+
+| What | Now |
+|---|---|
+| After Back the moving cloth was a white box | Repaired and checked |
+| From 1024 to 1280 wide the two buttons of the first screen broke onto two lines | Repaired and checked |
+| A tablet showed one category on the whole screen | Repaired |
 
 The office's products test adds a product while the browsing tests count them, so these two should not run at the same moment.
 
@@ -55,13 +68,14 @@ Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
 Measured in Chromium slowed down to a cheap phone on a slow connection. Lighthouse itself was not run.
 
-| Page | Main picture appears | Before the redesign | Page blocked | Things jumping |
+| Page | Main picture appears | Before this round | Page blocked | Things jumping |
 |---|---|---|---|---|
-| Home | 1.0 s | 1.6 s | 0.2 to 0.4 s | 0 |
-| Product list | 1.4 to 1.6 s | 1.3 to 1.4 s | 0.2 s | 0 |
-| Product | 1.9 s | 1.8 s | 0.2 s | 0 |
+| Home | 1.0 s | 0.9 to 1.0 s | 0.3 to 0.4 s | 0 |
+| Product list | 1.6 to 1.7 s | 1.3 to 1.7 s | 0.2 to 0.3 s | 0 |
+| Product | 1.8 s | 1.9 s | 0.2 s | 0 |
 
-- The page is blocked a little longer than before (0.1 to 0.2 s then), and each page loads 4 to 15 KB more scripts.
+- "Before this round" was measured on the same computer on the same day. The numbers move by about 0.1 s from one run to the next.
+- The home page has two more rows and the moving cloth. On a slow phone it is blocked for about as long as before, up to 0.1 s more. The cloth is only downloaded when someone comes near it.
 - The second and third picture of each card wait until the page is ready. Without that, the list took 1.8 s.
 - The first page of a visit is covered by the loading screen until about 3.2 s on this slow phone. A tap ends it sooner.
 

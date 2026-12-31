@@ -12,7 +12,8 @@
 - **Wishlist:** follows the account to every device, and leaves the device after signing out.
 - **Office:** Customers, and Settings that say what the shop still needs.
 - Tablets show the categories beside each other. Before, one filled the screen.
-- Fixed: a row of faults in this new work, listed in `PROJECT_AUDIT.md`.
+- Fixed in the office: on phones the shopper's name stands below the order number, so the total stays on the screen.
+- Fixed: nine faults in this new work, listed in `PROJECT_AUDIT.md`.
 - New database step: `0007_wishlist.sql`. It only adds one table, and runs by itself with `npm run db:setup`.
 - No new packages, no change to payment or sign-in.
 

@@ -68,3 +68,7 @@ Version `28ec9f0`. All 4,155 checks passed on it, so this looked at what the sec
 | The first screen's button lay under the bottom bar on a small phone | Test at 375 by 667 |
 | Kites covered the headline of the festival section | Looking at it, then a test at four widths |
 | The loading screen could leave twice after a tap | Test |
+| Seven parts of the home page were invisible without scripts, after a change to help slow phones | Test |
+| From 1024 to 1280 wide the buttons of the first screen broke onto two lines | Watching the film of the page |
+
+One older fault came up as well: on a phone the total of an order with "Refund to send" was off the screen in the office. Repaired.
