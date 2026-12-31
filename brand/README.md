@@ -60,7 +60,7 @@ The loading screen is one import and one line in `app/layout.tsx`. Take the line
 import { BrandLoader } from "@/brand/react/BrandLoader";
 
 <body>
-  <BrandLoader notUnder="/admin" />
+  <BrandLoader notUnder="/admin" landOn=".header .logo img" />
   <StoreProvider>{children}</StoreProvider>
 </body>
 ```
@@ -82,6 +82,7 @@ import { BrandLoader } from "@/brand/react/BrandLoader";
 | `everyVisit` | Shows on every page that is opened or reloaded |
 | `longest={3000}` | The most it may take, in milliseconds |
 | `notUnder="/admin"` | Never shows it on this address and those under it |
+| `landOn=".header .logo img"` | At the end the logo flies onto this picture. Without it, or when that picture is not on the screen, everything fades. On other websites: `data-land` on the loader's element |
 
 ## Before you print or register it
 

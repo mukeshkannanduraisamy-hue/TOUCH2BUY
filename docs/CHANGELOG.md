@@ -1,5 +1,21 @@
 # Changes
 
+## 31 December 2026: the premium redesign
+
+`IMPLEMENTATION_STATUS.md` goes through the brief point by point. `DESIGN_SYSTEM.md` and `MOTION_DESIGN_SYSTEM.md` hold the rules.
+
+- **Logo:** when the loading screen ends, the logo flies onto the logo in the header.
+- **First screen:** one large word on an emerald wall, with a saree standing in front of it, in every colour that is in stock. The rail of sarees moved down and is now the festival section.
+- **Product cards:** the photo leans towards the mouse and comes closer. On touch screens the pictures are swiped. A quick view with colours, sizes and stock. The heart beats, and the picture flies to the bag.
+- **From card to page:** the photo grows into the product page.
+- **Menu on phones and tablets:** opens from every page.
+- **Trending now:** the pieces ordered most in the last 30 days. Real orders only, and nothing is shown while there are too few.
+- **Choose by cloth:** what silk, cotton and linen are like to wear, with the pieces made of them.
+- A shop with its own products opens with its newest piece instead of a bare heading.
+- Occasions are shown from three on. With one, the section was mostly empty.
+- Fixed: in rows of products the ring around the first colour was cut off on wide screens.
+- No new packages, no database step, no change to payment or sign-in.
+
 ## 31 December 2026: the team, reviews, coupons and HSN codes
 
 What was still open in Gemini's list for the backend. `GEMINI_REVIEW_ANSWERS.md` answers every point.

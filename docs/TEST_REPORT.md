@@ -6,33 +6,48 @@
 
 | Set | Checks | Failed | What it covers |
 |---|---|---|---|
-| layout | 506 | 0 | Home, categories, list, product, bag, wishlist and checkout at 320, 390, 768, 1024, 1440 and 1920: fits, one main heading, touch size, one bottom bar, contrast, names for controls, red only on sale prices |
-| layout2 | 758 | 0 | The same for tracking, outfit, account, help and policy pages |
-| home | 168 | 0 | Banner, categories, best sellers, shop the photo, at eleven widths from 360 to 1920 |
+| layout, layout3 | 844 | 0 | Home, list, product, bag, wishlist and checkout at 320, 360, 375, 390, 430, 768, 1024, 1280, 1440 and 1920: fits, one main heading, touch size, one bottom bar, contrast, names for controls, red only on sale prices |
+| layout2, layout4 | 1,264 | 0 | The same for tracking, outfit, categories, account, help and policy pages |
+| home | 169 | 0 | Order of the sections, categories, saree rail, best sellers, shop the photo, at eleven widths from 360 to 1920 |
+| hero | 39 | 0 | The first screen at ten sizes: nothing covers the words, colours by mouse and keyboard, every colour offered can be bought, nothing moves on load, less motion, no scripts |
+| cards | 40 | 0 | Lean, zoom, second picture, heart, quick view, flight to the bag, photo into the product page. The same by touch at 360, 390 and 768 |
+| menu | 69 | 0 | The phone menu at four widths: every link, keyboard, focus. The cloth section |
+| loader | 30 | 0 | The loading screen at seven widths, and the logo landing in the header |
 | list | 46 | 0 | Filters, sort, search, Back |
 | departments | 66 | 0 | Women, Men, Kids and Accessories: menus, lists, filters, search words, sizes, size guides, into the bag, at 1440 and 390 |
 | product | 32 | 0 | Colours, sizes, delivery, bag |
 | play, play2 | 67 | 0 | Quick add, zoom, outfit, size finder, wishlist |
 | states | 15 | 0 | Loading, empty, errors, broken saved data |
-| loader | 30 | 0 | The loading screen at seven widths: shown once, fades, moves nothing, a tap ends it and presses nothing below, slow pictures, less motion, no scripts, a missing page, the office. The logo is drawn |
-| shop: bag, cash, online | 128 | 0 | Buying, stock, coupons, limits, payment problems, paying twice, cancelling an unpaid order |
+| shop: bag, cash, online | 130 | 0 | Buying, stock, coupons, limits, payment problems, paying twice, cancelling an unpaid order. Trending against the orders in the database |
 | account | 44 | 0 | Sign-in, addresses, orders, cancel, returns |
-| orders (no browser) | 84 | 0 | Two people buying the last piece, late payments, many orders ending while others buy, GST rates, sizes the office may save |
+| orders (no browser) | 86 | 0 | Two people buying the last piece, late payments, many orders ending while others buy, GST rates, sizes the office may save, what counts as trending |
 | team (no browser) | 72 | 0 | Who may do what, coupons, reviews that change while they are read, GST by HSN code against the report |
 | payments (no browser) | 19 | 0 | Money taken once, money sent back once, refunds the bank turns down, a server that stops halfway |
-| empty shop | 164 | 0 | From no products at all to the first order, and every office page with nothing in it, at 390 and 1440 |
+| empty shop | 182 | 0 | From no products at all to the first order and the first own photo, and every office page with nothing in it |
 | office: orders | 46 | 0 | Who may enter, orders, returns, refunds |
 | office: goods | 34 | 0 | Products, photos, stock |
 | office: money | 777 | 0 | Reports against the database, files, every office page at seven widths |
 | office: phone | 19 | 0 | A day's work with a finger, at 390 and 768 |
 | office: team | 65 | 0 | Someone with one permission: menu, closed pages, files, the owner's actions sent by hand. Coupons in the bag. A review from the order page to the shop |
-| **Total** | **3,140** | **0** | |
+| **Total** | **4,155** | **0** | |
 
-The browsing tests and the office's products test can disturb each other when they run at the same moment, because one adds a product while the other counts them. That happened once in the last run (3 checks). Alone, both pass.
+Before that, ten pages were opened at 360, 375, 390, 430, 768, 1024, 1280 and 1440: 80 visits, none with a missing picture, an error or anything sticking out.
+
+**Checks that failed on the way, and why**
+
+| What failed | Cause |
+|---|---|
+| A shop with its own products had no photo on its first screen on wide screens | A real fault. Repaired, and now checked at six widths |
+| The first screen offered a saree colour that was sold out | A real fault. Repaired and checked |
+| Stock differed by one, twice | Two tests used the same piece at the same moment. The stock history showed that the shop was right. The tests now look at their own order, or note their change |
+| "Recently viewed" was missing once | The test left the page before it was saved |
+| The photo did not travel to the product page in about 1 of 10 tries | Only when the server answers at once, on the same computer. With the delay of a normal connection it travelled 48 times out of 48. When it does not, the page simply opens |
+
+The office's products test adds a product while the browsing tests count them, so these two should not run at the same moment.
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**On the live site**, the browsing sets (layout to states in the table) ran again on 31 December, on version `bcd2071`: 1,688 checks, none failed. The office is closed there, and its files refuse to open.
+**On the live site**, the version before this redesign (`bcd2071`) is still running. Its browsing sets passed there: 1,688 checks, none failed. The redesign has not been tested there. The office is closed there, and its files refuse to open.
 
 **Office changes reaching the shop.** Under full load, an edited product can keep its old page for a moment after the office says "Saved". With all processors kept busy it happened in 1 of 50 changes, and the page was right again within a second. The office now waits longer when the shop is busy: afterwards it happened in none of 54. If it ever does, the page corrects itself within three seconds.
 
@@ -40,13 +55,15 @@ Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
 Measured in Chromium slowed down to a cheap phone on a slow connection. Lighthouse itself was not run.
 
-| Page | Main picture appears | Page blocked | Things jumping |
-|---|---|---|---|
-| Home | 1.6 s | 128 ms | 0 |
-| Product list | 1.3 to 1.4 s | 105 to 200 ms | 0 |
-| Product | 1.8 s | 128 ms | 0 |
+| Page | Main picture appears | Before the redesign | Page blocked | Things jumping |
+|---|---|---|---|---|
+| Home | 1.0 s | 1.6 s | 0.2 to 0.4 s | 0 |
+| Product list | 1.4 to 1.6 s | 1.3 to 1.4 s | 0.2 s | 0 |
+| Product | 1.9 s | 1.8 s | 0.2 s | 0 |
 
-These are with the pictures, the logo and the loading screen in the page. The first page of a visit is covered by the loading screen until about 2.7 s on this slow phone, and about 2 s on a computer. A tap ends it sooner.
+- The page is blocked a little longer than before (0.1 to 0.2 s then), and each page loads 4 to 15 KB more scripts.
+- The second and third picture of each card wait until the page is ready. Without that, the list took 1.8 s.
+- The first page of a visit is covered by the loading screen until about 3.2 s on this slow phone. A tap ends it sooner.
 
 ## Not tested
 
