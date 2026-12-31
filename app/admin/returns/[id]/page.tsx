@@ -12,7 +12,7 @@ import { RETURN_WORD } from "@/lib/office-words";
 import { skuOf } from "@/lib/stock-code";
 
 export const metadata: Metadata = { title: "Return" };
-const STEP: Record<string, string> = { requested: "Asked for by the shopper", approved: "Approved", received: "Received and checked", done: "Finished", rejected: "Turned down", withdrawn: "Stopped by the shopper" };
+const STEP: Record<string, string> = { requested: "Asked for by the shopper", approved: "Approved", received: "Received and checked", done: "Finished", rejected: "Turned down", withdrawn: "Stopped by the shopper", refund_failed: "The bank turned down the refund. Send it again" };
 
 export default function ReturnPage({ params }: PageProps<"/admin/returns/[id]">) {
   return <Office>{async ({ db }) => {
@@ -43,7 +43,7 @@ export default function ReturnPage({ params }: PageProps<"/admin/returns/[id]">)
         <div className="office-main-side">
           <div>
             <section className="office-part" aria-labelledby="pieces"><h2 id="pieces">Coming back</h2>
-              <ul className="order-items">{pieces.map((x, n) => <li key={x.id}><Photo alt="" photo={pictures[n] && { ...pictures[n], alt: "" }} sizes="64px" /><div><b>{x.item.name}</b><span className="block">{x.item.colour}, {sizeText(x.item.size)}{x.newSize && <>, wants <b>{sizeText(x.newSize)}</b></>}</span><span className="note">{skuOf(x.item)}{x.restocked !== null && `. ${x.restocked ? "Back on sale" : "Written off as damaged"}`}</span></div><p className="r">{x.qty > 1 && <b>{x.qty} x </b>}{inr(x.item.price)}</p></li>)}</ul>
+              <ul className="order-items">{pieces.map((x, n) => <li key={x.id}><Photo alt="" photo={pictures[n]} sizes="64px" /><div><b>{x.item.name}</b><span className="block">{x.item.colour}, {sizeText(x.item.size)}{x.newSize && <>, wants <b>{sizeText(x.newSize)}</b></>}</span><span className="note">{skuOf(x.item)}{x.restocked !== null && `. ${x.restocked ? "Back on sale" : "Written off as damaged"}`}</span></div><p className="r">{x.qty > 1 && <b>{x.qty} x </b>}{inr(x.item.price)}</p></li>)}</ul>
               <dl className="told"><div><dt>Reason</dt><dd>{r.reason}</dd></div>{r.comment && <div><dt>The shopper wrote</dt><dd>{r.comment}</dd></div>}{r.answer && <div><dt>We answered</dt><dd>{r.answer}</dd></div>}
                 {refund && <div><dt>Refund</dt><dd>{inr(r.refund)}{o.discount > 0 && ", after sharing the coupon over the order"}. {r.refundedAt ? `Sent on ${showDay(r.refundedAt.getTime())}` : cod ? `To UPI ID ${r.upi}` : "To the account they paid from"}{r.refundRef && `. Reference ${r.refundRef}`}</dd></div>}</dl>
             </section>

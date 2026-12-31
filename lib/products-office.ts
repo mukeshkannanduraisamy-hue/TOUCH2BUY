@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, max, ne, sql } from "drizzle-orm";
 import { CATEGORIES, COLOURS, FREE_SIZE, OCCASIONS, SIZES } from "./config.ts";
 import * as t from "./db/schema.ts";
+import { products as samples } from "./sample-data.ts";
 import { plural, slugify } from "./format.ts";
 import { promised } from "./office.ts";
 import type { Db, Tx } from "./orders.ts";
@@ -65,14 +66,15 @@ export async function saveProduct(db: Db, id: string | null, input: ProductInput
       slug = base;
       for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
       const [{ last }] = await tx.select({ last: max(sql<number>`substring(${t.products.id} from '^p(\\d+)$')::int`) }).from(t.products);
-      id = `p${String((Number(last) || 0) + 1).padStart(2, "0")}`;
+      /* The first numbers belong to the sample products, which have made-up reviews and drawings. A real product must never get one of them, even in a shop that never had samples. */
+      id = `p${Math.max(Number(last) || 0, samples.length) + 1}`;
       await tx.insert(t.products).values({ ...own, id, slug });
     }
     await rank(tx, id, "newRank", isNew);
     await rank(tx, id, "bestRank", isBest);
 
     /* Every chosen colour in every chosen size. What is no longer chosen is switched off, with its stock and history kept. */
-    const have = await tx.select().from(t.variants).where(eq(t.variants.productId, id)).for("update");
+    const have = await tx.select().from(t.variants).where(eq(t.variants.productId, id)).orderBy(t.variants.id).for("update");
     const order = [...new Set(have.sort((a, b) => a.colourOrder - b.colourOrder).map((v) => v.colour)), ...COLOURS].filter((c, i, all) => all.indexOf(c) === i);
     let parked = 0;
     for (const v of have) {

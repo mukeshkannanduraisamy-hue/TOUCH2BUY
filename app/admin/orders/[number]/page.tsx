@@ -36,13 +36,13 @@ export default function OrderPage({ params }: PageProps<"/admin/orders/[number]"
           <div>
             <section className="office-part" aria-labelledby="items"><h2 id="items">{plural(items.reduce((a, i) => a + i.qty, 0), "piece", "pieces")}</h2>
               <ul className="order-items">{items.map((i, n) => (
-                <li key={i.id}><Photo alt="" photo={pictures[n] && { ...pictures[n], alt: "" }} sizes="64px" /><div><Link className="row-link-plain" href={`/admin/products/${i.productId}`}>{i.name}</Link><span className="block">{i.colour}, {sizeText(i.size)}</span><span className="note">{skuOf(i)}</span></div><p className="r">{i.qty > 1 && <b>{i.qty} x </b>}{inr(i.price)}</p></li>
+                <li key={i.id}><Photo alt="" photo={pictures[n]} sizes="64px" /><div><Link className="row-link-plain" href={`/admin/products/${i.productId}`}>{i.name}</Link><span className="block">{i.colour}, {sizeText(i.size)}</span><span className="note">{skuOf(i)}</span></div><p className="r">{i.qty > 1 && <b>{i.qty} x </b>}{inr(i.price)}</p></li>
               ))}</ul>
               <dl className="sums"><div><dt>Pieces</dt><dd>{inr(o.itemsTotal)}</dd></div>{o.discount > 0 && <div><dt>Coupon {o.couponCode}</dt><dd>−{inr(o.discount)}</dd></div>}<div><dt>Delivery</dt><dd>{o.deliveryFee ? inr(o.deliveryFee) : "Free"}</dd></div><div className="grand"><dt>Total</dt><dd>{inr(o.total)}</dd></div></dl>
             </section>
             {returns.length > 0 && <section className="office-part" aria-labelledby="back"><h2 id="back">Returns and exchanges</h2><ul className="plain-rows">{returns.map((r) => <li key={r.id}><Link className="link" href={`/admin/returns/${r.id}`}>{r.kind === "refund" ? `Refund of ${inr(r.refund)}` : "Exchange"}</Link><span>{RETURN_WORD[r.status]}</span></li>)}</ul></section>}
             <section className="office-part" aria-labelledby="story"><h2 id="story">What happened</h2>
-              <ol className="story">{events.toReversed().map((e) => <li key={e.id}><b>{did(e)}</b>{e.note && e.note !== did(e) && <span>{e.note}</span>}<span className="note">{when(e.at)}{e.by && ` by ${e.by}`}</span></li>)}</ol>
+              <ol className="story">{events.toReversed().map((e) => <li key={e.id}><b>{did(e)}</b>{e.status && e.note && e.note !== did(e) && <span>{e.note}</span>}<span className="note">{when(e.at)}{e.by && ` by ${e.by}`}</span></li>)}</ol>
             </section>
           </div>
           <div className="office-aside">
@@ -86,11 +86,11 @@ function Steps({ o }: { o: Order }) {
   }
 }
 
-/** An event in words. The store's own first note already says what happened. */
-const did = (e: { status: Order["status"]; note: string | null; by: string | null }) => (e.status === "placed" ? (!e.by && e.note) || "Moved back to “To pack”" : e.status === "packed" ? "Packed" : e.status === "shipped" ? "Sent" : ORDER_WORD[e.status]);
+/** An event in words. The store's own first note already says what happened. Without a status, the note is all there is. */
+const did = (e: { status: Order["status"] | null; note: string | null; by: string | null }) => (!e.status ? e.note : e.status === "placed" ? (!e.by && e.note) || "Moved back to “To pack”" : e.status === "packed" ? "Packed" : e.status === "shipped" ? "Sent" : ORDER_WORD[e.status]);
 
 /** What cancelling will do, said before it is done. */
 function cancelText(o: Order) {
   const stock = o.status === "placed" || o.status === "packed" ? "The pieces go back on sale." : "Do this only once the parcel is back with you, because the pieces go on sale again at once.";
-  return `${stock} ${o.paymentStatus === "paid" ? `${inr(o.total)} is sent back to the account the shopper paid from.` : "Nothing was paid, so there is nothing to refund."} This cannot be undone.`;
+  return `${stock} ${o.paymentStatus === "paid" && o.total > 0 ? `${inr(o.total)} is sent back to the account the shopper paid from.` : "Nothing was paid, so there is nothing to refund."} This cannot be undone.`;
 }

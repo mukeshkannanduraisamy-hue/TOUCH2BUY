@@ -14,8 +14,13 @@ export function shopChanged(from: "action" | "route" = "action") {
   after(() => Promise.all(AGAIN.map(async (ms) => { await new Promise((r) => setTimeout(r, ms)); clear(); })));
 }
 
-/** For the office: waits until pages that were already being built are done, then clears. So once the office says "Saved", the shop shows it. */
+let lastBuilt = -Infinity;
+/** Called whenever a page of the shop is being built. */
+export const pageBuilt = () => { lastBuilt = performance.now(); };
+
+/** For the office: waits until pages that were already being built are done, then clears. So once the office says "Saved", the shop shows it.
+    A busy server needs longer for a page, and pages are only built when something changed, so the wait is longer right after one was started. */
 export async function shopEdited() {
-  await new Promise((r) => setTimeout(r, 300));
+  await new Promise((r) => setTimeout(r, performance.now() - lastBuilt < 1500 ? 1200 : 300));
   shopChanged();
 }

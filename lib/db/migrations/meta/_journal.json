@@ -36,6 +36,13 @@
       "when": 1798655166288,
       "tag": "0004_office",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798693225524,
+      "tag": "0005_safer_records",
+      "breakpoints": true
     }
   ]
 }

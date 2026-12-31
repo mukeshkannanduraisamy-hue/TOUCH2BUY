@@ -46,6 +46,7 @@ export function WishlistView() {
   return (
     <>
       <p className="count" role="status">{plural(products.length, "item", "items")} saved on this device{products.length < saved.length && `. ${plural(saved.length - products.length, "saved item is", "saved items are")} no longer sold`}</p>
+      <h2 className="sr">Saved products</h2>
       <div className="product-grid saved">{products.map((p) => <ProductCard key={p.id} product={p} />)}</div>
     </>
   );

@@ -7,7 +7,7 @@ import { useMySize } from "@/lib/device-store";
 import { inr, isFreeSize, leadColour, LOW_STOCK, productHref, sizeText, slugify, totalStock } from "@/lib/format";
 import { picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
-import { useStickyColumn } from "@/lib/use-sticky-column";
+import { stickyColumn } from "@/lib/sticky-column";
 import { Photo, Price } from "./bits";
 import { Icon } from "./Icon";
 import { PhotoViewer } from "./PhotoViewer";
@@ -39,7 +39,6 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
   const most = Math.min(size ? left : store.maxQty, store.maxQty);
   const amount = Math.max(1, Math.min(qty, most));
   const details = useRef<HTMLDivElement>(null);
-  useStickyColumn(details);
 
   const buy = (c: string, s: string) => { if (ensureInBag({ product: p, colour: c, size: s, qty: amount })) router.push("/checkout"); };
   const act = (now?: boolean) => {
@@ -48,8 +47,8 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
     details.current?.querySelector<HTMLElement>(".size:not(:disabled)")?.focus();
   };
   const colourLeft = Object.values(stock).some((n) => n > 0);
-  /* Keep the chosen size if the new colour has it. */
-  const pickColour = (c: string) => { setColour(c); if (size && !p.stock[c][size]) setSize(free && Object.values(p.stock[c])[0] ? size : null); };
+  /* Keep the chosen size if the new colour has it. A piece in one size has nothing to choose. */
+  const pickColour = (c: string) => { setColour(c); const [only] = Object.keys(p.stock[c]); setSize((s) => (free ? (p.stock[c][only] ? only : null) : s && p.stock[c][s] ? s : null)); };
   /* The address follows the colour, so a shared or saved link opens in the same one. */
   const choose = (c: string) => { pickColour(c); history.replaceState(null, "", productHref(p, c) + location.hash); };
 
@@ -58,14 +57,14 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
       <Suspense fallback={null}><ColourFromAddress colours={p.colours} now={colour} onFound={pickColour} /></Suspense>
       <div className="wrap pdp">
         <Gallery key={colour} product={p} colour={colour} />
-        <div className="details-col"><div ref={details} className="details">
+        <div ref={details} className="details-col"><div ref={stickyColumn} className="details">
           <div className="title-row"><h1>{p.name}</h1><WishButton id={p.id} name={p.name} /></div>
           {rating ? <a className="rate" href="#reviews"><Icon name="star" full />{rating.average} from {rating.total} sample reviews</a> : <p className="rate">No reviews yet</p>}
           <div className="price-row"><Price product={p} /><p className="note">Inclusive of all taxes.{p.drawn && " Sample price."}</p></div>
 
           <div className="pick"><p className="pick-label">Colour: <b>{colour}</b></p><Swatches product={p} colour={colour} onPick={choose} /></div>
 
-          <div className="pick" role="group" aria-labelledby="size-label">
+          <div className="pick" role="group" aria-labelledby="size-label" aria-describedby={missing ? "size-error" : undefined}>
             <div className="pick-row"><p id="size-label">Size{size && <>: <b>{size}</b></>}</p>{!free && <SizeGuideButton icon />}</div>
             <Sizes stock={stock} chosen={size} onPick={(s) => { setSize(s); setPicked(true); setMissing(false); }} />
             <div className="stock note" role="status">{picked && size ? left <= LOW_STOCK && `Only ${left} left in ${sizeText(size)}` : <LowStock stock={stock} />}</div>
@@ -88,7 +87,7 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
       <div className="bottom-bar buy only-mobile">
         {!colourLeft ? <><Price product={p} /><button className="btn" type="button" disabled>Sold out</button></>
           : size ? <><button className="btn btn-line" type="button" onClick={() => act(true)}>Buy now</button><button className="btn" type="button" onClick={() => act()}>Add to Bag</button></>
-          : <><QuickAdd product={p} colour={colour} className="btn btn-line" does="Buy" onChoose={buy}>Buy now</QuickAdd><QuickAdd product={p} colour={colour} className="btn" onChoose={(c, s) => addToBag(p, c, s, amount)}>Add to Bag</QuickAdd></>}
+          : <><QuickAdd product={p} colour={colour} className="btn btn-line" does="Buy" onChoose={buy}>Buy now</QuickAdd><QuickAdd product={p} colour={colour} className="btn" onChoose={(c, s) => { if (c !== colour) choose(c); setSize(s); setPicked(true); setMissing(false); addToBag(p, c, s, amount); }}>Add to Bag</QuickAdd></>}
       </div>
     </>
   );

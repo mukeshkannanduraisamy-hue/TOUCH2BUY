@@ -43,7 +43,7 @@ export function ReturnForm({ number, cod, itemsTotal, discount, before, items }:
           const c = chosen[i.id];
           return (
             <li key={i.id}>
-              <label><input type="checkbox" checked={Boolean(c)} onChange={(e) => set(i.id, e.target.checked ? { qty: 1 } : null)} /><Photo alt="" photo={i.photo && { ...i.photo, alt: "" }} sizes="56px" /><span><b>{i.name}</b><span className="note block">{i.colour}, {sizeText(i.size)}. You paid {inr(i.paid)}{i.left > 1 && " each"}</span></span></label>
+              <label><input type="checkbox" checked={Boolean(c)} onChange={(e) => set(i.id, e.target.checked ? { qty: 1 } : null)} /><Photo alt="" photo={i.photo} sizes="56px" /><span><b>{i.name}</b><span className="note block">{i.colour}, {sizeText(i.size)}. You paid {inr(i.paid)}{i.left > 1 && " each"}</span></span></label>
               {c && i.left > 1 && <div className="return-more"><span>How many?</span><Qty value={c.qty} most={i.left} label={i.name} onChange={(qty) => set(i.id, { ...c, qty })} /></div>}
               {c && kind === "exchange" && (i.sizes.length ? <div className="return-more"><span id={`new-${i.id}`}>New size</span><div className="sizes" role="group" aria-labelledby={`new-${i.id}`}>{i.sizes.map(([s, n]) => <button key={s} type="button" className="size" data-size={s} aria-pressed={c.size === s} disabled={n < c.qty} onClick={() => { setMessage(null); set(i.id, { ...c, size: s }); }}>{s}</button>)}</div></div> : <p className="error"><Icon name="circle-alert" />This comes in one size only. Choose a refund instead.</p>)}
             </li>

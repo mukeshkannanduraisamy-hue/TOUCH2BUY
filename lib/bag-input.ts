@@ -17,4 +17,4 @@ export function readBag(raw: unknown): BagLine[] {
 }
 
 export const readCode = (raw: unknown) => (typeof raw === "string" ? raw.trim().toUpperCase().slice(0, 30) : "");
-export const readUuid = (raw: unknown) => (typeof raw === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(raw) ? raw : null);
+export const readUuid = (raw: unknown) => (typeof raw === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(raw) ? raw.toLowerCase() : null);

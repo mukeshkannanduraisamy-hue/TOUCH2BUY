@@ -1,5 +1,20 @@
 # Changes
 
+## 31 December 2026: Gemini's audit checked and repaired
+
+Every point is answered in `GEMINI_REVIEW_ANSWERS.md`.
+
+- Money an order does not need is never kept: second payments, and payments after an order was cancelled or packed for cash, go back by themselves.
+- If the bank turns a refund down later, the office sees it and can send it again.
+- Unpaid orders ending together can no longer block people who are buying.
+- Orders that a coupon covers completely are placed at once.
+- An unpaid order can be cancelled and put back in the bag.
+- Coupons can also be used in checkout.
+- A new database starts empty. Set `SAMPLE_PRODUCTS=yes` before `npm run db:setup` to fill it with the samples.
+- A shop with no products, or only a few, now looks right on every page.
+- New database step: `0005_safer_records.sql`. It runs by itself with `npm run db:setup`.
+- In Razorpay, also switch on the message `refund.failed`.
+
 ## 31 December 2026: the walk-through
 
 - Looked at every page at seven widths and walked every journey. Fixed what was found; the list is at the end of the audit.

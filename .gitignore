@@ -7,5 +7,8 @@ next-env.d.ts
 !.env.example
 .vercel/
 test-results/
+# Keys, and browsers that are signed in
+*.pem
+*storage-state*.json
 # Drawn before each build by scripts/draw-samples.ts
 public/samples/

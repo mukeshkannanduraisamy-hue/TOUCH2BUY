@@ -7,6 +7,7 @@ import { loadProducts, nextRelease, releaseExpired } from "./orders.ts";
 import { pictureOf } from "./pictures.ts";
 import { about } from "./sample-about.ts";
 import * as sample from "./sample-data.ts";
+import { pageBuilt } from "./shop-changed.ts";
 import type { HomeReview, Product, ProductPhoto, ReviewSummary } from "./types.ts";
 
 /* The only place pages get product data from. Without a database, it is the sample data. */
@@ -23,7 +24,12 @@ function rate(productId: string) {
 }
 
 /** Cached. Refreshed when an order changes stock, when an unpaid order runs out of time, and at least every hour. */
-export async function getProducts(): Promise<Product[]> {
+export function getProducts(): Promise<Product[]> {
+  pageBuilt();
+  return readProducts();
+}
+
+async function readProducts(): Promise<Product[]> {
   "use cache";
   cacheTag("products");
   if (!db) { cacheLife("hours"); return complete(sample.products); }

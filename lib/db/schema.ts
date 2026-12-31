@@ -61,6 +61,7 @@ export const coupons = pgTable("coupons", {
 }, (t) => [
   check("coupons_code", sql`${t.code} = upper(${t.code})`),
   check("coupons_value", sql`${t.value} > 0 and (${t.kind} <> 'percent' or ${t.value} <= 100)`),
+  check("coupons_limits", sql`${t.used} >= 0 and ${t.minOrder} >= 0 and coalesce(${t.maxDiscount}, 1) > 0 and coalesce(${t.maxUses}, 1) > 0`),
 ]);
 
 export const ORDER_STATUS = ["awaiting_payment", "placed", "packed", "shipped", "out_for_delivery", "delivered", "cancelled", "expired"] as const;
@@ -155,13 +156,17 @@ export const orders = pgTable("orders", {
   index("orders_created").on(t.createdAt),
   index("orders_mobile").on(t.mobile, t.createdAt),
   index("orders_held").on(t.heldUntil).where(sql`${t.status} = 'awaiting_payment'`),
+  /* The office looks for these all day. There are only ever a few. */
+  index("orders_refund_due").on(t.createdAt).where(sql`${t.paymentStatus} = 'refund_due'`),
+  index("orders_open").on(t.status, t.createdAt).where(sql`${t.status} in ('placed', 'packed', 'shipped', 'out_for_delivery')`),
   check("orders_total", sql`${t.total} = ${t.itemsTotal} - ${t.discount} + ${t.deliveryFee} and ${t.discount} between 0 and ${t.itemsTotal}`),
 ]);
 
 /** Name and price are copied at the time of purchase, so later edits never change an old order. */
 export const orderItems = pgTable("order_items", {
   id: serial().primaryKey(),
-  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  /* An order that has pieces, a history or returns cannot be deleted. These are the store's books. */
+  orderId: uuid("order_id").notNull().references(() => orders.id),
   variantId: integer("variant_id").notNull().references(() => variants.id),
   productId: text("product_id").notNull().references(() => products.id),
   slug: text().notNull(),
@@ -172,13 +177,14 @@ export const orderItems = pgTable("order_items", {
   /** What the piece cost the store on that day, if it was known. */
   cost: integer(),
   qty: smallint().notNull(),
-}, (t) => [index("order_items_order").on(t.orderId), check("order_items_qty", sql`${t.qty} between 1 and 10`)]);
+}, (t) => [index("order_items_order").on(t.orderId), unique("order_items_one_each").on(t.orderId, t.variantId), check("order_items_qty", sql`${t.qty} between 1 and 10`), check("order_items_price", sql`${t.price} > 0`)]);
 
 /** What happened to an order, and when. */
 export const orderEvents = pgTable("order_events", {
   id: serial().primaryKey(),
-  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
-  status: text({ enum: ORDER_STATUS }).notNull(),
+  orderId: uuid("order_id").notNull().references(() => orders.id),
+  /** Empty when the order did not move and there is only something to note. */
+  status: text({ enum: ORDER_STATUS }),
   note: text(),
   /** Email of the team member who did it. Empty when the shopper or the store itself did. */
   by: text(),
@@ -198,7 +204,7 @@ export const RETURN_STATUS = ["requested", "approved", "received", "done", "reje
 /** A request to send something back, for a refund or another size. */
 export const returns = pgTable("returns", {
   id: serial().primaryKey(),
-  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  orderId: uuid("order_id").notNull().references(() => orders.id),
   kind: text({ enum: ["refund", "exchange"] }).notNull(),
   status: text({ enum: RETURN_STATUS }).notNull().default("requested"),
   reason: text().notNull(),

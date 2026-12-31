@@ -8,9 +8,8 @@ export const MAX_QUERY = 60;
 
 type Group = { key: string; name: string; startOpen?: boolean; single?: boolean; options: { value: string; label: string }[]; match: (p: Product, value: string) => boolean };
 const named = (labels: string[]) => labels.map((label) => ({ value: slugify(label), label }));
-const FABRICS = ["Cotton", "Cotton blend", "Georgette", "Linen", "Mulmul", "Organza", "Satin", "Silk", "Silk blend", "Velvet", "Viscose"];
 
-export const GROUPS: Group[] = [
+const GROUPS: Group[] = [
   { key: "category", name: "Category", startOpen: true, options: named(CATEGORIES), match: (p, v) => slugify(p.category) === v },
   { key: "size", name: "Size", startOpen: true, options: named(SIZES), match: (p, v) => Object.values(p.stock).some((stock) => Object.entries(stock).some(([s, n]) => slugify(s) === v && n > 0)) },
   { key: "colour", name: "Colour", startOpen: true, options: named(COLOURS), match: (p, v) => p.colours.some((c) => slugify(c) === v) },
@@ -25,7 +24,8 @@ export const GROUPS: Group[] = [
     ],
     match: (p, v) => { const [min, max] = v.split("-"); return p.price >= Number(min) && (!max || p.price <= Number(max)); },
   },
-  { key: "fabric", name: "Fabric", options: named(FABRICS), match: (p, v) => slugify(p.fabric) === v },
+  /* Filled in by groupsFor(), because the office can enter any fabric. */
+  { key: "fabric", name: "Fabric", options: [], match: (p, v) => slugify(p.fabric) === v },
   { key: "occasion", name: "Occasion", options: named(OCCASIONS), match: (p, v) => p.occasions.some((o) => slugify(o) === v) },
   {
     key: "discount", name: "Discount", single: true,
@@ -35,10 +35,13 @@ export const GROUPS: Group[] = [
   { key: "stock", name: "Availability", options: [{ value: "in", label: "In stock only" }], match: (p) => totalStock(p) > 0 },
 ];
 
+export const groupsFor = (products: Product[]): Group[] => GROUPS.map((g) => (g.key === "fabric" ? { ...g, options: named([...new Set(products.map((p) => p.fabric))].sort()) } : g));
+
+const LAST = 1e6;
 const by = (rank: (p: Product) => number) => (a: Product, b: Product) => rank(a) - rank(b);
 export const SORTS = [
-  { value: "best", label: "Best sellers", compare: by((p) => p.bestRank ?? 99) },
-  { value: "new", label: "New in", compare: by((p) => p.newRank ?? 99) },
+  { value: "best", label: "Best sellers", compare: by((p) => p.bestRank ?? LAST) },
+  { value: "new", label: "New in", compare: by((p) => p.newRank ?? LAST) },
   { value: "low", label: "Price: low to high", compare: by((p) => p.price) },
   { value: "high", label: "Price: high to low", compare: by((p) => -p.price) },
   { value: "discount", label: "Discount", compare: by((p) => -percentOff(p)) },
@@ -48,10 +51,10 @@ export type Selection = { q: string; sort: string; show: number; chosen: Record<
 export type RawParams = Record<string, string | string[] | undefined>;
 
 /** Reads the address. Unknown or repeated values are dropped, so a bad link still gives a working page. */
-export function parseSelection(params: RawParams): Selection {
+export function parseSelection(params: RawParams, groups = GROUPS): Selection {
   const all = (k: string) => [params[k] ?? []].flat();
   const chosen: Record<string, string[]> = {};
-  for (const g of GROUPS) {
+  for (const g of groups) {
     const valid = [...new Set(all(g.key))].filter((v) => g.options.some((o) => o.value === v));
     chosen[g.key] = g.single ? valid.slice(0, 1) : valid;
   }
@@ -79,20 +82,20 @@ export function toQuery(s: Selection) {
 export type FilterGroup = { key: string; name: string; startOpen: boolean; single: boolean; options: { value: string; label: string; count: number }[] };
 export type Chip = { key: string; value: string; label: string };
 
-export function runFilters(products: Product[], s: Selection) {
+export function runFilters(products: Product[], s: Selection, all = groupsFor(products)) {
   const searched = searchProducts(products, s.q);
   /* Within a group any choice may match; across groups all must. */
   const matching = (skip?: Group) =>
-    searched.filter((p) => GROUPS.every((g) => g === skip || !s.chosen[g.key].length || s.chosen[g.key].some((v) => g.match(p, v))));
+    searched.filter((p) => all.every((g) => g === skip || !s.chosen[g.key].length || s.chosen[g.key].some((v) => g.match(p, v))));
 
   const { compare } = SORTS.find((x) => x.value === s.sort)!;
   const items = matching().sort((a, b) => Number(totalStock(a) === 0) - Number(totalStock(b) === 0) || compare(a, b));
 
-  const groups: FilterGroup[] = GROUPS.map((g) => {
+  const groups: FilterGroup[] = all.map((g) => {
     const pool = matching(g);
     return { key: g.key, name: g.name, startOpen: Boolean(g.startOpen), single: Boolean(g.single), options: g.options.map((o) => ({ ...o, count: pool.filter((p) => g.match(p, o.value)).length })) };
   });
-  const chips: Chip[] = GROUPS.flatMap((g) => s.chosen[g.key].map((value) => ({ key: g.key, value, label: g.options.find((o) => o.value === value)!.label })));
+  const chips: Chip[] = all.flatMap((g) => s.chosen[g.key].map((value) => ({ key: g.key, value, label: g.options.find((o) => o.value === value)!.label })));
   return { items, groups, chips };
 }
 

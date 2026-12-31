@@ -7,7 +7,7 @@ import { orderStore, pinStore, sameLine, setQty, useDeviceStore, wishStore } fro
 import { inr, plural, sizeText } from "@/lib/format";
 import type { QuoteLine } from "@/lib/pricing";
 import { useQuote } from "@/lib/use-quote";
-import { useStickyColumn } from "@/lib/use-sticky-column";
+import { stickyColumn } from "@/lib/sticky-column";
 import { Photo, Price } from "./bits";
 import { Icon } from "./Icon";
 import { Qty } from "./Qty";
@@ -20,8 +20,6 @@ export function BagView() {
   const { hydrated, lines, code, quote: q, notes, failed, pending, reload } = useQuote(pincode);
   const lastOrder = useDeviceStore(orderStore);
   const heading = useRef<HTMLHeadingElement>(null);
-  const side = useRef<HTMLDivElement>(null);
-  useStickyColumn(side);
   const pieces = lines.reduce((a, l) => a + l.qty, 0);
   const head = <h1 ref={heading} tabIndex={-1}>Bag</h1>;
 
@@ -44,7 +42,7 @@ export function BagView() {
       <Notes notes={notes} />
       <div className="split" aria-busy={pending}>
         <ul className="lines">{shown.map((l) => <Line key={`${l.id}-${l.colour}-${l.size}`} line={l} asked={lines.find((x) => sameLine(x, l))?.qty ?? l.qty} after={after} />)}</ul>
-        <div><div ref={side} className="side">
+        <div><div ref={stickyColumn} className="side">
           <h2>Summary</h2>
           <Totals of={q} />
           <Saved lines={shown} quote={q} />

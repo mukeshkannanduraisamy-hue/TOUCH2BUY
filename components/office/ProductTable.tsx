@@ -31,7 +31,7 @@ export function ProductTable({ products }: { products: (ProductRow & { picture?:
           <tbody>{products.map((p) => (
             <tr key={p.id}>
               <td className="tick-cell"><label className="tick"><input type="checkbox" checked={on.includes(p.id)} onChange={(e) => setOn(e.target.checked ? [...on, p.id] : on.filter((x) => x !== p.id))} /><span className="sr">Choose {p.name}</span></label></td>
-              <th scope="row"><span className="with-photo"><Photo alt="" photo={p.picture && { ...p.picture, alt: "" }} sizes="48px" /><span><Link className="row-link" href={`/admin/products/${p.id}`}>{p.name}</Link><span className="note block">{p.id.toUpperCase()}. {plural(p.colours, "colour", "colours")}<span className="narrow">. {p.stock ? `${p.stock} in stock` : <b>Sold out</b>}{!p.active && ". Hidden"}</span></span></span></span></th>
+              <th scope="row"><span className="with-photo"><Photo alt="" photo={p.picture} sizes="48px" /><span><Link className="row-link" href={`/admin/products/${p.id}`}>{p.name}</Link><span className="note block">{p.id.toUpperCase()}. {plural(p.colours, "colour", "colours")}<span className="narrow">. {p.stock ? `${p.stock} in stock` : <b>Sold out</b>}{!p.active && ". Hidden"}</span></span></span></span></th>
               <td className="wide">{p.category}</td>
               <td className="r">{inr(p.price)}{p.mrp && <span className="note block"><span className="sr">Full price </span><s>{inr(p.mrp)}</s></span>}</td>
               <td className="r wide">{p.stock || <b>Sold out</b>}</td>

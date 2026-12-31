@@ -52,12 +52,12 @@ async function OrderContent({ params }: Pick<PageProps<"/order/[number]">, "para
             {o.courier && <div><dt>Courier</dt><dd>{o.courier}{o.trackingNumber && <><br />Parcel number {o.trackingNumber}</>}</dd></div>}
           </dl>
           {back.asked.length > 0 && <section className="returns" id="returns"><h2>Returns and exchanges</h2>{back.asked.map((r) => <Return key={r.id} of={r} items={items} number={o.number} cod={o.paymentMethod === "cod"} />)}</section>}
-          {o.status === "placed" && <CancelOrder number={o.number} paid={o.paymentStatus === "paid"} />}
+          {o.status === "placed" && <CancelOrder number={o.number} paid={o.paymentStatus === "paid" && o.total > 0} />}
         </div>
         <div><div className="side">
           <h2>{plural(pieces, "item", "items")}</h2>
           <ul className="mini">{items.map((i, n) => (
-            <li key={i.id}><Photo alt={`${i.name} in ${i.colour.toLowerCase()}`} photo={pictures[n]} sizes="56px" /><div><p><Link className="hover:underline" href={`/product/${i.slug}`}>{i.name}</Link></p><p className="note">{i.colour}, {sizeText(i.size)}{i.qty > 1 && `, quantity ${i.qty}`}</p></div><p>{inr(i.price * i.qty)}</p></li>
+            <li key={i.id}><Photo alt="" photo={pictures[n]} sizes="56px" /><div><p><Link className="hover:underline" href={`/product/${i.slug}`}>{i.name}</Link></p><p className="note">{i.colour}, {sizeText(i.size)}{i.qty > 1 && `, quantity ${i.qty}`}</p></div><p>{inr(i.price * i.qty)}</p></li>
           ))}</ul>
           <Totals paid={o.paymentStatus === "paid"} of={{ itemsTotal: o.itemsTotal, coupon: o.couponCode ? { code: o.couponCode, discount: o.discount } : null, deliveryFee: o.deliveryFee, total: o.total }} />
         </div></div>
@@ -67,6 +67,7 @@ async function OrderContent({ params }: Pick<PageProps<"/order/[number]">, "para
 }
 
 function payment(o: FullOrder["order"], held: boolean) {
+  if (o.total === 0) return "Nothing to pay";
   switch (o.paymentStatus) {
     case "paid": return o.paymentMethod === "cod" ? "Paid in cash" : "Paid online";
     case "due": return o.status === "cancelled" ? "Nothing to pay" : `Cash on Delivery: ${inr(o.total)}`;
@@ -91,25 +92,26 @@ function Return({ of: r, items, number, cod }: { of: ReturnOf; items: FullOrder[
 }
 
 function Heading({ order: o, items, events, held, canReturn, until }: FullOrder & { canReturn: boolean; until: number | null }) {
+  const lines = items.map((i) => ({ id: i.productId, colour: i.colour, size: i.size, qty: i.qty }));
   if (o.status === "awaiting_payment" || (o.status === "expired" && o.paymentStatus === "pending")) return (
     <div className="order-head">
       <h1>{held ? "Payment not finished" : "This order was not paid for"}</h1>
       {held ? <p>We are holding your items until {showTime(o.heldUntil!.getTime())}. Pay before then to complete the order.</p> : <p>The items are back on sale. If your bank shows that you paid, <Link className="link" href="/help#contact">contact us</Link> with the order number and we will sort it out.</p>}
-      <FinishPaying number={o.number} amount={inr(o.total)} open={held} cod={!codBlockedFor(o)} />
-      {!held && <div className="actions"><BackToBag items={items.map((i) => ({ id: i.productId, colour: i.colour, size: i.size, qty: i.qty }))} /></div>}
+      <FinishPaying number={o.number} amount={inr(o.total)} open={held} cod={!codBlockedFor(o)} items={lines} code={o.couponCode} />
+      {!held && <div className="actions"><BackToBag items={lines} /></div>}
     </div>
   );
   const money = o.paymentStatus === "refunded" ? `We have sent ${inr(o.total)} back to the account you paid from.` : `We are returning ${inr(o.total)} to the account you paid from.`;
   if (o.status === "cancelled" && events.some((e) => e.status === "placed")) return (
     <div className="order-head"><h1>This order was cancelled</h1><p>{o.paymentStatus === "refund_due" || o.paymentStatus === "refunded" ? `${money} Banks can take a few days to show it.` : "There is nothing to pay."}</p>
-      <div className="actions"><BackToBag className="btn btn-line" items={items.map((i) => ({ id: i.productId, colour: i.colour, size: i.size, qty: i.qty }))}>Buy these again</BackToBag></div></div>
+      <div className="actions"><BackToBag className="btn btn-line" items={lines}>Buy these again</BackToBag></div></div>
   );
   if (o.paymentStatus === "refund_due" || o.paymentStatus === "refunded") return (
-    <div className="order-head"><h1>We could not complete this order</h1><p>Your payment reached us after we had stopped holding the items, and they were no longer available at the same price. {money}</p></div>
+    <div className="order-head"><h1>We could not complete this order</h1><p>Your payment reached us after we had stopped holding the items, so the order could not go ahead. {money}</p></div>
   );
   if (o.status === "cancelled") return <div className="order-head"><h1>This order was cancelled</h1><p>Nothing was charged.</p></div>;
   const said: Partial<Record<typeof o.status, [string, string]>> = {
-    placed: ["Order placed", o.paymentStatus === "paid" ? `Thank you. We have received your payment of ${inr(o.total)}.` : `Thank you. Keep ${inr(o.total)} ready to pay when it arrives.`],
+    placed: ["Order placed", o.total === 0 ? "Thank you. Your coupon covered everything, so there is nothing to pay." : o.paymentStatus === "paid" ? `Thank you. We have received your payment of ${inr(o.total)}.` : `Thank you. Keep ${inr(o.total)} ready to pay when it arrives.`],
     packed: ["Packed and ready to go", "The courier collects it next."],
     shipped: ["On its way", `It should reach you by ${showDay(o.deliverBy.getTime())}.`],
     out_for_delivery: ["Out for delivery today", o.paymentStatus === "due" ? `Keep ${inr(o.total)} ready.` : "The courier will call you when they are near."],
@@ -123,7 +125,7 @@ function Heading({ order: o, items, events, held, canReturn, until }: FullOrder 
       {o.status === "placed" && <p className="note">Test store: nothing will be sent. {o.customerId ? <>This order is kept in <Link className="link" href="/account/orders">your account</Link>, so you can open it on any phone or computer.</> : <>To see this order on another phone or computer, use <Link className="link" href="/track">Track an order</Link> with the number <b className="whitespace-nowrap">{o.number}</b> and your mobile number.</>}</p>}
       <div className="actions">
         {canReturn && <Link className="btn" href={`/order/${o.number}/return`}>Return or exchange</Link>}
-        {o.status === "delivered" ? <BackToBag className="btn btn-line" items={items.map((i) => ({ id: i.productId, colour: i.colour, size: i.size, qty: i.qty }))}>Buy again</BackToBag> : <Link className="btn btn-line" href="/shop">Continue shopping</Link>}
+        {o.status === "delivered" ? <BackToBag className="btn btn-line" items={lines}>Buy again</BackToBag> : <Link className="btn btn-line" href="/shop">Continue shopping</Link>}
       </div>
     </div>
   );

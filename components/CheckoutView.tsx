@@ -12,13 +12,14 @@ import { inr, plural, sizeText } from "@/lib/format";
 import { openRazorpay } from "@/lib/open-razorpay";
 import type { QuoteLine } from "@/lib/pricing";
 import { useQuote } from "@/lib/use-quote";
-import { useStickyColumn } from "@/lib/use-sticky-column";
+import { stickyColumn } from "@/lib/sticky-column";
 import { AddressForm, AddressText } from "./AddressForm";
 import { Photo } from "./bits";
 import { Icon } from "./Icon";
-import { Notes, Totals } from "./Summary";
+import { CouponBox, Notes, Totals } from "./Summary";
 
-const newAttempt = () => crypto.randomUUID();
+/* randomUUID is missing on a plain http address, such as this computer's own when trying the store on a phone. */
+const newAttempt = () => crypto.randomUUID?.() ?? "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16));
 const KEYS = ["name", "mobile", "line1", "line2", "landmark", "city", "state", "pincode"] as const;
 const same = (a: Address, b: Address) => KEYS.every((k) => a[k] === b[k]);
 
@@ -29,8 +30,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
   const router = useRouter();
   const pincode = useDeviceStore(pinStore);
   const kept = useDeviceStore(addressStore);
-  const { hydrated, lines, quote: q, notes, failed, pending, reload } = useQuote(pincode);
-  const side = useRef<HTMLDivElement>(null);
+  const { hydrated, lines, code, quote: q, notes, failed, pending, reload } = useQuote(pincode);
   const top = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const attempt = useRef<string | null>(null);
@@ -38,10 +38,10 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
   const [form, setForm] = useState<{ start: Partial<Address> | null } | null>(null);
   const [found, setFound] = useState<AddressErrors>();
   const [message, setMessage] = useState<string | null>(null);
+  const [earlier, setEarlier] = useState<string | null>(null);
   const [step, setStep] = useState<"form" | "sending" | "paying" | "leaving">("form");
   const [wanted, setWanted] = useState<"online" | "cod" | null>(null);
   const paying = useSearchParams().get("step") === "payment" && address !== null;
-  useStickyColumn(side);
   /* The button is at the bottom of a phone screen, so bring what it opened into view. */
   const away = step === "paying" || step === "leaving";
   useEffect(() => { if (away) window.scrollTo(0, 0); }, [away]);
@@ -60,7 +60,8 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
   const chosen = saved.find((a) => address && same(a, address)) ?? saved[0];
   const picking = !form && saved.length > 0 && !(address && !saved.some((a) => same(a, address)));
   const method = !q.online ? "cod" : q.codBlocked ? "online" : wanted ?? "online";
-  const canPay = method === "online" ? q.online : !q.codBlocked;
+  const free = q.total === 0;
+  const canPay = free || method === "online" ? q.online : !q.codBlocked;
   const d = q.delivery;
   const served = d?.status !== "not-served";
   const busy = step === "sending";
@@ -76,8 +77,9 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
   const toAddress = () => { setMessage(null); window.history.back(); };
 
   async function order() {
-    if (busy || !q || !address || !canPay || !served) return;
-    setMessage(null); setStep("sending");
+    /* Not while a new price is on its way: what is on the screen may be about to change. */
+    if (busy || pending || !q || !address || !canPay || !served) return;
+    setMessage(null); setEarlier(null); setStep("sending");
     attempt.current ??= newAttempt();
     try {
       const r = await submitOrder({ attempt: attempt.current, lines: q.lines.map(({ id, colour, size, qty }) => ({ id, colour, size, qty })), address, method, code: q.coupon?.code ?? "", expectedTotal: q.total });
@@ -87,6 +89,13 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
         setMessage(r.status === "changed" ? `${r.message} We have updated your order. Check it and try again.` : r.message);
         setStep("form");
         return reload();
+      }
+      if (r.status === "earlier") {
+        attempt.current = null;
+        orderStore.set(r.number);
+        setMessage("Your first try did go through, with the details you had entered then. Look at that order before you place another one.");
+        setEarlier(r.number);
+        return setStep("form");
       }
       /* The order now holds the items, so the bag has done its job. */
       setStep(r.status === "pay" ? "paying" : "leaving");
@@ -105,7 +114,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
   }
 
   const button = paying
-    ? <button className="btn btn-full" type="submit" form="checkout" disabled={!canPay || !served} aria-busy={busy || pending}>{busy ? "Placing order" : method === "online" ? `Pay ${inr(q.total)}` : "Place order"}</button>
+    ? <button className="btn btn-full" type="submit" form="checkout" disabled={!canPay || !served} aria-busy={busy || pending} aria-disabled={busy || pending}>{busy ? "Placing order" : method === "online" && !free ? `Pay ${inr(q.total)}` : "Place order"}</button>
     : <button className="btn btn-full" type="submit" form="checkout" aria-busy={pending}>Continue to payment</button>;
   const review = <><Items lines={q.lines} /><Totals of={q} /></>;
 
@@ -120,7 +129,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
       <Notes notes={notes} />
       <div className="split">
         <div className="checkout">
-          {!paying && <details className="peek only-mobile"><summary><span>{plural(pieces, "item", "items")}</span><b>{inr(q.total)}</b><Icon name="chevron-down" /></summary>{review}<Link className="link" href="/bag">Edit bag</Link></details>}
+          {!paying && <details className="peek only-mobile"><summary><span>{plural(pieces, "item", "items")}</span><b>{inr(q.total)}</b><Icon name="chevron-down" /></summary>{review}<CouponBox id="coupon-peek" quote={q} code={code} pending={pending} /><Link className="link" href="/bag">Edit bag</Link></details>}
 
           {!paying && picking && (
             <form id="checkout" className="stage" onSubmit={(e) => { e.preventDefault(); toPayment(chosen); }}>
@@ -147,16 +156,16 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
           {paying && (
             <form id="checkout" className="stage" onSubmit={(e) => { e.preventDefault(); order(); }}>
               <h2 ref={top} tabIndex={-1}>Check and pay</h2>
-              {message && <p ref={alert} className="error checkout-alert" role="alert"><Icon name="circle-alert" />{message}</p>}
+              {message && <p ref={alert} className="error checkout-alert" role="alert"><Icon name="circle-alert" /><span>{message}{earlier && <> <Link className="link" href={`/order/${earlier}`}>Open order {earlier}</Link></>}</span></p>}
               <div className="deliver-to">
                 <p><AddressText of={address} /></p>
                 <button className="link" type="button" onClick={toAddress}>Change<span className="sr"> address</span></button>
                 {d?.status === "ok" ? <p className="deliver-by"><Icon name="truck" /><span>Delivery by <b>{d.by}</b></span></p> : d?.status === "not-served" && <p className="error"><Icon name="circle-alert" />We do not deliver to {d.to} yet. Change the address to go on.</p>}
               </div>
-              <fieldset disabled={busy}><legend>How would you like to pay?</legend>
+              {free ? <p>Your coupon covers everything. There is nothing to pay.</p> : <fieldset disabled={busy}><legend>How would you like to pay?</legend>
                 <label className="pay-row"><input type="radio" name="method" value="online" checked={method === "online"} disabled={!q.online} onChange={() => setWanted("online")} /><span><b>Pay online</b><small>{q.online ? "UPI, cards and net banking, through Razorpay" : "Not available yet"}</small></span></label>
                 <label className="pay-row"><input type="radio" name="method" value="cod" checked={method === "cod"} disabled={Boolean(q.codBlocked)} onChange={() => setWanted("cod")} /><span><b>Cash on Delivery</b><small>{q.codBlocked ?? `Pay ${inr(q.total)} when it arrives`}</small></span></label>
-              </fieldset>
+              </fieldset>}
               {!canPay && <p className="error"><Icon name="circle-alert" />Cash on Delivery is not available for this order, and online payment is not open yet.</p>}
               <section className="only-mobile stage" aria-label="Your order"><div className="head-row m-0"><h2>Your order</h2><Link className="link" href="/bag">Edit bag</Link></div>{review}</section>
               <p className="note">You can return or exchange within {store.returnDays} days of delivery.</p>
@@ -164,9 +173,10 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
           )}
         </div>
 
-        <div className="only-desktop"><div ref={side} className="side">
+        <div className="only-desktop"><div ref={stickyColumn} className="side">
           <div className="head-row m-0"><h2>Your order</h2><Link className="link" href="/bag">Edit bag</Link></div>
           {review}
+          <CouponBox quote={q} code={code} pending={pending} />
           {button}
         </div></div>
       </div>
@@ -178,7 +188,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
 function Items({ lines }: { lines: QuoteLine[] }) {
   return (
     <ul className="mini">{lines.map((l) => (
-      <li key={`${l.id}-${l.colour}-${l.size}`}><Photo alt={`${l.name} in ${l.colour.toLowerCase()}`} photo={l.photo} sizes="56px" /><div><p>{l.name}</p><p className="note">{l.colour}, {sizeText(l.size)}{l.qty > 1 && `, quantity ${l.qty}`}</p></div><p>{inr(l.price * l.qty)}</p></li>
+      <li key={`${l.id}-${l.colour}-${l.size}`}><Photo alt="" photo={l.photo} sizes="56px" /><div><p>{l.name}</p><p className="note">{l.colour}, {sizeText(l.size)}{l.qty > 1 && `, quantity ${l.qty}`}</p></div><p>{inr(l.price * l.qty)}</p></li>
     ))}</ul>
   );
 }

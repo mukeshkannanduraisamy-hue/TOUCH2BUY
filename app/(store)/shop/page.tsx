@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { FilterableList } from "@/components/FilterableList";
 import { ProductCard } from "@/components/ProductCard";
 import { getProducts } from "@/lib/catalogue";
-import { listTitle, parseSelection, runFilters } from "@/lib/filters";
+import { groupsFor, listTitle, parseSelection, runFilters } from "@/lib/filters";
 import { totalStock } from "@/lib/format";
 import { categoryMenu } from "@/lib/menu";
 import type { Product } from "@/lib/types";
@@ -23,16 +23,17 @@ function Popular({ products }: { products: Product[] }) {
   const best = products.filter((p) => p.bestRank && totalStock(p) > 0).sort((a, b) => a.bestRank! - b.bestRank!).slice(0, 4);
   return (
     <section className="popular" aria-labelledby="popular-title">
-      <h2 id="popular-title">What others buy most</h2>
+      <h2 id="popular-title">{best.length ? "What others buy most" : "Look by category"}</h2>
       <ul className="popular-links">{categoryMenu(products).map((c) => <li key={c.name}><Link href={c.href}>{c.name}</Link></li>)}</ul>
-      <div className="product-grid">{best.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 50vw" />)}</div>
+      {best.length > 0 && <div className="product-grid">{best.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 50vw" />)}</div>}
     </section>
   );
 }
 
 async function Results({ searchParams }: Pick<PageProps<"/shop">, "searchParams">) {
   const [params, products] = await Promise.all([searchParams, getProducts()]);
-  const selection = parseSelection(params);
+  if (!products.length) return <div className="empty"><h1>Women’s clothing</h1><p>Nothing is for sale yet. The first pieces are on their way.</p></div>;
+  const selection = parseSelection(params, groupsFor(products));
   const { items, groups, chips } = runFilters(products, selection);
   const title = listTitle(selection);
   return (

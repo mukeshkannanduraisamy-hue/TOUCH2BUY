@@ -95,7 +95,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     <Ctx value={store}>
       {children}
       <div ref={box} className={`toast${on ? " is-on" : ""}${added ? " has-item" : ""}`} popover="manual" onPointerEnter={hold} onPointerLeave={release} onFocus={hold} onBlur={release}>
-        {added && added.photos.length > 0 && <div className="toast-photos">{added.photos.map((photo) => <Photo key={photo.src} alt="" photo={{ ...photo, alt: "" }} sizes="48px" />)}</div>}
+        {added && added.photos.length > 0 && <div className="toast-photos">{added.photos.map((photo) => <Photo key={photo.src} alt="" photo={photo} sizes="48px" />)}</div>}
         <p role="status">{text}</p>
         {added && <Link href="/bag" onClick={() => setOn(false)}>View bag ({plural(added.pieces, "item", "items")})</Link>}
       </div>

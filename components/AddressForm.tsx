@@ -12,6 +12,8 @@ type Props = { id: string; start?: Partial<Address> | null; /** Problems the ser
 export function AddressForm({ id, start, found, city, children, onPincode, onDone, disabled, extra, email = true }: Props) {
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<AddressErrors>(found ?? {});
+  /* What is said about a pincode goes away while it is being changed. */
+  const [whole, setWhole] = useState(true);
   const input = (name: string) => form.current?.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
 
   const focusFirst = (e: AddressErrors) => requestAnimationFrame(() => ([...(form.current?.elements ?? [])].find((el) => (el as HTMLInputElement).name in e) as HTMLElement | undefined)?.focus());
@@ -29,7 +31,7 @@ export function AddressForm({ id, start, found, city, children, onPincode, onDon
   const fill = (name: "city" | "state", value: string | undefined) => { const el = input(name); if (el && value && !el.value) { el.value = value; recheck(name); } };
   const typed = (e: React.FormEvent) => {
     const el = e.target as HTMLInputElement;
-    if (el.name === "pincode") { el.value = el.value.replace(/\D/g, ""); if (el.value.length === 6) { fill("state", stateOf(el.value)); onPincode?.(el.value); } }
+    if (el.name === "pincode") { el.value = el.value.replace(/\D/g, ""); setWhole(el.value.length === 6); if (el.value.length === 6) { fill("state", stateOf(el.value)); onPincode?.(el.value); } }
     recheck(el.name);
   };
   const latest = useRef(fill);
@@ -43,7 +45,7 @@ export function AddressForm({ id, start, found, city, children, onPincode, onDon
       <div className="field">
         <label htmlFor={`f-${key}`}>{label}</label>
         {hint && <p className="note" id={`h-${key}`}>{hint}</p>}
-        <input id={`f-${key}`} name={key} defaultValue={start?.[key] ?? ""} aria-invalid={Boolean(wrong)} aria-describedby={[hint && `h-${key}`, wrong && `e-${key}`].filter(Boolean).join(" ") || undefined} maxLength={LIMITS[key as keyof typeof LIMITS]} {...rest} />
+        <input id={`f-${key}`} name={key} defaultValue={start?.[key] ?? ""} aria-required={!label.endsWith("(optional)") || undefined} aria-invalid={Boolean(wrong)} aria-describedby={[hint && `h-${key}`, wrong && `e-${key}`].filter(Boolean).join(" ") || undefined} maxLength={LIMITS[key as keyof typeof LIMITS]} {...rest} />
         {wrong && <p className="error" id={`e-${key}`}><Icon name="circle-alert" />{wrong}</p>}
       </div>
     );
@@ -61,7 +63,7 @@ export function AddressForm({ id, start, found, city, children, onPincode, onDon
         <div className="pair">
           <div className="field">
             {field("pincode", "Pincode", { inputMode: "numeric", autoComplete: "postal-code", maxLength: 6 })}
-            <div role="status">{children}</div>
+            <div role="status">{whole && children}</div>
           </div>
           {email && field("email", "Email (optional)", { type: "email", inputMode: "email", autoComplete: "email" })}
         </div>
@@ -74,7 +76,7 @@ export function AddressForm({ id, start, found, city, children, onPincode, onDon
           {field("city", "City or town", { autoComplete: "address-level2" })}
           <div className="field">
             <label htmlFor="f-state">State</label>
-            <select id="f-state" name="state" autoComplete="address-level1" defaultValue={start?.state ?? stateOf(start?.pincode ?? "")} aria-invalid={Boolean(errors.state)} aria-describedby={errors.state ? "e-state" : undefined}><option value="" disabled>Choose state</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
+            <select id="f-state" name="state" aria-required autoComplete="address-level1" defaultValue={start?.state ?? stateOf(start?.pincode ?? "")} aria-invalid={Boolean(errors.state)} aria-describedby={errors.state ? "e-state" : undefined}><option value="" disabled>Choose state</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
             {errors.state && <p className="error" id="e-state"><Icon name="circle-alert" />{errors.state}</p>}
           </div>
         </div>

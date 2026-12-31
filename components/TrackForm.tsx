@@ -32,7 +32,7 @@ export function TrackForm() {
             {STOPPED[o.status] ? <p>{STOPPED[o.status]}.</p> : <OrderProgress status={o.status} events={o.events} deliverBy={o.deliverBy} />}
             {o.courier && <p>Sent with {o.courier}{o.trackingNumber && `, parcel number ${o.trackingNumber}`}.</p>}
             <p className="note">{plural(o.items.reduce((a, i) => a + i.qty, 0), "item", "items")} going to {o.city}</p>
-            <ul className="mini">{o.items.map((i) => <li key={`${i.productId}-${i.colour}-${i.size}`}><Photo alt="" photo={i.photo && { ...i.photo, alt: "" }} sizes="56px" /><div><p><Link className="hover:underline" href={`/product/${i.slug}`}>{i.name}</Link></p><p className="note">{i.colour}, {sizeText(i.size)}{i.qty > 1 && `, quantity ${i.qty}`}</p></div></li>)}</ul>
+            <ul className="mini">{o.items.map((i) => <li key={`${i.productId}-${i.colour}-${i.size}`}><Photo alt="" photo={i.photo} sizes="56px" /><div><p><Link className="hover:underline" href={`/product/${i.slug}`}>{i.name}</Link></p><p className="note">{i.colour}, {sizeText(i.size)}{i.qty > 1 && `, quantity ${i.qty}`}</p></div></li>)}</ul>
           </section>
         )}
       </div>

@@ -64,8 +64,10 @@ export function OutfitBuilder({ slots }: { slots: Slot[] }) {
     const any = <T,>(from: T[]) => from[Math.floor(Math.random() * from.length)];
     const next = { ...picks }, shades = { ...colours };
     for (const { key, optional, products } of slots) {
-      /* Always a different piece, so every press changes something. */
-      const p = any([...(optional ? [null] : []), ...products].filter((x) => (x?.id ?? null) !== picks[key]));
+      /* Always a different piece, so every press changes something. A row with one piece keeps it. */
+      const others = [...(optional ? [null] : []), ...products].filter((x) => (x?.id ?? null) !== picks[key]);
+      if (!others.length) continue;
+      const p = any(others);
       next[key] = p?.id ?? null;
       if (p) shades[p.id] = any(p.colours.filter((c) => inStockIn(p, c)));
     }
@@ -143,8 +145,10 @@ function Reel({ slot, at, colourOf, onPick }: { slot: Slot; at: string | null; c
           </div>
         ))}
       </div>
-      <button className="tap reel-move" type="button" data-reel="-1" aria-label={`Previous ${name}`} onClick={() => go(index - 1)}><b><Icon name="chevron-left" /></b></button>
-      <button className="tap reel-move" type="button" data-reel="1" aria-label={`Next ${name}`} onClick={() => go(index + 1)}><b><Icon name="chevron-right" /></b></button>
+      {items.length > 1 && <>
+        <button className="tap reel-move" type="button" data-reel="-1" aria-label={`Previous ${name}`} onClick={() => go(index - 1)}><b><Icon name="chevron-left" /></b></button>
+        <button className="tap reel-move" type="button" data-reel="1" aria-label={`Next ${name}`} onClick={() => go(index + 1)}><b><Icon name="chevron-right" /></b></button>
+      </>}
     </div>
   );
 }

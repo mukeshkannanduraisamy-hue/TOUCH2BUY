@@ -25,7 +25,7 @@ export async function quoteBag(rawLines: unknown, rawCode?: unknown, rawPincode?
 
 /** Wishlist products, newest saved first. Products no longer sold are left out. */
 export async function getSaved(rawIds: unknown): Promise<Product[]> {
-  const ids = Array.isArray(rawIds) ? [...new Set(rawIds.filter((x): x is string => typeof x === "string" && x.length <= 60))].slice(-200) : [];
+  const ids = Array.isArray(rawIds) ? [...new Set(rawIds.slice(-200).filter((x): x is string => typeof x === "string" && x.length <= 60))] : [];
   const products = await getLiveProducts(ids);
   return ids.reverse().flatMap((id) => products.find((p) => p.id === id) ?? []);
 }

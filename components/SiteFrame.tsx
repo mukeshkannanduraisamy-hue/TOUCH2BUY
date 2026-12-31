@@ -1,30 +1,33 @@
 import Link from "next/link";
 import { getProducts } from "@/lib/catalogue";
-import { CATEGORIES, store } from "@/lib/config";
-import { inr, slugify } from "@/lib/format";
-import { categoryMenu, type MenuItem } from "@/lib/menu";
+import { store } from "@/lib/config";
+import { inr } from "@/lib/format";
+import { menuOf, plainMenu, type Menu, type MenuItem } from "@/lib/menu";
 import { Header } from "./Header";
 import { SizeGuideButton } from "./SizeGuide";
 import { TabBar } from "./TabBar";
 
 /* The frame must appear even when the products cannot be read, so error pages still have a header. */
-async function getMenu(): Promise<MenuItem[]> {
-  try { return categoryMenu(await getProducts()); } catch { return CATEGORIES.map((name) => ({ name, href: `/shop?category=${slugify(name)}`, count: 0, from: "" })); }
+async function getMenu(): Promise<{ menu: Menu; samples: boolean }> {
+  try {
+    const products = await getProducts();
+    return { menu: menuOf(products), samples: products.some((p) => p.drawn) };
+  } catch { return { menu: plainMenu, samples: false }; }
 }
 
 export async function SiteFrame({ tabs, children }: { tabs?: boolean; children: React.ReactNode }) {
-  const menu = await getMenu();
+  const { menu, samples } = await getMenu();
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
       <div className="offer"><div className="offer-in">
         <p>Free delivery over {inr(store.freeDeliveryOver)}</p>
-        <p className="offer-test">Test store<span className="only-desktop">: products, prices and reviews are samples</span><span className="only-mobile">, sample products</span></p>
+        <p className="offer-test">Test store{samples && <><span className="only-desktop">: products, prices and reviews are samples</span><span className="only-mobile">, sample products</span></>}</p>
         <p className="only-desktop offer-links"><Link href="/track">Track order</Link><Link href="/help">Help</Link></p>
       </div></div>
       <Header tabs={tabs} menu={menu} />
       <main id="main" tabIndex={-1}>{children}</main>
-      <Footer menu={menu} />
+      <Footer menu={menu.categories} />
       {tabs && <TabBar />}
     </>
   );

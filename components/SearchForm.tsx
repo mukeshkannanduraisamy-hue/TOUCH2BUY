@@ -28,10 +28,11 @@ export function SearchForm({ id }: { id: string }) {
     const timer = setTimeout(async () => {
       try {
         const r = await fetch(`/api/search?q=${encodeURIComponent(q.trim())}`, { signal: stop.signal });
+        if (!r.ok) throw new Error(`Search answered ${r.status}`);
         const s = (await r.json()) as Suggestions;
         setOptions([...s.categories.map((c) => ({ href: c.href, name: c.name, note: plural(c.count, "style", "styles") })), ...s.products.map((p) => ({ href: p.href, name: p.name, note: inr(p.price), photo: p.photo }))]);
         setAt(-1);
-      } catch { /* Suggestions are a bonus: Enter still searches. */ }
+      } catch { /* Suggestions are a bonus: Enter still searches. But do not leave the ones for something else. */ if (!stop.signal.aborted) setOptions([]); }
     }, 150);
     return () => { stop.abort(); clearTimeout(timer); };
   }, [q]);
@@ -59,13 +60,13 @@ export function SearchForm({ id }: { id: string }) {
         <input
           id={id} name="q" type="search" placeholder="Search kurtas, sarees, linen" autoComplete="off" maxLength={MAX_QUERY}
           role="combobox" aria-expanded={shown} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={shown && at >= 0 ? `${id}-${at}` : undefined}
-          value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={keys}
+          value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); setAt(-1); }} onFocus={() => setOpen(true)} onKeyDown={keys}
         />
       </Form>
-      <ul id={`${id}-list`} className="suggest" role="listbox" aria-label="Suggestions" hidden={!shown}>
+      <ul id={`${id}-list`} className="suggest" role="listbox" aria-label="Suggestions" hidden={!shown} onMouseDown={/* Safari would take the focus away and close the list before the click arrives. */ (e) => e.preventDefault()}>
         {list.map((o, i) => (
           <li key={o.href} id={`${id}-${i}`} role="option" aria-selected={i === at}>
-            <Link href={o.href} tabIndex={-1} prefetch={false} onClick={close}>{o.photo && <Photo alt="" photo={{ ...o.photo, alt: "" }} sizes="40px" />}<span>{o.name}</span><small>{o.note}</small></Link>
+            <Link href={o.href} tabIndex={-1} prefetch={false} onClick={close}>{o.photo && <Photo alt="" photo={o.photo} sizes="40px" />}<span>{o.name}</span><small>{o.note}</small></Link>
           </li>
         ))}
       </ul>

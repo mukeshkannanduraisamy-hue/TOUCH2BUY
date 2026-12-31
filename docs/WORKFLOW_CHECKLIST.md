@@ -16,8 +16,11 @@ Done on 31 December 2026 in Chromium, with a test database and stand-ins for Raz
 | Wishlist, and moving between wishlist and bag | PASS | Tested at 1440 and 390 |
 | Build an outfit | PASS | Tested at 1440 and 390 |
 | Bag: quantity, coupon, a size that ran out | PASS | Tested at 1440 |
+| Coupon in checkout | PASS | Tested at 1440 and 390 |
 | Checkout with Cash on Delivery, to the order page | PASS | Walked, and tested |
 | Checkout, paying online: paid, failed, closed, paid late | PASS | Tested at 1440 and 390, against the stand-in |
+| Cancel an unpaid order and put it back in the bag | PASS | Tested at 1440, against the stand-in |
+| A payment the order does not need goes back by itself | PASS | Tested, against the stand-in |
 | Tracking an order from another device | PASS | Walked, and tested |
 | Sign in, wrong code, too many tries | PASS | Walked, and tested, against the stand-in |
 | Addresses: add, edit, remove, use at checkout | PASS | Walked, and tested |
@@ -39,6 +42,8 @@ Done on 31 December 2026 in Chromium, with a test database and stand-ins for Raz
 | Return: approve, turn down, take in, put back on sale, pay back | PASS | Tested at 1440 |
 | Exchange: the new size is kept aside | PASS | Tested at 1440 |
 | Add a product with colours, sizes and photos, then see it in the shop | PASS | Tested at 1440 |
+| A new shop: from no products to the first order | PASS | Tested at 1440 and 390, and looked at |
+| A refund the bank turns down later, sent again | PASS | Tested without a browser |
 | Edit, hide, end a sale, change many at once | PASS | Tested at 1440. The shop has it by the time the office says "Saved" |
 | Change stock, see its history | PASS | Tested at 1440, 768 and 390 |
 | Reports add up, and the spreadsheet files hold the same numbers | PASS | Tested against the database |

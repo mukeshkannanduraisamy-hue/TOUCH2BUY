@@ -7,7 +7,7 @@ npm install
 npm run dev
 ```
 
-Without any settings it shows sample products and checkout stays closed. `.env.example` lists what each setting opens. After setting `DATABASE_URL`, run `npm run db:setup`.
+Without any settings it shows sample products and checkout stays closed. `.env.example` lists what each setting opens. After setting `DATABASE_URL`, run `npm run db:setup`. The shop then starts empty. To fill it with the samples, set `SAMPLE_PRODUCTS=yes` first.
 
 - [Development status](docs/DEVELOPMENT_STATUS.md): what works, what is closed, what is missing
 - [Test report](docs/TEST_REPORT.md) and [workflow checklist](docs/WORKFLOW_CHECKLIST.md)

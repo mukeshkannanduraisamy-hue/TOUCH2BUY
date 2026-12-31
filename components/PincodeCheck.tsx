@@ -10,15 +10,15 @@ export function PincodeCheck({ slug }: { slug: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<DeliveryResult | { status: "failed" } | null>(null);
   const [pending, start] = useTransition();
+  /* Only the answer to the last question counts, whichever arrives first. */
+  const asked = useRef(0);
 
   const run = (pin: string) => start(async () => {
-    try {
-      const r = await checkDelivery(pin, slug);
-      if (r.status !== "invalid") pinStore.set(pin);
-      start(() => setResult(r));
-    } catch {
-      start(() => setResult({ status: "failed" }));
-    }
+    const mine = ++asked.current;
+    const r = await checkDelivery(pin, slug).catch(() => ({ status: "failed" }) as const);
+    if (mine !== asked.current) return;
+    if (r.status !== "invalid" && r.status !== "failed") pinStore.set(pin);
+    start(() => setResult(r));
   });
 
   /* Reuse the pincode from the last product. */
@@ -31,7 +31,7 @@ export function PincodeCheck({ slug }: { slug: string }) {
     <form className="pin" id="pin" noValidate onSubmit={(e) => { e.preventDefault(); run(input.current!.value); }}>
       <label htmlFor="pincode">Check delivery date</label>
       <div className="pin-row">
-        <input ref={input} id="pincode" name="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} placeholder="6-digit pincode" aria-describedby="pin-result" aria-invalid={result?.status === "invalid"} onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, ""); }} />
+        <input ref={input} id="pincode" name="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} placeholder="6-digit pincode" aria-describedby="pin-result" aria-invalid={result?.status === "invalid"} onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, ""); asked.current++; setResult(null); }} />
         <button className="btn btn-line" type="submit" aria-busy={pending}>Check</button>
       </div>
       <div id="pin-result" role="status" aria-busy={pending}><Result result={result} /></div>

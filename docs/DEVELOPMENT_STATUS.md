@@ -46,6 +46,8 @@ Figures come from orders in the database. With no orders the pages say so. Nothi
 | Sign-in, returns, the office | BLOCKED | The database, `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAILS` |
 | Paying online | BLOCKED | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` |
 
+The database starts empty. With `SAMPLE_PRODUCTS=yes` it is filled with the samples. In Razorpay, the webhook needs `payment.authorized`, `payment.captured`, `refund.processed` and `refund.failed`.
+
 Set them in Vercel under Project, Settings, Environment Variables. `.env.example` explains each one.
 
 ## To be confirmed by the owner

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { inStockIn, isFreeSize, leadColour } from "@/lib/format";
 import { pictureOf } from "@/lib/pictures";
@@ -22,6 +22,7 @@ export function QuickAdd({ product, colour, children, className, onChoose, does 
   const title = product.colours.length > 1 ? `Choose a size in ${shade.toLowerCase()}` : "Choose a size";
   const { addToBag } = useStore();
   const button = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
   const [open, setOpen] = useState<"sheet" | HTMLElement | null>(null);
 
   function toggle() {
@@ -37,8 +38,8 @@ export function QuickAdd({ product, colour, children, className, onChoose, does 
     <>
       <button ref={button} className={className} type="button" data-quick={product.id} aria-haspopup="dialog" aria-expanded={Boolean(open)} aria-label={`${does} ${product.name}, choose size`} onClick={toggle}>{children}</button>
       {open === "sheet" && (
-        <Sheet title={title} titleId="pick-title" onClose={() => setOpen(null)}>
-          <div className="pick-item"><Photo label="Photo" alt={product.name} photo={pictureOf(product, shade)} sizes="72px" /><div><p>{product.name}</p><Price product={product} /></div></div>
+        <Sheet title={title} titleId={titleId} onClose={() => setOpen(null)}>
+          <div className="pick-item"><Photo label="Photo" alt="" photo={pictureOf(product, shade)} sizes="72px" /><div><p>{product.name}</p><Price product={product} /></div></div>
           {product.colours.length > 1 && <Swatches product={product} colour={shade} onPick={setOther} />}
           {!inStockIn(product, shade) && <p className="note">Sold out in {shade.toLowerCase()}. Choose another colour.</p>}
           <Sizes stock={product.stock[shade]} onPick={pick} />
@@ -47,7 +48,7 @@ export function QuickAdd({ product, colour, children, className, onChoose, does 
         </Sheet>
       )}
       {open && open !== "sheet" && createPortal(
-        <Popover title={title} opener={button} onClose={() => setOpen(null)}>
+        <Popover title={title} titleId={titleId} opener={button} onClose={() => setOpen(null)}>
           <Sizes stock={product.stock[shade]} onPick={pick} />
           <LowStock stock={product.stock[shade]} />
           {!isFreeSize(product) && <SizeGuideButton />}
@@ -56,7 +57,7 @@ export function QuickAdd({ product, colour, children, className, onChoose, does 
   );
 }
 
-function Popover({ title, opener, onClose, children }: { title: string; opener: React.RefObject<HTMLButtonElement | null>; onClose: () => void; children: React.ReactNode }) {
+function Popover({ title, titleId, opener, onClose, children }: { title: string; titleId: string; opener: React.RefObject<HTMLButtonElement | null>; onClose: () => void; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
@@ -67,7 +68,8 @@ function Popover({ title, opener, onClose, children }: { title: string; opener: 
       close.current();
       opener.current?.focus();
     };
-    const outside = (e: PointerEvent) => {
+    /* Closes on a press outside, and when the Tab key moves on to something else. */
+    const outside = (e: Event) => {
       const t = e.target as Node;
       if (!box.current?.contains(t) && !opener.current?.contains(t) && !document.querySelector("dialog[open]")) close.current();
     };
@@ -75,12 +77,13 @@ function Popover({ title, opener, onClose, children }: { title: string; opener: 
     const resize = () => close.current();
     document.addEventListener("keydown", key);
     document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
     desktop.addEventListener("change", resize);
-    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", outside); desktop.removeEventListener("change", resize); };
+    return () => { document.removeEventListener("keydown", key); document.removeEventListener("pointerdown", outside); document.removeEventListener("focusin", outside); desktop.removeEventListener("change", resize); };
   }, [opener]);
   return (
-    <div ref={box} className="popover" role="dialog" aria-labelledby="pick-title">
-      <div className="pick-head"><h2 id="pick-title">{title}</h2><button className="tap" type="button" aria-label="Close" onClick={() => { onClose(); opener.current?.focus(); }}><Icon name="x" /></button></div>
+    <div ref={box} className="popover" role="dialog" aria-labelledby={titleId}>
+      <div className="pick-head"><h2 id={titleId}>{title}</h2><button className="tap" type="button" aria-label="Close" onClick={() => { onClose(); opener.current?.focus(); }}><Icon name="x" /></button></div>
       {children}
     </div>
   );

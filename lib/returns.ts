@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, notInArray, or } from "drizzle-orm";
 import { store } from "./config.ts";
 import * as t from "./db/schema.ts";
 import { sizeText } from "./format.ts";
@@ -44,13 +44,15 @@ export async function askReturn(db: Db, orderId: string, ask: AskReturn, now = D
     const state = await returnable(tx, order, now);
     if (!state.open) return no("This order can no longer be returned.");
     const chosen: (Item & { back: number; size2?: string })[] = [];
-    for (const { id, qty, size } of ask.items) {
+    for (const { id, qty, size } of ask.items.toSorted((a, b) => a.id - b.id)) {
       const item = state.items.find((i) => i.id === id);
       if (!item || chosen.some((c) => c.id === id) || qty < 1 || qty > item.left) return no("Choose what you want to send back.");
       chosen.push({ ...item, back: qty, size2: size });
     }
     if (!chosen.length) return no("Choose what you want to send back.");
-    if (ask.kind === "refund" && order.paymentMethod === "cod" && !ask.upi) return no("Enter the UPI ID we should send the money to.");
+    if (ask.kind === "refund" && order.paymentMethod === "cod" && order.discount < order.itemsTotal && !ask.upi) return no("Enter the UPI ID we should send the money to.");
+    /* Every new size is locked before any is kept aside, in the same order as at checkout, so two shoppers cannot block each other. */
+    if (ask.kind === "exchange") await tx.select({ id: t.variants.id }).from(t.variants).where(inArray(t.variants.productId, chosen.map((c) => c.productId))).orderBy(t.variants.id).for("update");
 
     const [row] = await tx.insert(t.returns).values({
       orderId, kind: ask.kind, reason: ask.reason, comment: ask.comment, upi: ask.kind === "refund" && order.paymentMethod === "cod" ? ask.upi : null,
@@ -90,7 +92,7 @@ export async function moveReturn(db: Db, id: number, to: ReturnStatus, more: Mov
     if (!row || !NEXT[row.status].includes(to)) return no("Someone has already changed this return. Reload to see it.");
     if (to === "done" && row.kind === "refund" && !row.refundedAt) return no("Send the refund first.");
     const items = await tx.select({ id: t.returnItems.id, qty: t.returnItems.qty, newVariantId: t.returnItems.newVariantId, variantId: t.orderItems.variantId }).from(t.returnItems).innerJoin(t.orderItems, eq(t.orderItems.id, t.returnItems.orderItemId)).where(eq(t.returnItems.returnId, id)).orderBy(t.orderItems.variantId);
-    if (to === "rejected" || to === "withdrawn") for (const i of items) if (i.newVariantId) await moveStock(tx, i.newVariantId, i.qty, "exchange", { orderId: row.orderId, by: more.by, note: `Exchange ${id} will not go ahead` });
+    if (to === "rejected" || to === "withdrawn") for (const i of items.toSorted((a, b) => (a.newVariantId ?? 0) - (b.newVariantId ?? 0))) if (i.newVariantId) await moveStock(tx, i.newVariantId, i.qty, "exchange", { orderId: row.orderId, by: more.by, note: `Exchange ${id} will not go ahead` });
     if (to === "received") for (const i of items) {
       const good = more.restock?.includes(i.id) ?? false;
       await tx.update(t.returnItems).set({ restocked: good }).where(eq(t.returnItems.id, i.id));
@@ -103,12 +105,21 @@ export async function moveReturn(db: Db, id: number, to: ReturnStatus, more: Mov
   });
 }
 
-/** Marks the money as sent before it is, so two people pressing the button cannot send it twice. Undone by unclaimRefund when sending fails. */
+/** Marks the money as sent before it is, so two people pressing the button cannot send it twice. Undone by unclaimRefund when sending fails.
+    If the server stopped halfway, there is a time but no reference. After two minutes it can be tried again: Razorpay is asked first whether it was sent. */
 export async function claimRefund(db: Db, id: number, ref: string | null, now = Date.now()) {
-  const [row] = await db.update(t.returns).set({ refundedAt: new Date(now), refundRef: ref }).where(and(eq(t.returns.id, id), eq(t.returns.status, "received"), eq(t.returns.kind, "refund"), sql`${t.returns.refundedAt} is null`)).returning();
+  const [row] = await db.update(t.returns).set({ refundedAt: new Date(now), refundRef: ref }).where(and(eq(t.returns.id, id), eq(t.returns.status, "received"), eq(t.returns.kind, "refund"), or(isNull(t.returns.refundedAt), and(isNull(t.returns.refundRef), lt(t.returns.refundedAt, new Date(now - 120_000)))))).returning();
   return row ?? null;
 }
 export const unclaimRefund = (db: Db, id: number) => db.update(t.returns).set({ refundedAt: null, refundRef: null }).where(eq(t.returns.id, id));
+
+/** The bank turned down a refund that had been sent, so the return is waiting for its money again. */
+export async function reopenRefund(db: Db, id: number, refundRef: string, now = Date.now()) {
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(t.returns).where(and(eq(t.returns.id, id), eq(t.returns.refundRef, refundRef))).for("update");
+    if (row) await tx.update(t.returns).set({ status: "received", refundedAt: null, refundRef: null, steps: [...row.steps, { status: "refund_failed", at: new Date(now).toISOString() }] }).where(eq(t.returns.id, id));
+  });
+}
 
 /* ---------- Cancelling and moving an order ---------- */
 
@@ -136,7 +147,7 @@ export async function cancelOrder(db: Db, id: string, more: { by?: string; note:
     const allowed: Order["status"][] = more.by ? ["placed", "packed", "shipped", "out_for_delivery"] : ["placed"];
     if (!order || !allowed.includes(order.status)) return no(more.by ? "This order can no longer be cancelled." : "We have already packed this order, so it can no longer be cancelled here. You can return it after delivery, or contact us.");
     await putBack(tx, order, more.by);
-    const [saved] = await tx.update(t.orders).set({ status: "cancelled", paymentStatus: order.paymentStatus === "paid" ? "refund_due" : order.paymentStatus, updatedAt: new Date(now) }).where(eq(t.orders.id, id)).returning();
+    const [saved] = await tx.update(t.orders).set({ status: "cancelled", paymentStatus: order.paymentStatus === "paid" && order.total > 0 ? "refund_due" : order.paymentStatus, updatedAt: new Date(now) }).where(eq(t.orders.id, id)).returning();
     await log(tx, id, "cancelled", more.note, more.by);
     return { ok: true, order: saved };
   });

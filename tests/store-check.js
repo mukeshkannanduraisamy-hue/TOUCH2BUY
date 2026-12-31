@@ -243,6 +243,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("Clear resets the count", await p.textContent("[data-show]"), "Show 32 items");
   await p.tap('dialog [name=category][value=dresses]'); await p.waitForSelector('[data-show]:has-text("4 items")'); await p.tap("[data-show]");
   eq("panel applies filters", [await p.textContent("h1"), (await p.textContent("[data-open=filter]")).trim()], ["Dresses", "Filter (1)"]);
+  await go(p, "/categories"); await p.tap(".cat-grid a >> nth=0"); await p.waitForURL(/\/shop\?category=/); await p.tap("header .back"); await p.waitForURL(/\/categories$/); ok("Back in the header returns to the categories", true);
+  await go(p, "/shop?category=dresses"); await p.tap("[data-open=sort]"); await p.focus("dialog input:checked"); await p.keyboard.press("ArrowDown"); await p.waitForURL(/sort=/); ok("arrow keys can go through the ways to sort: the sheet stays open", await p.isVisible("dialog input:checked")); await p.keyboard.press("Escape"); await p.waitForFunction(() => !document.querySelector("dialog[open]"));
   await p.tap("[data-open=sort]"); await p.tap("dialog input[value=high]"); await p.waitForURL(/sort=high/); await p.waitForSelector('.results[aria-busy="false"]');
   eq("mobile sort", (await p.textContent(".product-grid .card strong")), "₹2,199");
   await done(p);
@@ -272,6 +274,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   const pin = async (v) => { await p.fill("#pincode", v); await p.click("#pin button"); await p.waitForFunction(() => !document.querySelector("#pin [aria-busy=true]")); return (await p.textContent("#pin-result")).replace(/\s+/g, " ").trim(); };
   ok("pincode Chennai: date and COD", /^Delivery by (Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} [A-Z][a-z]{2,3} to Chennai 600001\s?Cash on Delivery available/.test(await pin("600001")), await pin("600001"));
   ok("pincode Guwahati: no COD", /to Guwahati 781001.*not available/.test(await pin("781001")));
+  await p.fill("#pincode", "60000"); eq("typing another pincode takes the old date away", (await p.textContent("#pin-result")).trim(), "");
   ok("pincode not served", (await pin("744101")).startsWith("Not delivered here yet"));
   for (const x of ["12345", "012345", ""]) ok(`pincode "${x}" rejected`, (await pin(x)).startsWith("Enter a 6-digit"));
   await p.evaluate(() => scrollTo(0, 500)); await p.waitForTimeout(100);

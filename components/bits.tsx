@@ -3,17 +3,17 @@ import { inr, percentOff, slugify } from "@/lib/format";
 import type { Product, ProductPhoto } from "@/lib/types";
 import { Icon } from "./Icon";
 
-/** The picture when there is one, otherwise a plain labelled placeholder of the same shape. */
+/** The picture when there is one, otherwise a plain labelled placeholder of the same shape. `alt` is empty when the words beside it already say what it shows. */
 export function Photo({ label = "", alt, className = "", photo, sizes = "50vw", eager }: { label?: string; alt: string; className?: string; photo?: ProductPhoto; sizes?: string; eager?: boolean }) {
   if (photo) {
     return (
       <div className={`photo ${className}`}>
-        <Image src={photo.src} alt={photo.alt} fill sizes={sizes} preload={eager} />
+        <Image src={photo.src} alt={alt} fill sizes={sizes} preload={eager} />
       </div>
     );
   }
   return (
-    <div className={`photo ${className}`} role="img" aria-label={alt}>
+    <div className={`photo ${className}`} {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}>
       <span>{label}</span>
     </div>
   );

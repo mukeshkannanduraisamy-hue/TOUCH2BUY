@@ -8,7 +8,8 @@ import { Rail } from "@/components/Rail";
 import { SareeRail } from "@/components/SareeRail";
 import { getHomeReviews, getProducts } from "@/lib/catalogue";
 import { OCCASIONS, store } from "@/lib/config";
-import { inr, leadColour, plural, productHref, sizeText } from "@/lib/format";
+import { canBuild, slots } from "@/lib/outfit";
+import { inr, leadColour, plural, productHref, sizeText, slugify } from "@/lib/format";
 import { categoryMenu, lowest } from "@/lib/menu";
 import { BLOCK_PRINT, IN_PHOTO, pictureOf, picturesOf } from "@/lib/pictures";
 import { sareeRail } from "@/lib/rail";
@@ -27,47 +28,52 @@ export default async function Home() {
   const prints = products.filter((p) => /block-print/i.test(p.name));
   const inPhoto = IN_PHOTO.flatMap(({ id, ...spot }) => { const p = prints.find((x) => x.id === id); return p ? [{ p, ...spot }] : []; });
 
+  /* The banner is about the sample sarees. A shop with its own products opens with a plain heading until it has a banner of its own. */
+  const rail = sareeRail(products);
+  if (!products.length) return <div className="wrap page empty"><h1>{store.name} opens soon</h1><p>The first pieces are being added. Nothing is for sale yet.</p></div>;
+
   return (
     <>
-      <section className="banner" id="banner">
-        <SareeRail sarees={sareeRail(products)} />
+      {rail.every((s) => !s.product) ? <section className="wrap empty"><h1>Women’s clothing</h1><p>{plural(products.length, "style", "styles")} from {lowest(products)}.</p><Link className="btn" href="/shop">See all clothing</Link></section> : <section className="banner" id="banner">
+        <SareeRail sarees={rail} />
         <div className="wrap banner-over"><div className="banner-text">
           <h1>Sarees for Pongal and Sankranti</h1>
           <p>Kanchipuram silk, Chettinad checks and Mangalagiri cotton, from {lowest(sarees)}. Pick one off the rail to see its price.</p>
           <Link className="btn" href="/shop?category=sarees">Shop sarees</Link>
         </div></div>
-      </section>
+      </section>}
 
       <section className="wrap section" id="categories">
-        <div className="head-row"><h2>Shop by category</h2><Link className="link" href="/categories">All {categories.length} categories</Link></div>
+        <div className="head-row"><h2>Shop by category</h2>{categories.length > 6 && <Link className="link" href="/categories">All {categories.length} categories</Link>}</div>
         <ul className="tiles">
           {categories.slice(0, 6).map((c) => (
-            <li key={c.name}><Link href={c.href}><Photo label={c.name} alt="" photo={c.photo && { ...c.photo, alt: "" }} sizes="(min-width: 1024px) 17vw, 33vw" /><b>{c.name}</b><span>From {c.from}</span></Link></li>
+            <li key={c.name}><Link href={c.href}><Photo label={c.name} alt="" photo={c.photo} sizes="(min-width: 1024px) 17vw, 33vw" /><b>{c.name}</b><span>From {c.from}</span></Link></li>
           ))}
         </ul>
       </section>
 
-      <section className="section arrivals" id="arrivals">
-        <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added in December, mostly cotton and linen.</p><Link className="link" href="/shop?sort=new">See all new in</Link></>}>
+      {fresh.length > 0 && <section className="section arrivals" id="arrivals">
+        <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added most recently{fresh.some((p) => p.drawn) && ", mostly cotton and linen"}.</p><Link className="link" href="/shop?sort=new">See all new in</Link></>}>
           {fresh.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
         </Rail>
-      </section>
+      </section>}
 
-      <section className="wrap section occasions" id="occasions">
+      {products.some((p) => p.occasions.length) && <section className="wrap section occasions" id="occasions">
         <h2>Shop by occasion</h2>
-        <Occasions rows={OCCASIONS.map((name) => {
+        <Occasions rows={OCCASIONS.flatMap((name) => {
           const list = products.filter((p) => p.occasions.includes(name));
+          if (!list.length) return [];
           const [id, colour] = LOOKS[name] ?? [];
           const look = list.find((p) => p.id === id && p.colours.includes(colour));
           const piece = look ?? list[0];
-          return {
-            name, href: `/shop?occasion=${name.toLowerCase()}`, summary: list.length ? `${plural(list.length, "style", "styles")} from ${lowest(list)}` : "",
-            look: piece ? `${piece.name}, ${inr(piece.price)}` : name, photo: piece && pictureOf(piece, look ? colour : leadColour(piece)),
-          };
+          return [{
+            name, href: `/shop?occasion=${slugify(name)}`, summary: `${plural(list.length, "style", "styles")} from ${lowest(list)}`,
+            look: `${piece.name}, ${inr(piece.price)}`, photo: pictureOf(piece, look ? colour : leadColour(piece)),
+          }];
         })} />
-      </section>
+      </section>}
 
-      <section className="featured" id="featured">
+      {inPhoto.length > 0 && <section className="featured" id="featured">
         <div className="featured-photo">
           <Photo alt={BLOCK_PRINT.alt} photo={BLOCK_PRINT} className="photo-feature" sizes="(min-width: 1024px) 60vw, 100vw" />
           {inPhoto.map(({ p, colour, x, y }) => <Link key={p.id} className="tap spot" href={productHref(p, colour)} data-spot={p.id} aria-label={`${p.name}, ${inr(p.price)}, in this photo`} style={{ "--x": x, "--y": y } as React.CSSProperties}><i /><span>{p.name}<b>{inr(p.price)}</b></span></Link>)}
@@ -81,16 +87,16 @@ export default async function Home() {
               <AddButton product={p} colour={colour} />
             </li>
           ))}</ul>
-          <div className="actions"><Link className="btn btn-line" href="/shop?q=block-print">See all {prints.length} pieces</Link><Link className="link" href="/outfit">Build your own outfit</Link></div>
+          <div className="actions"><Link className="btn btn-line" href="/shop?q=block-print">See all {prints.length} pieces</Link>{canBuild(slots(products)) && <Link className="link" href="/outfit">Build your own outfit</Link>}</div>
         </div>
-      </section>
+      </section>}
 
-      <section className="wrap section" id="best">
+      {best.length > 0 && <section className="wrap section" id="best">
         <div className="head-row"><h2>Best sellers</h2><Link className="link" href="/shop">See all clothing</Link></div>
         <div className="best-grid">{best.map((p, i) => <ProductCard key={p.id} product={p} big={i === 0} sizes={i === 0 ? "(min-width: 1024px) 50vw, 100vw" : undefined} />)}</div>
-      </section>
+      </section>}
 
-      <section className="wrap section" id="reviews">
+      {reviews.length > 0 && <section className="wrap section" id="reviews">
         <div className="head-row"><h2>Customer photos and reviews</h2><p className="sample">Sample reviews. Customers’ own photos will replace the drawings.</p></div>
         <div className="rev-grid">{reviews.map((r) => (
           <figure key={r.product.id} className="rev">
@@ -102,7 +108,7 @@ export default async function Home() {
             </div>
           </figure>
         ))}</div>
-      </section>
+      </section>}
 
       <section className="wrap" id="trust" aria-label="Shopping with us">
         <ul className="trust">

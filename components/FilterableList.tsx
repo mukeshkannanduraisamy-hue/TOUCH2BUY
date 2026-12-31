@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { plural, slugify } from "@/lib/format";
 import { PAGE_SIZE, SORTS, toQuery, type Chip, type FilterGroup, type Selection } from "@/lib/filters";
-import { useStickyColumn } from "@/lib/use-sticky-column";
+import { stickyColumn } from "@/lib/sticky-column";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 
@@ -19,9 +19,16 @@ export function FilterableList({ title, total, samples, selection, groups, chips
   const [now, setNow] = useOptimistic(selection);
   const [panel, setPanel] = useState<"sort" | "filter" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const column = useRef<HTMLElement>(null);
   const grid = useRef<HTMLDivElement>(null);
-  useStickyColumn(column);
+
+  /* On a wide screen the filters are beside the list, so an open sheet has nothing left to do. */
+  useEffect(() => {
+    if (!panel) return;
+    const wide = matchMedia("(min-width: 1024px)");
+    const close = () => { if (wide.matches) setPanel(null); };
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, [panel]);
 
   const go = (next: Selection) => start(() => { setNow(next); router.replace(path + toQuery(next), { scroll: false }); });
   const choose = (g: FilterGroup, value: string, on: boolean) => {
@@ -54,7 +61,7 @@ export function FilterableList({ title, total, samples, selection, groups, chips
       </div>
 
       <div className="list-body">
-        <aside ref={column} className="filters only-desktop" aria-label="Filters">{filters}</aside>
+        <aside ref={stickyColumn} className="filters only-desktop" aria-label="Filters">{filters}</aside>
         <div className="results" aria-busy={pending}>
           {chips.length > 0 && (
             <div className="chips">
@@ -64,6 +71,7 @@ export function FilterableList({ title, total, samples, selection, groups, chips
               <button className="link" type="button" data-clear onClick={() => { clear(); heading.current?.focus({ preventScroll: true }); }}>Clear all</button>
             </div>
           )}
+          <h2 className="sr">Products</h2>
           <div ref={grid} className="product-grid">
             {seen > 0 ? children : (
               <div className="empty">
@@ -91,7 +99,8 @@ export function FilterableList({ title, total, samples, selection, groups, chips
       {panel === "sort" && (
         <Sheet title="Sort by" titleId="sort-title" onClose={() => setPanel(null)}>
           <fieldset className="opts"><legend className="sr">Sort by</legend>
-            {SORTS.map((s) => <label key={s.value} className="opt"><input type="radio" name="sort-mobile" value={s.value} checked={now.sort === s.value} onChange={() => { sort(s.value); setPanel(null); }} /><span>{s.label}</span></label>)}
+            {/* A tap finishes the job. Arrow keys only move the choice, so the sheet stays: `detail` counts taps and is 0 for keys. */}
+            {SORTS.map((s) => <label key={s.value} className="opt" onClick={(e) => { if (e.detail > 0) setPanel(null); }}><input type="radio" name="sort-mobile" value={s.value} checked={now.sort === s.value} onChange={() => sort(s.value)} /><span>{s.label}</span></label>)}
           </fieldset>
         </Sheet>
       )}
@@ -118,6 +127,9 @@ function Filters({ groups, chosen, onChange }: { groups: FilterGroup[]; chosen: 
 
 function Group({ group: g, chosen, onChange }: { group: FilterGroup; chosen: string[]; onChange: (g: FilterGroup, value: string, on: boolean) => void }) {
   const [open, setOpen] = useState(g.startOpen || chosen.length > 0);
+  /* A link in the menu can choose something in a closed group. Open it, so the choice can be seen. */
+  const [had, setHad] = useState(chosen.length);
+  if (chosen.length !== had) { setHad(chosen.length); if (chosen.length > had) setOpen(true); }
   return (
     <details className="fgroup" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{g.name}<Icon name="chevron-down" /></summary>

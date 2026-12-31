@@ -1,13 +1,14 @@
-/* Creates or updates the database tables, then adds the sample products if there are none.
-   Safe to run again: finished migrations are skipped. Runs before every build on Vercel. */
+/* Creates or updates the database tables. Safe to run again: finished migrations are skipped. Runs before every build on Vercel.
+   With SAMPLE_PRODUCTS=yes it also fills an empty shop with the sample products and the code SAMPLE10. Never by itself: people could order things that do not exist. */
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import * as schema from "../lib/db/schema.ts";
 import { coupons, products } from "../lib/sample-data.ts";
 
-/* Neon's direct address suits migrations better than its pooled one. */
-const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
+/* Neon's direct address suits migrations better than its pooled one. "||", not "??", because a setting can be there and be empty. */
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) {
   console.log("DATABASE_URL is not set. Skipping database set-up: the store will show sample data with checkout closed.");
   process.exit(0);
@@ -15,7 +16,11 @@ if (!url) {
 const pool = new pg.Pool({ connectionString: url, max: 1 });
 const db = drizzle(pool, { schema });
 await migrate(db, { migrationsFolder: new URL("../lib/db/migrations", import.meta.url).pathname });
+const samples = process.env.SAMPLE_PRODUCTS === "yes";
 const added = await db.transaction(async (tx) => {
+  if (!samples) return 0;
+  /* Two builds at once must not both add them. */
+  await tx.execute(sql`select pg_advisory_xact_lock(4, 1)`);
   if (await tx.$count(schema.products)) return 0;
   await tx.insert(schema.products).values(products);
   const made = await tx.insert(schema.variants).values(products.flatMap((p) => p.colours.flatMap((colour, colourOrder) =>
@@ -24,5 +29,6 @@ const added = await db.transaction(async (tx) => {
   await tx.insert(schema.coupons).values(coupons);
   return products.length;
 });
-console.log(added ? `Database ready. Added ${added} sample products.` : "Database ready.");
+const all = await db.$count(schema.products);
+console.log(added ? `Database ready. Added ${added} sample products.` : all ? "Database ready." : "Database ready. The shop is empty: add products in the office, or set SAMPLE_PRODUCTS=yes to try it with samples.");
 await pool.end();

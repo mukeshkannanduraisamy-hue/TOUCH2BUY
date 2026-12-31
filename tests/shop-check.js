@@ -82,7 +82,12 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await p.fill("#coupon", " sample10 "); await p.press("#coupon", "Enter"); await p.waitForSelector(".coupon-on");
     ok("coupon applied and capped at ₹500", (await text(p, ".totals")).includes("−₹500") && (await text(p, ".totals .grand")).endsWith("₹5,695"));
     ok("savings are the coupon plus the sale price", (await text(p, ".saving")) === "You save ₹2,100 on this order", await text(p, ".saving"));
-    await p.click(".coupon-on button"); await p.waitForSelector(".coupon");
+    for (const [w, at] of [[1440, "#coupon"], [390, "#coupon-peek"]]) {
+      const c = await open("/checkout", [line("p05", "Maroon", "Free size", 1)], { w, h: 844 }); await c.waitForSelector("#checkout"); await settled(c); if (w < 800) await c.click(".peek summary >> nth=0");
+      await c.click(".coupon summary >> visible=true"); await c.fill(at, "SAMPLE10"); await c.press(at, "Enter"); await c.waitForSelector(".coupon-on >> visible=true"); await settled(c); ok(`a coupon can be used in checkout at ${w}`, (await c.locator(".totals >> visible=true").innerText()).includes("−₹500")); await done(c);
+    }
+    for (const at of ["/bag", "/checkout"]) { const c = await open(at, [line("p05", "Maroon", "Free size", 1)]); await c.waitForSelector(".totals >> visible=true"); await settled(c); ok(`the side column of ${at} stays in view`, await c.evaluate(() => [...document.querySelectorAll("main *")].some((e) => /px/.test(e.style.getPropertyValue("--stick"))))); await done(c); }
+    now = p; await p.click(".coupon-on button"); await p.waitForSelector(".coupon");
     await p.click('[data-line="p01"] >> text=Move to wishlist'); await settled(p);
     eq("moved to wishlist", [await p.evaluate(() => localStorage.getItem("wishlist")), await p.$$eval(".line", (l) => l.length)], ['["p01"]', 1]);
     for (let i = 0; i < 2; i++) await p.click('[data-line="p02"] [data-less]'); await settled(p);
@@ -256,7 +261,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     /* Webhook */
     p = await start("dismiss"); o = await orderRow(p); await p.goto("about:blank");
     const hook = (body, sig) => fetch(BASE + "/api/razorpay", { method: "POST", headers: { "x-razorpay-signature": sig ?? sign(body, "hook_secret") }, body }).then((r) => r.status);
-    const event = (amount, id = "pay_hook" + Date.now()) => JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id, order_id: o.razorpay_order_id, amount } } } });
+    const event = (amount, id = "pay_hook" + Date.now()) => JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id, order_id: o.razorpay_order_id, amount, currency: "INR", created_at: Math.floor(Date.now() / 1000) } } } });
     const state = async () => { const [x] = await sql("select status, payment_status from orders where id=$1", [o.id]); return [x.status, x.payment_status]; };
     eq("webhook without a good signature refused", [await hook(event(o.total * 100), "bad"), await hook(event(o.total * 100), ""), await hook(event(o.total * 100), sign("other", "hook_secret")), await state()], [401, 401, 401, ["awaiting_payment", "pending"]]);
     eq("webhook with the wrong amount ignored", [await hook(event(100)), await state()], [200, ["awaiting_payment", "pending"]]);
@@ -271,6 +276,29 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     const twin = await p.context().newPage(); await twin.exposeFunction("fakePay", (id) => { twin.id = id; return null; }); await twin.goto(p.url()); await twin.waitForSelector(".actions"); await p.evaluate(() => { window.rzpOptions = null; });
     await Promise.all([p, twin].map((x) => x.click(".actions .btn >> nth=0"))); await p.waitForFunction(() => window.rzpOptions); await twin.waitForFunction(() => window.rzpOptions);
     const first = await Promise.all([p, twin].map((x) => x.evaluate(() => window.rzpOptions.order_id))); eq("two tabs share one Razorpay order", [first[0] === first[1], (await orderRow(p)).razorpay_order_id === first[0]], [true, true]); await done(p);
+
+    /* What else Razorpay may send */
+    p = await start("pay"); o = await orderRow(p); await p.goto("about:blank");
+    const big = JSON.stringify({ event: "payment.captured", pad: "x".repeat(300_000) });
+    eq("webhook: too long, not JSON, and events it does not need", [await hook(big), await hook("not json"), await hook(JSON.stringify({ event: "order.paid", payload: {} })), await hook(JSON.stringify({ event: "payment.captured" }))], [413, 400, 200, 200]);
+    const dollars = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_usd", order_id: o.razorpay_order_id, amount: o.total * 100, currency: "USD" } } } });
+    eq("webhook: another currency changes nothing", [await hook(dollars), await state()], [200, ["placed", "paid"]]);
+    const twice = await pay(o.razorpay_order_id), again = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: twice } } });
+    const sentBack = async (id) => (await (await fetch(FAKE + "/_state")).json()).refunds.filter((r) => r.payment_id === id).map((r) => r.amount);
+    eq("a second payment for the same order goes back once, and the order stays", [await hook(again), await hook(again), await sentBack(twice.id), await state()], [200, 200, [o.total * 100], ["placed", "paid"]]); await done(p);
+    p = await start("dismiss"); o = await orderRow(p); await p.click("text=Cancel and put it back in my bag"); await p.waitForURL(/\/bag$/); await p.waitForSelector(".lines .line");
+    eq("an unpaid order can be cancelled and goes back in the bag, stock included", [await state(), await p.evaluate(() => JSON.parse(localStorage.getItem("bag")).map((l) => [l.id, l.qty]))], [["cancelled", "pending"], [["p02", 1]]]);
+    const after = await pay(o.razorpay_order_id); eq("paid after that all the same: refunded", [await hook(JSON.stringify({ event: "payment.captured", payload: { payment: { entity: after } } })), await state(), await sentBack(after.id)], [200, ["cancelled", "refunded"], [o.total * 100]]);
+    const bounced = (await (await fetch(FAKE + "/_state")).json()).refunds.find((r) => r.payment_id === after.id); await fetch(FAKE + "/_bounce", { method: "POST", body: JSON.stringify({ refund_id: bounced.id }) });
+    eq("the bank turns the refund down: it waits to be sent again", [await hook(JSON.stringify({ event: "refund.failed", payload: { refund: { entity: { ...bounced, status: "failed" } } } })), await state()], [200, ["cancelled", "refund_due"]]); await done(p);
+
+    /* The answer to the first try was lost, and the shopper changes the address before trying again */
+    p = await open("/checkout", [line("p02", kurta.colour, kurta.size)], { act: "dismiss" }); const who = await fill(p); await pays(p, "cod");
+    await p.context().route("**/checkout*", async (r) => { if (r.request().method() !== "POST") return r.continue(); await r.fetch(); await r.abort(); });
+    await submit(p); await p.waitForSelector(".checkout-alert"); await p.context().unroute("**/checkout*");
+    await p.click("text=Change address"); await p.fill("#f-line1", "99 Another House"); await pays(p, "cod"); await submit(p); await p.waitForSelector('.checkout-alert a[href^="/order/"]');
+    eq("told that the first order went through, and no second one was made", (await sql("select count(*)::int n, min(line1) line1 from orders where mobile=$1", [who.mobile]))[0], { n: 1, line1: "12 Test House" });
+    await p.click(".checkout-alert a"); await p.waitForSelector(".order-head"); eq("and its page opens", await text(p, "h1"), "Order placed"); await done(p);
 
     /* Paying after the held time, when the last piece has gone to someone else */
     const [v] = await sql("select id, colour, size, stock from variants where product_id='p20' and stock > 0 order by id limit 1"); await sql("update variants set stock=1 where id=$1", [v.id]);

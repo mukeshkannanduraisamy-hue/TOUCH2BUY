@@ -41,7 +41,7 @@ for (let days = 62; days >= 0; days--) {
     const quote = priceBag(lines, products, { coupon, couponCode: code, pincode, now: at });
     const method = quote.total > 5000 || rnd() < 0.5 ? "online" as const : "cod" as const;
     const placed = await placeOrder(db, { attempt: randomUUID(), lines, method, couponCode: quote.coupon ? code : "", expectedTotal: quote.total, address: { name: any(NAMES), mobile: String(9000000000 + Math.floor(rnd() * 9e8)), email: null, line1: `${Math.floor(rnd() * 90) + 1} Test House`, line2: "Test Street", landmark: null, city, state, pincode } }, at);
-    if (!placed.ok) { console.log("Not placed:", placed.message); continue; }
+    if (!placed.ok) { console.log("Not placed:", placed.reason, "message" in placed && placed.message); continue; }
     const id = placed.order.id; n++;
     await db.update(t.orderEvents).set({ at: new Date(at) }).where(eq(t.orderEvents.orderId, id));
     if (method === "online") {

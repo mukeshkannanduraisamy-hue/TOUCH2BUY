@@ -71,7 +71,7 @@ export function PhotoViewer({ photos, start, name, onClose }: { photos: ProductP
       </div>
       <div className="viewer-foot">
         <p role="status">{at + 1} of {photos.length}</p>
-        <ul>{photos.map((photo, i) => <li key={photo.src}><button type="button" aria-label={`Photo ${i + 1}`} aria-current={i === at} onClick={() => go(i)}><Photo photo={{ ...photo, alt: "" }} alt="" sizes="48px" /></button></li>)}</ul>
+        <ul>{photos.map((photo, i) => <li key={photo.src}><button type="button" aria-label={`Photo ${i + 1}`} aria-current={i === at} onClick={() => go(i)}><Photo photo={photo} alt="" sizes="48px" /></button></li>)}</ul>
         <button className="tap" type="button" aria-label={zoom ? "Zoom out" : "Zoom in"} data-zoom onClick={() => setZoom(zoom ? null : { x: 0.5, y: 0.5 })}><Icon name={zoom ? "zoom-out" : "zoom-in"} /></button>
       </div>
     </Sheet>

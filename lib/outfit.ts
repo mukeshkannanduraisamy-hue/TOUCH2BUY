@@ -14,6 +14,9 @@ export function slotOf(p: Pick<Product, "name" | "category">): SlotKey | null {
 export const slots = (products: Product[]): Slot[] => ([["top", "Top"], ["bottom", "Trousers"], ["dupatta", "Dupatta", true]] as [SlotKey, string, boolean?][])
   .map(([key, label, optional]) => ({ key, label, optional, products: products.filter((p) => slotOf(p) === key && totalStock(p) > 0) }));
 
+/** An outfit needs at least a top and something to wear with it. */
+export const canBuild = (all: Slot[]) => all.every((s) => s.optional || s.products.length > 0);
+
 /** How a choice is written in the address: the product, then its colour. */
 export const choiceText = (p: Pick<Product, "slug">, colour: string) => `${p.slug}.${slugify(colour)}`;
 

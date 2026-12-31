@@ -64,7 +64,7 @@ a.rate { text-decoration: underline; text-underline-offset: 4px; }
 .look-row > * { scroll-snap-align: start; }
 
 /* Photos over the whole screen */
-.viewer { width: 100vw; height: 100dvh; padding: var(--s1) var(--margin) calc(var(--s1) + env(safe-area-inset-bottom)); animation: fade 160ms ease-out; }
+.viewer { width: 100%; height: 100dvh; padding: var(--s1) var(--margin) calc(var(--s1) + env(safe-area-inset-bottom)); animation: fade 160ms ease-out; }
 .viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--s1); }
 .viewer .pick-head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer-body { position: relative; min-height: 0; }

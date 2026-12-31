@@ -8,14 +8,16 @@ import { ProductView } from "@/components/ProductView";
 import { Recent } from "@/components/Recent";
 import { getAbout, getProduct, getProducts, getReviews } from "@/lib/catalogue";
 import { store } from "@/lib/config";
-import { isFreeSize, slugify } from "@/lib/format";
-import { outfitHref } from "@/lib/outfit";
+import { isFreeSize, slugify, totalStock } from "@/lib/format";
+import { canBuild, outfitHref, slots } from "@/lib/outfit";
 import { picturesOf } from "@/lib/pictures";
 import type { Product, ReviewSummary } from "@/lib/types";
 import ProductSkeleton from "./skeleton";
 
 export async function generateStaticParams() {
-  return (await getProducts()).map(({ slug }) => ({ slug }));
+  const all = (await getProducts()).map(({ slug }) => ({ slug }));
+  /* The build needs at least one address. In an empty shop it is one that does not exist. */
+  return all.length ? all : [{ slug: "none" }];
 }
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
@@ -32,7 +34,8 @@ const CARE: Record<string, string> = {
 };
 const DRY_CLEAN = "Dry clean only. Store folded in the cotton bag provided, away from direct light.";
 
-/* What to show under "Complete the look" for each kind of garment. */
+/* What to show under "Complete the look" for each kind of garment. When these are not sold, whatever goes with it is shown instead. */
+const GOES_WITH: Record<string, string[]> = { Kurtas: ["Trousers", "Dupattas"], Sarees: ["Tops"], Lehengas: ["Dupattas", "Tops"], Dresses: ["Dupattas", "Tops"], Tops: ["Trousers"], Trousers: ["Tops", "Kurtas"], "Co-ord sets": ["Dupattas", "Tops"], Dupattas: ["Kurtas"] };
 const LOOK: Record<string, { ids: string[]; text: string }> = {
   Kurtas: { ids: ["p23", "p21", "p30", "p29"], text: "The palazzo or the wide-leg trousers sit well under a kurta. Add the dupatta for contrast." },
   Sarees: { ids: ["p18", "p17", "p19"], text: "To wear in place of a stitched blouse: a rib-knit top, a pintucked shirt or eyelet cotton." },
@@ -57,8 +60,9 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
   if (!p) notFound();
   const [reviews, products, about] = await Promise.all([getReviews(p.id), getProducts(), getAbout(p.id)]);
   const { ids, text } = LOOK[p.category] ?? LOOK.Tops;
-  const look = ids.flatMap((id) => products.find((x) => x.id === id && x.id !== p.id) ?? []).slice(0, 3);
-  const tryOut = outfitHref(p);
+  const picked = ids.flatMap((id) => products.find((x) => x.id === id && x.id !== p.id) ?? []).slice(0, 3);
+  const look = picked.length ? picked : products.filter((x) => GOES_WITH[p.category]?.includes(x.category) && totalStock(x) > 0).slice(0, 3);
+  const tryOut = canBuild(slots(products)) && outfitHref(p);
 
   return (
     <>
@@ -74,10 +78,10 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
 
       <Reviews reviews={reviews} product={p} />
 
-      <section className="wrap section look">
-        <div className="look-text"><h2>Complete the look</h2><p>{text}</p>{tryOut && <Link className="link" href={tryOut}>Try it in an outfit</Link>}</div>
+      {look.length > 0 && <section className="wrap section look">
+        <div className="look-text"><h2>Complete the look</h2>{picked.length > 0 && <p>{text}</p>}{tryOut && <Link className="link" href={tryOut}>Try it in an outfit</Link>}</div>
         <div className="look-row">{look.map((x) => <ProductCard key={x.id} product={x} />)}</div>
-      </section>
+      </section>}
       <Recent now={p.id} />
     </>
   );
@@ -97,7 +101,7 @@ function Reviews({ reviews: r, product: p }: { reviews: ReviewSummary | null; pr
       </div>
       {r ? (
         <ul className="revs-list">{r.items.map((x, i) => (
-          <li key={x.date}>
+          <li key={i}>
             <div><Stars stars={x.stars} /><p>{x.text}</p><p className="note">Sample customer, {x.city}, {x.date}. Bought size {x.size}.</p></div>
             {x.hasPhoto && <Photo label="Customer photo" alt={`Customer photo in size ${x.size}`} photo={picturesOf(p, p.colours[i % p.colours.length])[i % 2 ? 1 : 3]} sizes="120px" />}
           </li>

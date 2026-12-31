@@ -15,7 +15,7 @@ export function Swatches({ product: p, colour, onPick }: { product: Product; col
         return (
           <label key={c} className={photo ? "swatch swatch-photo" : "swatch"}>
             <input type="radio" name={name} value={c} checked={c === colour} onChange={() => onPick(c)} />
-            <span>{photo && <Photo alt="" photo={{ ...photo, alt: "" }} sizes="72px" />}<b>{!photo && <Dot colour={c} />}{c}</b></span>
+            <span>{photo && <Photo alt="" photo={photo} sizes="72px" />}{!photo && <Dot colour={c} />}<b>{c}</b></span>
           </label>
         );
       })}

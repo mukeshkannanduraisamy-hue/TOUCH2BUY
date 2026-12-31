@@ -24,7 +24,7 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
     <article className={big ? "card card-big" : "card"} data-id={p.id}>
       <div className="card-media">
         <Photo key={`${colour}-front`} label="Photo: front" alt={`${p.name} in ${shade}, front view`} photo={front} sizes={sizes} className={fresh} />
-        {(back || !front) && <Photo key={`${colour}-back`} label="Photo: back" alt={`${p.name} in ${shade}, back view`} photo={back} sizes={sizes} className="photo-alt" />}
+        {(back || !front) && <Photo key={`${colour}-back`} label="Photo: back" alt="" photo={back} sizes={sizes} className="photo-alt" />}
         {label && <span className="flag">{label}</span>}
         <WishButton id={p.id} name={p.name} />
         {canBuy && !big && <AddButton product={p} colour={colour} />}

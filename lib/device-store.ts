@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { ORDER_NUMBER } from "./order-number";
 import { sizeFor, type Fit } from "./sizes";
 import type { BagLine } from "./types";
 
@@ -42,7 +43,7 @@ export const bagStore = deviceStore<BagLine[]>("bag", [], (v): v is BagLine[] =>
 export const wishStore = deviceStore<string[]>("wishlist", [], (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"));
 export const codeStore = deviceStore<string>("coupon", "", (v): v is string => typeof v === "string" && v.length <= 30);
 /** The last order placed here, so it can be found again if the page is closed before paying. */
-export const orderStore = deviceStore<string>("order", "", (v): v is string => typeof v === "string" && /^[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(v));
+export const orderStore = deviceStore<string>("order", "", (v): v is string => typeof v === "string" && ORDER_NUMBER.test(v));
 export const pinStore = deviceStore<string>("pincode", "", (v): v is string => typeof v === "string" && /^\d{6}$/.test(v));
 
 /** Products opened on this device, oldest first. */

@@ -26,7 +26,7 @@ export async function openRazorpay(pay: PayDetails): Promise<Success | null> {
       prefill: { name: pay.name, contact: pay.mobile, email: pay.email },
       theme: { color: brand },
       /* Close the window before the held stock is let go. */
-      timeout: Math.max(60, pay.secondsLeft - 30),
+      timeout: Math.max(30, pay.secondsLeft - 30),
       handler: (r: Success) => done(r),
       modal: { ondismiss: () => done(null) },
     }).open();

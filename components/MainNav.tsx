@@ -3,17 +3,13 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { OCCASIONS } from "@/lib/config";
-import type { MenuItem } from "@/lib/menu";
+import { slugify } from "@/lib/format";
+import type { Menu } from "@/lib/menu";
 import { Photo } from "./bits";
 import { Icon } from "./Icon";
 
-const FIRST = ["New in", "/shop?sort=new"];
-const REST = [["Kurtas", "/shop?category=kurtas"], ["Sarees", "/shop?category=sarees"], ["Outfits", "/outfit"], ["Sale", "/shop?discount=10"]];
-const FABRICS = ["Cotton", "Linen", "Silk", "Georgette", "Organza"];
-
 /** Desktop navigation. "Clothing" opens a panel with every category. It opens on click only, never by itself. */
-export function MainNav({ menu }: { menu: MenuItem[] }) {
+export function MainNav({ menu: { categories, occasions, fabrics, outfits, sale } }: { menu: Menu }) {
   const nav = useRef<HTMLElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -33,9 +29,11 @@ export function MainNav({ menu }: { menu: MenuItem[] }) {
     const item = ([label, href]: string[]) => <Link key={href} href={href} aria-current={at === href ? "page" : undefined} onClick={close}>{label}</Link>;
     return (
       <>
-        {item(FIRST)}
-        <button ref={button} type="button" data-menu aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>Clothing<Icon name="chevron-down" /></button>
-        {REST.map(item)}
+        {item(["New in", "/shop?sort=new"])}
+        {categories.length > 0 && <button ref={button} type="button" data-menu aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>Clothing<Icon name="chevron-down" /></button>}
+        {categories.slice(0, 2).map((m) => item([m.name, m.href]))}
+        {outfits && item(["Outfits", "/outfit"])}
+        {sale && item(["Sale", "/shop?discount=10"])}
       </>
     );
   };
@@ -45,11 +43,11 @@ export function MainNav({ menu }: { menu: MenuItem[] }) {
       <Suspense fallback={links()}><Current>{links}</Current></Suspense>
       {open && (
         <div id="menu" className="menu"><div className="wrap menu-in">
-          <ul className="menu-tiles">{menu.map((m) => (
-            <li key={m.name}><Link href={m.href} onClick={close}><Photo label={m.name} alt="" photo={m.photo && { ...m.photo, alt: "" }} sizes="120px" /><b>{m.name}</b></Link></li>
+          <ul className="menu-tiles">{categories.map((m) => (
+            <li key={m.name}><Link href={m.href} onClick={close}><Photo label={m.name} alt="" photo={m.photo} sizes="120px" /><b>{m.name}</b></Link></li>
           ))}</ul>
-          <div><h2>By occasion</h2><ul>{OCCASIONS.map((o) => <li key={o}><Link href={`/shop?occasion=${o.toLowerCase()}`} onClick={close}>{o}</Link></li>)}</ul></div>
-          <div><h2>By fabric</h2><ul>{FABRICS.map((f) => <li key={f}><Link href={`/shop?fabric=${f.toLowerCase()}`} onClick={close}>{f}</Link></li>)}</ul></div>
+          {occasions.length > 0 && <div><h2>By occasion</h2><ul>{occasions.map((o) => <li key={o}><Link href={`/shop?occasion=${slugify(o)}`} onClick={close}>{o}</Link></li>)}</ul></div>}
+          {fabrics.length > 0 && <div><h2>By fabric</h2><ul>{fabrics.map((f) => <li key={f}><Link href={`/shop?fabric=${slugify(f)}`} onClick={close}>{f}</Link></li>)}</ul></div>}
         </div></div>
       )}
     </nav>
