@@ -125,14 +125,15 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     eq(`home at ${w}: headline clear of the sarees, the picture fills its space, full rows, best seller not taller than a phone or tablet`, seen, { over: 0, gap: false, rows: 1, tall: false });
     await go(q, PAGES.product);
     eq(`product at ${w}: every button and size on one line`, await q.evaluate(() => [...document.querySelectorAll(".details .btn, .buy .btn")].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height > 52).map((e) => e.textContent).concat(new Set([...document.querySelectorAll(".details .sizes .size")].map((e) => Math.round(e.getBoundingClientRect().top))).size > 1 ? ["sizes"] : [])), []);
-    await go(q, "/bag"); await q.waitForSelector(".recent");
+    await q.waitForFunction(() => (localStorage.getItem("recent") ?? "[]") !== "[]"); await go(q, "/bag"); await q.waitForSelector(".recent");
     eq(`bag at ${w}: recently viewed starts where the page starts`, await q.evaluate(() => Math.round(document.querySelector(".recent h2").getBoundingClientRect().left - document.querySelector("h1").getBoundingClientRect().left)), 0);
     await go(q, "/categories");
     ok(`categories at ${w}: one category is no taller than the screen`, await q.$eval(".cat-grid li", (e) => e.getBoundingClientRect().height < innerHeight * 0.6));
     if (w >= 1024) { await q.fill(".search-desk input", "lin"); await q.waitForSelector(".suggest li"); ok(`search at ${w}: names in the list have room`, await q.$$eval(".search-desk .suggest li", (l) => l.every((e) => e.getBoundingClientRect().height < 90))); }
     await q.context().close();
   }
-  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["hero", "categories", "arrivals", "banner", "occasions", "featured", "cloth", "best", "reviews", "trust"]);
+  /* Trending is there once enough was ordered: tests/shop-check.js compares it with the orders */
+  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["hero", "categories", "arrivals", "banner", "occasions", "featured", ...(await p.$("#trending") ? ["trending"] : []), "cloth", "best", "reviews", "trust"]);
   ok("the first button is on the first screen, desktop", await p.$eval(".hero .btn", (e) => e.getBoundingClientRect().bottom <= innerHeight));
   await p.click('[data-move="1"]'); await p.waitForTimeout(600);
   ok("arrivals arrow scrolls", await p.$eval(".rail", (e) => e.scrollLeft > 200));
@@ -410,7 +411,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
 
   /* From the card to its page */
   { const c = await b.newContext({ viewport: { width: 1440, height: 900 }, storageState: process.env.STORAGE_STATE }); await c.addInitScript(() => { localStorage.setItem("t2b-loader", String(Date.now())); window.moves = []; const start = document.startViewTransition?.bind(document); if (start) document.startViewTransition = (x) => { const t = start(x); t.ready.then(() => window.moves.push([...new Set(document.getAnimations().map((a) => a.effect.pseudoElement).filter(Boolean))].filter((s) => /group\(/.test(s))), () => {}); return t; }; });
-    p = await c.newPage(); const wrong = []; p.on("pageerror", (e) => wrong.push(e.message)); p.on("console", (m) => m.type() === "error" && wrong.push(m.text())); await go(p, list); await p.waitForLoadState("networkidle"); await p.click(`${one} h3 a`); await p.waitForURL(/\/product\//); await ready(p); await p.waitForTimeout(700);
+    p = await c.newPage(); /* The delay of a normal connection. With none at all, the page is sometimes there before the browser can start the movement. */ const line = await c.newCDPSession(p); await line.send("Network.enable"); await line.send("Network.emulateNetworkConditions", { offline: false, latency: 40, downloadThroughput: 1.25e6, uploadThroughput: 625e3 }); const wrong = []; p.on("pageerror", (e) => wrong.push(e.message)); p.on("console", (m) => m.type() === "error" && wrong.push(m.text())); await go(p, list); await p.waitForLoadState("networkidle"); await p.click(`${one} h3 a`); await p.waitForURL(/\/product\//); await ready(p); await p.waitForTimeout(700);
     ok("the photo of the card travels to its page", (await p.evaluate(() => window.moves.flat())).some((s) => s.includes("photo-p05")) && !wrong.length, JSON.stringify([await p.evaluate(() => window.moves), wrong])); await p.goBack(); await p.waitForSelector(one); ok("back returns to the list", /category=sarees/.test(p.url())); await done(p); }
 
   /* A finger instead of a mouse */
@@ -476,9 +477,10 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   }
   p = await open(PAGES.home); const hero = () => p.evaluate(() => [document.querySelector(".hero-look.is-now").dataset.look, document.querySelector(".hero-link > span:last-child").textContent, new URL(document.querySelector(".hero-link").href).search]);
   eq("the first screen shows a saree from the shop, with its price", [await p.textContent(".hero-link > span:first-child"), ...await hero()], ["Kanchipuram silk saree with temple border", "Maroon", "₹8,499 in maroon", ""]);
-  await p.click('[data-hero-colour="Teal"]'); await p.waitForTimeout(1200); eq("another colour changes the picture, the words and the link", await hero(), ["Teal", "₹8,499 in teal", "?colour=teal"]);
-  ok("its picture is there", await p.$eval(".hero-look.is-now img", (i) => i.complete && i.naturalWidth > 0 && i.alt.includes("teal") && i.alt.includes("made with AI")));
-  await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(300); eq("the arrow keys work too", (await hero())[0], "Mustard");
+  await p.click('[data-hero-colour="Mustard"]'); await p.waitForTimeout(1200); eq("another colour changes the picture, the words and the link", await hero(), ["Mustard", "₹8,499 in mustard", "?colour=mustard"]);
+  ok("its picture is there", await p.$eval(".hero-look.is-now img", (i) => i.complete && i.naturalWidth > 0 && i.alt.includes("mustard") && i.alt.includes("made with AI")));
+  await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(300); const back = (await hero())[0]; await p.keyboard.press("ArrowRight"); await p.waitForTimeout(300); eq("the arrow keys work too", [back, (await hero())[0]], ["Maroon", "Mustard"]);
+  { const offered = await p.$$eval("[data-hero-colour]", (x) => x.map((e) => e.dataset.heroColour.toLowerCase())), q = await open(`${PAGES.product.replace(/[^/]+$/, "")}kanchipuram-silk-saree-with-temple-border`), gone = []; for (const colour of offered) { await go(q, `/product/kanchipuram-silk-saree-with-temple-border?colour=${colour}`); if (!(await q.isVisible(".details .btn:has-text('Add to Bag'):not(:disabled)"))) gone.push(colour); } eq("every colour on the first screen can be bought", [offered.length > 0, gone], [true, []]); await done(q); }
   await p.mouse.move(1300, 700); await p.waitForTimeout(900); const drift = await p.evaluate(() => [".hero-wall", ".hero-title", ".hero-figure"].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).translate))); ok("the layers move apart with the mouse", drift[0] < -3 && drift[1] < drift[0] && drift[2] > 6, JSON.stringify(drift));
   await p.evaluate(() => scrollTo(0, 1600)); await p.waitForTimeout(300); const still = await p.evaluate(async () => { const s = document.querySelector(".hero").style, a = s.cssText; await new Promise((f) => setTimeout(f, 200)); return a === s.cssText; }); ok("off the screen it stands still", still);
   await p.evaluate(() => scrollTo(0, 0)); await p.click(".hero-link"); await p.waitForURL(/colour=mustard/); await ready(p); await p.waitForFunction(() => document.querySelector(".pick-label b").textContent === "Mustard"); ok("it opens the saree in that colour", true); await done(p);

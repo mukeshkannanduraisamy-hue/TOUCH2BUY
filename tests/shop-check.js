@@ -198,7 +198,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     ok("remembered address is offered", (await text(p, ".address-row")).includes("12 Test House") && !(await p.$("#f-name")));
     await pays(p, "cod"); await submit(p); await arrive(p); ok("second order without typing anything", (await text(p, "h1")) === "Order placed");
     { /* Other tests may be ordering at the same moment, so it may take a second look */
-      const wanted = async () => (await sql("select i.product_id id from order_items i join orders o on o.id = i.order_id join products p on p.id = i.product_id where o.status not in ('awaiting_payment','expired','cancelled') and o.created_at > now() - interval '29 days' group by 1 order by sum(i.qty) desc, 1 limit 8")).map((r) => r.id);
+      const wanted = async () => (await sql("select t.id from (select i.product_id id, sum(i.qty) n from order_items i join orders o on o.id = i.order_id where o.status not in ('awaiting_payment','expired','cancelled') and o.created_at > now() - interval '29 days' group by 1 order by n desc, 1 limit 8) t join products p on p.id = t.id where p.active order by t.n desc, t.id")).map((r) => r.id);
       const h = await p.context().newPage(); let shown, real; for (let i = 0; i < 5; i++) { real = await wanted(); await h.goto(BASE + "/"); await h.waitForSelector("#best"); shown = await h.$$eval("#trending .card", (x) => x.map((e) => e.dataset.id)); if (JSON.stringify(shown) === JSON.stringify(real)) break; await h.waitForTimeout(1000); }
       eq("trending on the home page is what was ordered most", shown, real); ok("and it says what it counts", (await text(h, "#trending")).includes("Ordered most in the last 30 days")); await h.close(); }
     await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line("p02", "White", "M")); await p.goto(BASE + "/checkout"); await p.click("text=Edit this address"); await p.waitForSelector("#f-line1");
@@ -210,9 +210,11 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     /* Someone else buys the last piece while this shopper fills in the form */
     p = await open("/checkout", [line("p10", "Teal", "S", 1)]); const [any] = await sql("select product_id, colour, size, stock from variants where product_id='p24' and stock > 0 limit 1");
     await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line(any.product_id, any.colour, any.size)); await p.reload(); await fill(p); await pays(p, "cod");
-    await sql("update variants set stock=0 where product_id=$1 and colour=$2 and size=$3", [any.product_id, any.colour, any.size]);
+    /* With its line in the history, because the office's tests compare the two at any moment */
+    const change = (n) => sql("with s as (update variants set stock=stock+$4 where product_id=$1 and colour=$2 and size=$3 returning id, stock) insert into stock_moves (variant_id, change, stock_after, reason) select id, $4::int, stock, 'counted' from s", [any.product_id, any.colour, any.size, n]);
+    await change(-any.stock);
     await submit(p); await p.waitForSelector(".empty"); ok("sold out during checkout: stopped and explained", (await text(p, ".empty")).includes("sold out"));
-    await sql("update variants set stock=$4 where product_id=$1 and colour=$2 and size=$3", [any.product_id, any.colour, any.size, any.stock]);
+    await change(any.stock);
     await done(p);
 
     /* The price changes while the form is open */
