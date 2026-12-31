@@ -5,7 +5,7 @@ const { spawn } = require("child_process");
 const path = require("path");
 const base = process.argv[2] || "http://localhost:3000";
 const withDb = process.env.TEST_DATABASE_URL ? [["shop-check.js", "bag"], ["shop-check.js", "cod"], ["shop-check.js", "pay"], ["account-check.js"], ["wishlist-check.js"], ["office-check.js", "orders"], ["office-check.js", "people"], ["office-check.js", "goods"], ["office-check.js", "money"], ["office-check.js", "phone"]] : [];
-const parts = [...["layout", "layout2", "layout3", "layout4"].map((x) => ["store-check.js", x]), ...withDb, ...["list", "dept", "product", "play", "play2", "home", "hero", "cards", "menu", "loader", "extras", "finds", "states"].map((x) => ["store-check.js", x])];
+const parts = [...["layout", "layout2", "layout3", "layout4"].map((x) => ["store-check.js", x]), ...withDb, ...["list", "dept", "product", "play", "play2", "home", "hero", "cards", "menu", "loader", "finds", "states"].map((x) => ["store-check.js", x])];
 let failed = false;
 const next = () => new Promise((done) => {
   const part = parts.shift();
@@ -17,4 +17,7 @@ const next = () => new Promise((done) => {
 Promise.all([next(), next()]).then(() => {
   /* Alone and last: while it runs, real reviews take the place of the made-up ones that other tests look for. */
   if (withDb.length) { parts.push(["office-check.js", "team"]); return next(); }
+}).then(() => {
+  /* Also alone: without a graphics chip and with little time, the moving cloth rightly gives up and stands still. */
+  parts.push(["store-check.js", "extras"]); return next();
 }).then(() => process.exit(failed ? 1 : 0));

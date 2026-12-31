@@ -20,7 +20,7 @@ Updated 31 December 2026. Marks: PASS built and tested. BLOCKED built, but close
 | 12 | In stock only, ratings on cards | PASS | |
 | 13 | Shorter footer on phones | PASS | |
 | 14 | Best seller on phones and tablets | PASS | Picture beside the text |
-| 15 | Empty bag and wishlist | PASS | Recently viewed |
+| 15 | Empty bag and wishlist | PASS | Recently viewed. Someone who is signed in has the same wishlist on every device |
 | 16 | Banner sarees are products | PASS | |
 | 17 | Size finder | PASS | |
 
@@ -48,6 +48,8 @@ Updated 31 December 2026. Marks: PASS built and tested. BLOCKED built, but close
 | Expenses | PASS | Add and delete |
 | Reviews | PASS | Read each one, then show it or keep it out with a reason the shopper sees |
 | Coupons | PASS | Add, change, switch on and off, how often each was used |
+| Customers | PASS | One line for each mobile number: orders, spent, last order. Search, and those who came back |
+| Settings | PASS | Only for owners, and only to read: what is connected, what is missing, the shop's rules |
 | Team | PASS | Only for owners. Add people and choose what each can do: orders, products, money |
 
 Figures come from orders in the database. With no orders the pages say so. Nothing is invented.

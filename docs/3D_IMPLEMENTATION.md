@@ -6,9 +6,10 @@ Depth made from flat pictures. **None of it is a 3D model, and the shop never sa
 
 - The first screen has three layers: a wall, the word, and a saree cut out of its picture. They move by different amounts.
 - Cards lean towards the mouse, in perspective.
+- The cloth section draws silk, cotton and linen live, with folds that move when touched. It is one flat drawing with light and shadow worked out for it (`lib/cloth-gl.ts`), not a model of a garment, and the page says "It is a drawing".
 - Up to three pictures of each piece: the whole, the upper part, the lower part.
 
-It needs no library and no WebGL, so there is nothing to fall back from.
+No library is used. Only the cloth needs WebGL. Without it, with less motion, with data saving, or when the graphics chip gives up, the picture of the piece stays in its place.
 
 ## What is not there
 

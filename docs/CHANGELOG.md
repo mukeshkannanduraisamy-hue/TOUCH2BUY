@@ -1,5 +1,21 @@
 # Changes
 
+## 31 December 2026: the complete transformation
+
+- **Cloth that moves:** silk, cotton and linen are drawn live in "Choose by cloth". They wave when you scroll, give way under the mouse or a finger, and come to rest. The page says it is a drawing.
+- **Loading screen:** it hurries as soon as the page is ready.
+- **First screen:** two buttons, "Shop sarees" and "Explore silk".
+- **Home page:** a strip with real messages and a pause button, a large category tile, pieces on sale, and "You may also like" for someone who has looked around.
+- **Search:** remembers what was searched on this device, and can forget it.
+- **Product page:** "More like this" and a product code.
+- **About TOUCH2BUY:** a new page with facts only.
+- **Wishlist:** follows the account to every device, and leaves the device after signing out.
+- **Office:** Customers, and Settings that say what the shop still needs.
+- Tablets show the categories beside each other. Before, one filled the screen.
+- Fixed: a row of faults in this new work, listed in `PROJECT_AUDIT.md`.
+- New database step: `0007_wishlist.sql`. It only adds one table, and runs by itself with `npm run db:setup`.
+- No new packages, no change to payment or sign-in.
+
 ## 31 December 2026: the premium redesign
 
 `IMPLEMENTATION_STATUS.md` goes through the brief point by point. `DESIGN_SYSTEM.md` and `MOTION_DESIGN_SYSTEM.md` hold the rules.

@@ -12,9 +12,25 @@ Order: the three priorities, each built, tested and looked at in the browser bef
 | 6 | 3D | Rules and a place for real GLB files. No 3D library is loaded while there is no model | `docs/3D_IMPLEMENTATION.md` |
 | 7 | Checks | All existing checks, new checks for each new part, eight widths, speed | `tests` |
 
+## Second brief: the complete transformation
+
+Most of it asks for what the first round had already built, so this plan is the difference between the brief and the shop.
+
+| Step | What was missing or weak | How | Files |
+|---|---|---|---|
+| 1 | The loading screen could outlast a page that was already there | It hurries once the page is ready, and leaves only once | `brand/loader` |
+| 2 | One button on the first screen | "Shop sarees" and "Explore silk". The first leans a little towards the mouse | `Hero.tsx`, `Magnet.tsx` |
+| 3 | The cloth section showed still pictures | Cloth drawn live that moves when touched, without a library | `MovingCloth.tsx`, `lib/cloth-gl.ts` |
+| 4 | Plain strip, flat row of categories, nothing on sale or picked for the shopper | Messages from real data with a pause button, a large tile, two new rows | `Strip.tsx`, `app/(tabs)/page.tsx`, `lib/similar.ts` |
+| 5 | Search forgot, related pieces were thin, no page about the shop | Past searches, "More like this", product code, About with facts only | `SearchForm.tsx`, `ProductView.tsx`, `about/page.tsx` |
+| 6 | The wishlist stayed on one device | It is kept in the account too. One table added | `lib/wish-sync.ts`, `0007_wishlist.sql` |
+| 7 | No customers and no settings in the office | Two pages, from data that already exists | `app/admin/customers`, `app/admin/settings` |
+| 8 | No guide for pictures | `ASSET_GUIDE.md` | `docs` |
+| 9 | Review of my own work | Look at every width, go Back, take a slow phone, read the code again | `TEST_REPORT.md` |
+
 ## Choices made
 
-- **No new packages.** GSAP, Motion, Three.js and React Three Fiber were considered. Everything in steps 1 to 5 needs only moving, scaling and fading, which the browser does without a library, and React 19 already has page transitions.
+- **No new packages.** GSAP, Motion, Three.js and React Three Fiber were considered. Nearly everything needs only moving, scaling and fading, which the browser does without a library, and React 19 already has page transitions. The moving cloth is one flat drawing made by the graphics chip: 5 KB, against roughly 150 KB for Three.js.
 - **Pictures.** The first screen uses the shop's own sample pictures. No outside AI service is used and no stock photos were added.
-- **No database change.** Trending is counted from orders that already exist.
+- **One database change.** The table `wishes`. It only adds, and runs by itself with `npm run db:setup`. Trending, customers and settings are read from what already exists.
 - **Production.** The live site is changed only after the owner says so.

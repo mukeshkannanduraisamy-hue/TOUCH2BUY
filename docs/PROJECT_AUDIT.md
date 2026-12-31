@@ -41,3 +41,30 @@ Catalogue, filters, search, product page with colour, size and stock, bag, check
 - The live site has no database, email or payment keys, so checkout, accounts and the office are closed there.
 - 27 of 45 sample pieces show drawings, not pictures. No product has real photos yet.
 - Not tried: Safari, Firefox, real phones, real payments and real emails.
+
+# Second audit: after the first redesign, before the complete transformation
+
+Version `28ec9f0`. All 4,155 checks passed on it, so this looked at what the second brief asks for and the shop did not have.
+
+| # | Finding | Weight | Now |
+|---|---|---|---|
+| 1 | On a fast connection the logo finished its drawing although the page was ready | High | It hurries and leaves |
+| 2 | The first screen had one way on | Medium | Two |
+| 3 | The cloth section, the most special part of a fabric shop, was still pictures | High | Cloth that moves under the hand |
+| 4 | No row of pieces on sale, nothing chosen for the shopper, one fixed message on top | Medium | Built, all from real data |
+| 5 | Search did not remember, few related pieces, no code to name a piece by | Medium | Built |
+| 6 | A signed-in shopper lost the wishlist on another phone | High | Kept in the account |
+| 7 | The office had no customers and no page that says what is still to be set up | Medium | Built |
+| 8 | No page about the shop | Medium | Built with facts only. The owner's own story is in [brackets] |
+
+**Found in the new work while reviewing it, and repaired**
+
+| Fault | How it was found |
+|---|---|
+| After Back, the cloth was a blank white box | Opened another page and came back |
+| A wishlist stayed on a device whose session had been ended from another one | Security review of the code |
+| The first large picture under the first screen was the same maroon saree again | Looking at the whole phone page |
+| On tablets one category filled the whole screen | Looking at the whole tablet page |
+| The first screen's button lay under the bottom bar on a small phone | Test at 375 by 667 |
+| Kites covered the headline of the festival section | Looking at it, then a test at four widths |
+| The loading screen could leave twice after a tap | Test |

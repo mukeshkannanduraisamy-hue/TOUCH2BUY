@@ -10,7 +10,7 @@ npm run dev
 Without any settings it shows sample products and checkout stays closed. `.env.example` lists what each setting opens. After setting `DATABASE_URL`, run `npm run db:setup`. The shop then starts empty. To fill it with the samples, set `SAMPLE_PRODUCTS=yes` first.
 
 - [The premium redesign, point by point](docs/IMPLEMENTATION_STATUS.md), with its [audit](docs/PROJECT_AUDIT.md) and [plan](docs/IMPLEMENTATION_PLAN.md)
-- [How it is built](docs/EXISTING_ARCHITECTURE.md), [design](docs/DESIGN_SYSTEM.md), [motion](docs/MOTION_DESIGN_SYSTEM.md) and [3D](docs/3D_IMPLEMENTATION.md)
+- [How it is built](docs/EXISTING_ARCHITECTURE.md), [design](docs/DESIGN_SYSTEM.md), [motion](docs/MOTION_DESIGN_SYSTEM.md), [3D](docs/3D_IMPLEMENTATION.md) and [pictures](docs/ASSET_GUIDE.md)
 - [Development status](docs/DEVELOPMENT_STATUS.md): what works, what is closed, what is missing
 - [Test report](docs/TEST_REPORT.md) and [workflow checklist](docs/WORKFLOW_CHECKLIST.md)
 - [Design audit](docs/UI_UX_AUDIT.md), with before and after pictures

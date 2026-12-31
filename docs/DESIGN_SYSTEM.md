@@ -17,6 +17,7 @@ All colours are in `styles/tokens.css`. A check fails if a colour, gradient or s
 | `--soft` | #F7F7F7 | Quiet areas |
 | `--emerald` | #0F5B4A | Buttons, links, what is chosen |
 | `--deep` | #0B3A30 | The first screen's wall and the cloth section. Nowhere else |
+| `--zari` | #C9A24B | The gold thread in the moving silk. Nowhere else |
 | `--sale` | #B3261E | A lowered price. Nothing else, ever |
 | `--dot-…` | 12 colours | The colour of a garment, shown as a dot |
 
@@ -55,7 +56,7 @@ No labels in capitals above headings, and no single word in another colour or st
 
 ## Widths
 
-Drawn for 360 to 1920px. The layout changes at 768 and 1024.
+Drawn for 360 to 1920px. The layout changes at 768 and 1024. The categories on the home page already change at 600, and the kites and the extra menu link need 1280 and 1440.
 
 | | Phone | Tablet | From 1024 |
 |---|---|---|---|
@@ -69,5 +70,6 @@ Drawn for 360 to 1920px. The layout changes at 768 and 1024.
 
 - Product pictures are 3:4, on a plain light wall.
 - Sample pictures are made with AI and say so on the page. They are never shown as photos of real stock.
+- `ASSET_GUIDE.md` lists every kind of picture and how to replace it.
 - The first screen's saree is cut out of the shop's own sample pictures. It disappears by itself when that saree is no longer sold.
 - A shop with its own products opens with its newest piece, in the shop's own photo.
