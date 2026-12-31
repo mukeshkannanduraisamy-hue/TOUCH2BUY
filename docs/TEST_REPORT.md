@@ -32,7 +32,7 @@ The browsing tests and the office's products test can disturb each other when th
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**On the live site**, the browsing sets (layout to states in the table) ran again on 31 December, on version `8d3b4c9`: 1,688 checks, none failed.
+**On the live site**, the browsing sets (layout to states in the table) ran again on 31 December, on version `bcd2071`: 1,688 checks, none failed. The office is closed there, and its files refuse to open.
 
 **Office changes reaching the shop.** Under full load, an edited product can keep its old page for a moment after the office says "Saved". With all processors kept busy it happened in 1 of 50 changes, and the page was right again within a second. The office now waits longer when the shop is busy: afterwards it happened in none of 54. If it ever does, the page corrects itself within three seconds.
 
