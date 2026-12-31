@@ -67,6 +67,11 @@ body:has(> .t2b-loader.is-landing) .hero { --wait: 260ms; }
 .hero-own .hero-say { width: auto; animation: none; }
 .hero-own-photo { display: grid; gap: var(--s1); width: min(100%, 320px); }
 .hero-own-name { display: flex; justify-content: space-between; gap: var(--s2); }
+@media (min-width: 768px) {
+  .hero-own-in { grid-template-columns: minmax(0, 1fr) 300px; align-items: center; }
+  .hero-own .hero-say { display: grid; gap: var(--s3); justify-items: start; }
+  .hero-own .hero-title { width: auto; font-size: clamp(48px, 8.4vw, 120px); }
+}
 
 @media (min-width: 768px) {
   .hero-figure { right: 8%; }
@@ -83,6 +88,6 @@ body:has(> .t2b-loader.is-landing) .hero { --wait: 260ms; }
   .hero-say { width: min(24vw, 400px); display: grid; gap: var(--s3); justify-items: start; }
   .hero-line { width: auto; max-width: none; }
   .hero-piece { position: absolute; bottom: 0; left: calc(var(--mid) - (50% - var(--row) / 2) - var(--wide) * 0.5 - 216px); width: 200px; }
-  .hero-own-in { grid-template-columns: 1fr 420px; align-items: center; gap: var(--s8); min-height: var(--tall); }
+  .hero-own-in { grid-template-columns: minmax(0, 1fr) 420px; gap: var(--s8); min-height: var(--tall); }
   .hero-own-photo { width: 100%; }
 }

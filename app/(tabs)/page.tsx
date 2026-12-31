@@ -70,7 +70,7 @@ export default async function Home() {
         </div></div>
       </section>}
 
-      {products.some((p) => p.occasions.length) && <section className="wrap section occasions" id="occasions">
+      {new Set(products.flatMap((p) => p.occasions)).size > 2 && <section className="wrap section occasions" id="occasions">
         <h2>Shop by occasion</h2>
         <Occasions rows={OCCASIONS.flatMap((name) => {
           const list = products.filter((p) => p.occasions.includes(name));

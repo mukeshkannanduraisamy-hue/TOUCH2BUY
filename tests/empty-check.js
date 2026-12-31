@@ -102,5 +102,13 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   p = await open(390); await go(p, "/outfit"); await p.waitForSelector(".board"); await shot(p, "two-390-outfit");
   const pieces = () => p.$$eval(".outfit-side h2", (x) => x.map((e) => e.textContent)); eq("two pieces: an outfit, and no arrows where there is nothing to change to", [await pieces(), await p.$$eval(".reel-move", (x) => x.length)], [["Khadi kurta", "Wide trousers"], 0]);
   await p.click(".shuffle"); await p.waitForTimeout(200); eq("shuffle keeps a piece that has no other", await pieces(), ["Khadi kurta", "Wide trousers"]);
+
+  /* Its first photo opens the home page, beside the headline and wholly on the screen */
+  p = await open(1440, owner); await p.goto(`${BASE}/admin/products/${id}`); await p.waitForSelector("input[type=file]", { state: "attached" }); await p.locator("input[type=file]").first().setInputFiles(require("path").join(__dirname, "../public/sample-photos/p02-white.webp")); await p.waitForFunction(() => document.querySelector('main img[src*="photo"]')?.naturalWidth); await p.context().close();
+  for (const w of [360, 390, 768, 1024, 1440, 1920]) {
+    p = await open(w); await go(p, "/"); await p.waitForSelector(".hero-own-photo img"); await sound(p, "/");
+    const at = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), t = r(".hero-own .hero-title"), f = r(".hero-own-photo"), h = r(".hero"); return { apart: t.right <= f.left || t.bottom <= f.top, inside: f.left >= 0 && f.right <= innerWidth && t.right <= innerWidth && f.bottom <= h.bottom, drawn: document.querySelector(".hero-own-photo img").naturalWidth > 200 }; });
+    eq(`the first photo opens the shop at ${w}`, at, { apart: true, inside: true, drawn: true }); await shot(p, `photo-${w}-home`); await p.context().close();
+  }
   await b.close();
 })().then(() => {}, (e) => { fails.push("stopped"); console.log("STOPPED", e.stack.split("\n").slice(0, 6).join("\n")); }).finally(async () => { console.log(`empty: ${pass} passed, ${fails.length} failed`); await pool.end(); process.exit(fails.length ? 1 : 0); });
