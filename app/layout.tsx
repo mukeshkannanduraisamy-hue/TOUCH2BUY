@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en-IN" className={`${figtree.variable} ${marcellus.variable}`}>
       <body>
-        <BrandLoader notUnder="/admin" />
+        <BrandLoader notUnder="/admin" landOn=".header .logo img" />
         <StoreProvider>{children}</StoreProvider>
       </body>
     </html>

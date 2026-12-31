@@ -3,14 +3,21 @@
 .t2b-loader {
   --t2b-paper: #FFFFFF; --t2b-ink: #1A1A1A; --t2b-mark: #0F5B4A; --t2b-thread: #E5E5E5; --t2b-light: #FFFFFF;
   position: fixed; inset: 0; z-index: 2147483000; display: grid; place-content: center; justify-items: center; gap: clamp(28px, 6vmin, 48px);
-  background: var(--t2b-paper); color: var(--t2b-ink); contain: strict;
+  color: var(--t2b-ink); contain: strict;
   /* If the script stops halfway, the screen still goes away */
   animation: t2b-leave 240ms ease-out 5s both;
 }
+/* The paper is a layer of its own, so it can clear while the logo is still moving */
+.t2b-loader::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--t2b-paper); }
 .t2b-loader[data-theme="dark"] { --t2b-paper: #1A1A1A; --t2b-ink: #FFFFFF; --t2b-mark: #8FCDB9; --t2b-thread: #4A4A4A; --t2b-light: #0F5B4A; }
 .t2b-loader.is-off { display: none; }
 /* An animation with its own name: browsers skip a transition while t2b-leave is waiting on the same property */
 .t2b-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; animation: t2b-done 240ms ease-out; }
+/* The finished logo is on its way to the logo in the page. It arrives exactly on top of it, so the screen can go at once. */
+.t2b-loader.is-landing { pointer-events: none; animation: none; }
+.t2b-loader.is-landing::before { animation: t2b-clear 460ms ease-out 60ms both; }
+.t2b-loader.is-landing .t2b-stitches { animation: t2b-clear 160ms ease-out both; }
+.t2b-loader.is-landing.is-done { display: none; }
 
 .t2b-loader__logo { display: block; width: min(76vw, 460px); height: auto; overflow: visible; }
 .t2b-letters path { fill: var(--t2b-ink); animation: t2b-letter 300ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(890ms + var(--n) * 40ms) backwards; }
@@ -29,6 +36,7 @@
 
 @keyframes t2b-leave { to { opacity: 0; visibility: hidden; } }
 @keyframes t2b-done { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+@keyframes t2b-clear { to { opacity: 0; } }
 @keyframes t2b-appear { from { opacity: 0; } }
 @keyframes t2b-appear-plain { from { opacity: 0; } }
 @keyframes t2b-ball { from { transform: scale(0.5); } }
