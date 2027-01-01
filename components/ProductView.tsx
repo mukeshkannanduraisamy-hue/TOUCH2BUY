@@ -6,7 +6,7 @@ import { store } from "@/lib/config";
 import { departmentOf } from "@/lib/departments";
 import { useMySize } from "@/lib/device-store";
 import { inr, isFreeSize, leadColour, LOW_STOCK, productHref, reviewCount, sizeText, slugify, totalStock } from "@/lib/format";
-import { isDrawing, isMade, picturesOf } from "@/lib/pictures";
+import { isDrawing, isMade, isStock, picturesOf } from "@/lib/pictures";
 import { skuOf } from "@/lib/stock-code";
 import type { Product } from "@/lib/types";
 import { stickyColumn } from "@/lib/sticky-column";
@@ -141,7 +141,8 @@ function Gallery({ product: p, colour }: { product: Product; colour: string }) {
       </div>
       <p className="pos only-mobile"><span className="sr">Photo {at + 1} of {shots.length}</span>{shots.map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>
       {open !== null && <PhotoViewer photos={photos} start={open} name={p.name} onClose={() => setOpen(null)} />}
-      {isMade(photos[0]) ? <p className="note drawn">Sample pictures made with AI. Photos of the real product will take their place.</p>
+      {isStock(photos[0]) ? <p className="note drawn">Sample stock photo (representative only). Photos of the real product will take their place.</p>
+        : isMade(photos[0]) ? <p className="note drawn">Sample pictures made with AI. Photos of the real product will take their place.</p>
         : isDrawing(photos[0]) && <p className="note drawn">Sample drawings. Product photos will take their place.</p>}
     </div>
   );

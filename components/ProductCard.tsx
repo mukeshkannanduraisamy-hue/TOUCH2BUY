@@ -5,7 +5,7 @@ import { useState, ViewTransition } from "react";
 import { useAfterLoad } from "@/lib/after-load";
 import { cardLabel, inStockIn, leadColour, productHref, reviewCount, totalStock } from "@/lib/format";
 import { tilt, untilt } from "@/lib/motion";
-import { picturesOf } from "@/lib/pictures";
+import { pictureOf, picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { Photo, Price } from "./bits";
 import { ColourDots } from "./ColourDots";
@@ -21,7 +21,8 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
   const [at, setAt] = useState(0);
   /* Only the card that was opened hands its photo to the next page. The same piece can be on one page twice. */
   const [opened, setOpened] = useState(false);
-  const colour = picked && p.colours.includes(picked) ? picked : leadColour(p);
+  const defaultColour = p.colours.find((c) => inStockIn(p, c) && pictureOf(p, c)) ?? leadColour(p);
+  const colour = picked && p.colours.includes(picked) ? picked : defaultColour;
   const canBuy = inStockIn(p, colour);
   const label = !canBuy && totalStock(p) > 0 ? `Sold out in ${colour.toLowerCase()}` : cardLabel(p);
   const shade = colour.toLowerCase();
