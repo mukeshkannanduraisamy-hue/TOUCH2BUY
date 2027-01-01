@@ -1,0 +1,36 @@
+/* The introduction, on the first page of a visit. A square of cloth unrolls, is folded twice, and is a 2. The 2 takes its place in the name,
+   light passes over the cloth, and the logo goes to the header while the cloth is drawn up off the page.
+   Only position, size and opacity move. components/Intro.tsx has the markup and the script that ends it. */
+.t2b-loader { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; color: var(--white); overflow: clip; animation: t2b-leave 200ms linear 4.6s forwards; }
+.t2b-loader.is-off { display: none; }
+.t2b-ground { position: absolute; inset: 0; background: var(--rani); overflow: clip; }
+.t2b-sheen { position: absolute; inset: -20% auto -20% -45%; width: 34%; rotate: 16deg; background: linear-gradient(90deg, transparent, var(--rani-bright), transparent); opacity: 0.5; animation: t2b-sheen 900ms cubic-bezier(0.4, 0, 0.3, 1) 1000ms both; }
+.t2b-logo { position: relative; width: min(78vw, 640px); overflow: visible; }
+.t2b-name { fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.t2b-name path { animation: t2b-rise 620ms cubic-bezier(0.16, 1, 0.3, 1) calc(800ms + var(--n) * 45ms) both; }
+.t2b-mark { --x: calc((586 - 731) * 1px); transform-origin: 50px 50px; animation: t2b-place 560ms cubic-bezier(0.6, 0, 0.15, 1) 700ms both; }
+.t2b-cloth { fill: currentColor; transform-origin: 0 0; animation: t2b-unroll 380ms cubic-bezier(0.3, 0, 0.1, 1) both; }
+.t2b-fold { fill: var(--rani); animation: t2b-fold 380ms cubic-bezier(0.3, 0, 0.1, 1) 300ms both; }
+.t2b-fold ~ .t2b-fold { --from: 106px; animation-delay: 420ms; }
+.t2b-two { display: none; fill: var(--t2b-two, currentColor); transition: fill 300ms ease-out 160ms; }
+@keyframes t2b-unroll { from { transform: scaleY(0); } }
+@keyframes t2b-fold { from { transform: translateX(var(--from, -106px)); } }
+@keyframes t2b-place { from { transform: translateX(var(--x)) scale(3.3); } }
+@keyframes t2b-rise { from { transform: translateY(118px); } }
+@keyframes t2b-sheen { to { transform: translateX(620%); } }
+/* If the script never runs again after starting, the screen still goes */
+@keyframes t2b-leave { to { opacity: 0; visibility: hidden; } }
+
+/* Folded: from here it is one shape, without its square */
+.t2b-loader:is(.is-landing, .is-done) .t2b-two { display: block; }
+.t2b-loader:is(.is-landing, .is-done) :is(.t2b-cloth, .t2b-fold) { display: none; }
+.t2b-loader.is-landing { pointer-events: none; }
+.t2b-loader.is-landing .t2b-name { color: var(--t2b-ink, currentColor); transition: color 300ms ease-out 160ms; }
+/* The cloth is drawn up, and its corner is turned as it goes */
+.t2b-loader.is-landing .t2b-ground { animation: t2b-draw-up 720ms cubic-bezier(0.7, 0, 0.15, 1) both; }
+@keyframes t2b-draw-up { from { clip-path: inset(0 0 0 0 round 0 0 0 0); } 40% { clip-path: inset(0 0 34% 0 round 0 0 36vmax 0); } to { clip-path: inset(0 0 100% 0 round 0 0 20vmax 0); } }
+.t2b-loader.is-done { opacity: 0; visibility: hidden; transition: opacity 200ms ease-out, visibility 200ms; }
+.t2b-loader.is-landing.is-done { transition: none; }
+
+@media (prefers-reduced-motion: reduce) { .t2b-sheen { display: none; } .t2b-loader { animation: none !important; } }
+@media print { .t2b-loader { display: none; } }

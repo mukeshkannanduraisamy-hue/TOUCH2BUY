@@ -6,8 +6,9 @@ import type { ClothView, Kind } from "@/lib/cloth-gl";
 import { calm } from "@/lib/motion";
 
 /** Lays cloth that moves over what is inside. That stays as it is when the device cannot draw it, when someone asked for less motion or less data,
-    and until the page is ready and this comes near the screen. */
-export function MovingCloth({ kind, className = "", children }: { kind: Kind; className?: string; children: React.ReactNode }) {
+    and until the page is ready and this comes near the screen. `around`: it answers to the mouse in the whole section, for cloth that lies under words.
+    `from`: where the next cloth starts to spread, in parts of its width from the top left. */
+export function MovingCloth({ kind, from, around, className = "", children }: { kind: Kind; from?: { x: number; y: number }; around?: boolean; className?: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null), view = useRef<ClothView | null>(null), wanted = useRef(kind);
   const [near, setNear] = useState(false), [live, setLive] = useState(false);
   const ready = useAfterLoad();
@@ -22,7 +23,7 @@ export function MovingCloth({ kind, className = "", children }: { kind: Kind; cl
   useEffect(() => {
     if (!near) return;
     /* A canvas is used once. Next keeps this page, hidden, when someone goes on to another, and a canvas that was put away stays blank. */
-    const el = box.current!, canvas = document.createElement("canvas");
+    const el = box.current!, on = (around && el.closest("section")) || el, canvas = document.createElement("canvas");
     canvas.ariaHidden = "true"; el.prepend(canvas);
     let gone = false, seen = false, y = scrollY;
     const eye = new IntersectionObserver(([e]) => { const was = seen; seen = e.intersectionRatio > 0.35; if (seen !== was) { view.current?.pause(!seen); if (seen) view.current?.stir(1); } }, { threshold: [0, 0.35, 0.7] });
@@ -37,11 +38,11 @@ export function MovingCloth({ kind, className = "", children }: { kind: Kind; cl
       view.current = v; v.show(wanted.current); v.pause(!seen); v.stir(1); setLive(true);
     }, () => { /* Not downloaded: the picture stays */ });
     eye.observe(el);
-    el.addEventListener("pointermove", move); el.addEventListener("pointerleave", leave); el.addEventListener("pointerdown", press); addEventListener("scroll", scroll, { passive: true });
-    return () => { gone = true; eye.disconnect(); view.current?.end(); view.current = null; canvas.remove(); setLive(false); setNear(false); el.removeEventListener("pointermove", move); el.removeEventListener("pointerleave", leave); el.removeEventListener("pointerdown", press); removeEventListener("scroll", scroll); };
-  }, [near]);
+    on.addEventListener("pointermove", move); on.addEventListener("pointerleave", leave); on.addEventListener("pointerdown", press); addEventListener("scroll", scroll, { passive: true });
+    return () => { gone = true; eye.disconnect(); view.current?.end(); view.current = null; canvas.remove(); setLive(false); setNear(false); on.removeEventListener("pointermove", move); on.removeEventListener("pointerleave", leave); on.removeEventListener("pointerdown", press); removeEventListener("scroll", scroll); };
+  }, [near, around]);
 
-  useEffect(() => { wanted.current = kind; view.current?.show(kind); }, [kind]);
+  useEffect(() => { wanted.current = kind; view.current?.show(kind, from); }, [kind, from]);
 
   return <div ref={box} className={`${className} moving${live ? " is-live" : ""}`} data-cloth={live ? kind : undefined}>{children}</div>;
 }

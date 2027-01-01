@@ -17,7 +17,7 @@ import { clothsOf } from "@/lib/cloth";
 import { OCCASIONS, store } from "@/lib/config";
 import { canBuild, slots } from "@/lib/outfit";
 import { inr, leadColour, plural, productHref, sizeText, slugify } from "@/lib/format";
-import { heroOf, leadPiece } from "@/lib/hero";
+import { heroOf, leadPiece, stageScript } from "@/lib/hero";
 import { departmentMenu, lowest } from "@/lib/menu";
 import { BLOCK_PRINT, pictureOf, picturesOf } from "@/lib/pictures";
 import { sareeRail } from "@/lib/rail";
@@ -30,12 +30,10 @@ const LOOKS: Record<string, [id: string, colour: string]> = {
 
 export default async function Home() {
   const [products, reviews, ordered] = await Promise.all([getProducts(), getHomeReviews(), getTrending()]);
-  /* The first department's categories, then one tile for each other department. With enough of them, the sarees lead in a large one and the last leads to all. */
+  /* Sarees first, then the rest of the first department, then a panel for each other department: eight at most. */
   const [first, ...others] = departmentMenu(products);
-  const large = first && first.categories.length + others.length > 6 ? first.categories.find((c) => c.name === "Sarees") ?? first.categories[0] : undefined;
-  const small = first ? [...first.categories.filter((c) => c !== large).slice(0, (large ? 7 : 6) - others.length), ...others] : [];
-  /* A phone has room for six small ones: it leaves out the last of the first department's. */
-  const spare = large && small.length > 6 ? small[small.length - others.length - 1] : undefined;
+  const opener = first?.categories.find((c) => c.name === "Sarees") ?? first?.categories[0];
+  const panels = first ? [opener!, ...first.categories.filter((c) => c !== opener).slice(0, 7 - others.length), ...others] : [];
   const kinds = first ? [first, ...others].reduce((a, d) => a + d.categories.length, 0) : 0;
   const sarees = products.filter((p) => p.category === "Sarees");
   const fresh = products.filter((p) => p.newRank).sort((a, b) => a.newRank! - b.newRank!);
@@ -52,34 +50,31 @@ export default async function Home() {
 
   return (
     <>
+      {(hero || lead) && <script dangerouslySetInnerHTML={{ __html: stageScript(hero?.looks[0].stage ?? "Rani") }} />}
       {hero ? <Hero {...hero} /> : lead ? <PlainHero title={others.length ? store.name : first.title} line={`${plural(products.length, "style", "styles")} from ${lowest(products)}.`} lead={lead} />
         : <section className="wrap empty" id="hero"><h1>{others.length ? store.name : first.title}</h1><p>{plural(products.length, "style", "styles")} from {lowest(products)}.</p><Link className="btn" href="/shop">See all products</Link></section>}
 
-      <section className="wrap section" id="categories">
-        <div className="head-row"><h2>Shop by category</h2>{kinds > small.length - others.length && <Link className={large ? "link only-mobile" : "link"} href="/categories">All {kinds} categories</Link>}</div>
-        <ul className={large ? "tiles tiles-led" : "tiles"}>
-          {large && <li className="tile-large"><Link href={large.href}><Photo label={large.name} alt="" photo={large.photo} sizes="(min-width: 1024px) 34vw, (min-width: 600px) 40vw, 100vw" /><b>{large.name}</b><span>{plural(large.count, "style", "styles")} from {large.from}</span></Link></li>}
-          {small.map((c) => (
-            <li key={c.name} className={c === spare ? "only-desktop" : undefined}><Link href={c.href}><Photo label={c.name} alt="" photo={c.photo} sizes="(min-width: 1024px) 17vw, 33vw" /><b>{c.name}</b><span>From {c.from}</span></Link></li>
-          ))}
-          {large && <li className="tile-all only-desktop"><Link href="/categories"><b>All {kinds} categories</b><Icon name="arrow-right" /></Link></li>}
-        </ul>
+      <section className="section" id="categories">
+        <div className="wrap head-row"><h2>Shop by category</h2>{kinds > panels.length - others.length && <Link className="link" href="/categories">All {kinds} categories</Link>}</div>
+        <ul className="panels">{panels.map((c) => (
+          <li key={c.name}><Link href={c.href}><Photo label={c.name} alt="" photo={c.photo} sizes="(min-width: 1024px) 460px, 66vw" /><span className="panel-name"><b>{c.name}</b><span>{c === opener ? `${plural(c.count, "style", "styles")} from ${c.from}` : `From ${c.from}`}</span></span></Link></li>
+        ))}</ul>
       </section>
 
-      {fresh.length > 0 && <section className="section arrivals" id="arrivals">
-        <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added most recently{fresh.some((p) => p.drawn) && ", mostly cotton and linen"}.</p><Link className="link" href="/shop?sort=new">See all new in</Link></>}>
-          {fresh.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
+      {fresh.length > 0 && <section className="section arrivals flow" id="arrivals">
+        <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added most recently{fresh.some((p) => p.drawn) && ", mostly cotton and linen"}. <Link className="link" href="/shop?sort=new">See all new in</Link></p></>}>
+          {fresh.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 360px, 62vw" />)}
         </Rail>
       </section>}
 
       {rail.length > 0 && <section className="banner" id="banner">
-        <SareeRail sarees={rail} />
         <SeasonSky />
-        <div className="wrap banner-over"><div className="banner-text">
+        <div className="banner-text">
           <h2>Sarees for {store.season}</h2>
           <p>Silk, checks and handloom cotton, from {lowest(sarees)}. Pick one off the rail to see its price.</p>
-          <Magnet><Link className="btn" href="/shop?category=sarees&sort=low">Sarees, lowest price first</Link></Magnet>
-        </div></div>
+          <Magnet><Link className="btn btn-ink" href="/shop?category=sarees&sort=low">Sarees, lowest price first</Link></Magnet>
+        </div>
+        <SareeRail sarees={rail} />
       </section>}
 
       {new Set(products.flatMap((p) => p.occasions)).size > 2 && <section className="wrap section occasions" id="occasions">
@@ -97,8 +92,8 @@ export default async function Home() {
         })} />
       </section>}
 
-      {offers.length > 3 && <section className="section arrivals" id="offers">
-        <Rail label="On sale" head={<><h2>On sale</h2><p>Up to {most}% off {plural(count, "piece", "pieces")}. The price you see is the price you pay, without a code.</p><Link className="link" href="/shop?discount=10">See everything on sale</Link></>}>
+      {offers.length > 3 && <section className="section arrivals offers" id="offers">
+        <Rail label="On sale" head={<><h2><span className="offers-most">Up to {most}% off</span></h2><p>{plural(count, "piece", "pieces")} on sale. The price you see is the price you pay, without a code.</p><Link className="btn btn-light" href="/shop?discount=10">See everything on sale</Link></>}>
           {offers.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
         </Rail>
       </section>}
@@ -109,7 +104,7 @@ export default async function Home() {
           {inPhoto.map(({ p, colour, x, y }) => <Link key={p.id} className="tap spot" href={productHref(p, colour)} data-spot={p.id} aria-label={`${p.name}, ${inr(p.price)}, in this photo`} style={{ left: `${x}%`, top: `${y}%` }}><i /><span>{p.name}<b>{inr(p.price)}</b></span></Link>)}</div>
         </div>
         <div className="featured-text">
-          <h2>The block-print edit</h2>
+          <h2>The <span className="whitespace-nowrap">block-print</span> edit</h2>
           <p>Washed cotton in indigo and rust. The dupatta comes in both, to go with the shirt or the wrap dress.</p>
           <ul>{inPhoto.map(({ p, colour }) => (
             <li key={p.id} className="row-item" data-row={p.id}>
@@ -121,9 +116,9 @@ export default async function Home() {
         </div>
       </section>}
 
-      {trending.length > 3 && <section className="section arrivals" id="trending">
+      {trending.length > 3 && <section className="section arrivals ranked" id="trending">
         <Rail label="Trending now" head={<><h2>Trending now</h2><p>Ordered most in the last 30 days.</p></>}>
-          {trending.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
+          {trending.map((p, i) => <div key={p.id} className="rank"><b aria-hidden="true">{i + 1}</b><ProductCard product={p} sizes="(min-width: 1024px) 272px, 52vw" /></div>)}
         </Rail>
       </section>}
 
@@ -136,7 +131,7 @@ export default async function Home() {
 
       <Picked />
 
-      {reviews.items.length > 0 && <section className="wrap section" id="reviews">
+      {reviews.items.length > 0 && <section className="reviews" id="reviews"><div className="wrap">
         <div className="head-row"><h2>Customer reviews</h2>{reviews.sample ? <p className="sample">Sample reviews, with sample pictures. Customers’ own words and photos will take their place.</p> : <p className="sample">The newest ones, from people who bought the piece here.</p>}</div>
         <div className="rev-grid">{reviews.items.map((r) => (
           <figure key={r.product.id} className="rev">
@@ -148,7 +143,7 @@ export default async function Home() {
             </div>
           </figure>
         ))}</div>
-      </section>}
+      </div></section>}
 
       <section className="wrap" id="trust" aria-label="Shopping with us">
         <ul className="trust">

@@ -48,9 +48,8 @@ export function Header({ tabs, menu }: { tabs?: boolean; menu: Menu }) {
       <header className="header">
         <div className="header-in">
           {!tabs && <Suspense fallback={<Link className="tap back only-mobile" aria-label="Back" href="/"><Icon name="chevron-left" /></Link>}><BackLink /></Suspense>}
-          <Link className="logo" href="/"><Brand /></Link>
-          <MainNav menu={menu} />
           <div className="only-desktop search-desk"><SearchForm id="q-desk" shortcuts={shortcuts} /></div>
+          <Link className="logo" href="/"><Brand /></Link>
           <div className="tools">
             {!tabs && <button className="tap only-mobile" type="button" data-search aria-expanded={searching} aria-controls="search-row" aria-label="Search" onClick={() => setSearching(!searching)}><Icon name="search" /></button>}
             <Link className="tap only-desktop" href="/account" aria-label="Account"><Icon name="user" /></Link>
@@ -58,6 +57,7 @@ export function Header({ tabs, menu }: { tabs?: boolean; menu: Menu }) {
             <CountLink page="bag" name="Bag" icon="shopping-bag" />
             <MenuDrawer menu={menu} />
           </div>
+          <MainNav menu={menu} />
         </div>
         {!tabs && search}
       </header>

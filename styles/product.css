@@ -32,8 +32,8 @@ a.rate { text-decoration: underline; text-underline-offset: 4px; }
 .swatch-photo { width: 72px; }
 .swatch-photo > span { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; width: 100%; overflow: hidden; }
 .swatch-photo b { padding-block: 4px; font-weight: inherit; font-size: var(--text-s); line-height: 16px; text-align: center; }
-.swatch :checked + span { border-color: var(--emerald); outline: 1px solid var(--emerald); font-weight: 600; }
-.swatch :focus-visible + span { outline: 2px solid var(--emerald); outline-offset: 2px; }
+.swatch :checked + span { border-color: var(--rani); outline: 1px solid var(--rani); font-weight: 600; }
+.swatch :focus-visible + span { outline: 2px solid var(--rani); outline-offset: 2px; }
 .btn-full { width: 100%; }
 .pin { border-top: 1px solid var(--line); padding-top: var(--s2); }
 .pin label { font-weight: 600; }
@@ -83,7 +83,7 @@ a.rate { text-decoration: underline; text-underline-offset: 4px; }
 .viewer-foot > .tap { justify-self: end; }
 .viewer-foot ul { display: flex; gap: var(--s1); }
 .viewer-foot li button { width: 44px; display: block; border-bottom: 2px solid var(--white); }
-.viewer-foot [aria-current="true"] { border-color: var(--emerald); }
+.viewer-foot [aria-current="true"] { border-color: var(--rani); }
 
 /* Recently viewed */
 .wrap .recent { padding-inline: 0; width: 100%; min-width: 0; }

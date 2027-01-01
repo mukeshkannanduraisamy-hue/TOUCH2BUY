@@ -1,20 +1,33 @@
-/* The first screen. Four layers, from back to front: wall, headline, saree, words.
+/* The first screen. Layers from back to front: satin, headline, saree, petals, words.
    Each layer has one job for each movement, so they never fight: `translate` follows the mouse, the outer `animation` follows the scroll,
-   and the inner one plays once when the page opens. Only position, size and opacity move. */
-.hero { --px: 0; --py: 0; --wait: 0ms; /* 160 is the strip and the header, 56 the bottom bar. The bar arrives after this, so its height is written out: nothing may move when it comes. */ --tall: clamp(468px, 100svh - 160px - 56px, 720px); --size: calc((100vw - 2 * var(--margin)) / 5.8); position: relative; isolation: isolate; height: var(--tall); background: var(--deep); color: var(--white); overflow: clip; }
-.hero :focus-visible { outline-color: var(--white); }
-.hero-wall { position: absolute; inset: -4%; z-index: -3; translate: calc(var(--px) * -8px) calc(var(--py) * -5px); }
-.hero-wall > div { position: absolute; inset: 0; animation: hero-settle 2200ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-.hero-wall img { object-fit: cover; object-position: 62% 60%; }
+   and the inner one plays once when the page opens. Only position, size, shape and opacity move. */
+.hero { --px: 0; --py: 0; --wait: 0ms; --over: 0px; --find: 60px;
+  /* 44 is the strip, 56 the bottom bar. The bar arrives after this, so its height is written out: nothing may move when it comes. */
+  --tall: clamp(480px, 100svh - 44px - 56px - var(--header) - var(--find), 760px);
+  --size: calc((100vw - 2 * var(--margin)) / 5.05);
+  position: relative; isolation: isolate; container-type: inline-size; height: calc(var(--tall) + var(--over)); background: var(--rani); color: var(--white); overflow: clip; transition: color 500ms ease-out; }
+.hero:is([data-look="Marigold"], [data-look="Blush"]) { color: var(--ink); }
+.hero[data-look="Marigold"] { background: var(--marigold); } .hero[data-look="Blush"] { background: var(--blush); }
+/* Under the header, as soon as the header knows */
+html[data-stage] .hero { --over: calc(var(--header) + var(--find)); margin-top: calc(-1 * var(--over)); }
+/* On phones the search field lies between the two */
+html[data-stage] .search-row { position: relative; z-index: 2; }
+.hero :focus-visible { outline-color: currentColor; }
+.hero .hero-cloth { position: absolute; inset: 0; z-index: -4; }
+.hero-still { object-fit: cover; visibility: hidden; }
+.hero-still.is-before { visibility: visible; }
+/* Where the cloth cannot move, the next one still spreads from the place it was chosen */
+.hero-still.is-now { visibility: visible; z-index: 1; }
+.hero-still.is-before ~ .hero-still.is-now, .hero-still.is-now:has(~ .is-before) { animation: hero-spread 1000ms cubic-bezier(0.4, 0, 0.2, 1) backwards; }
+.hero-cloth canvas { z-index: 2; }
 
-.hero-title { position: absolute; z-index: -2; left: var(--margin); right: 0; top: 20px; display: grid; justify-items: start; font-size: var(--size); line-height: 1; letter-spacing: -0.02em; white-space: nowrap; overflow-wrap: normal; translate: calc(var(--px) * -14px) calc(var(--py) * -8px); }
-/* A window for each line, which the words rise into. The room below is for the tail of the p. */
-.hero-word { display: block; overflow: clip; padding: 0.06em 0.06em 0.2em; margin: -0.06em -0.06em -0.2em; }
-.hero-word > span { display: block; animation: hero-rise 1100ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--wait) + 80ms + var(--i, 0) * 110ms) backwards; }
+.hero-title { position: absolute; z-index: -3; left: var(--margin); top: calc(var(--over) + 12px); display: grid; justify-items: start; font-size: var(--size); font-stretch: 100%; line-height: 0.98; letter-spacing: -0.03em; white-space: nowrap; overflow-wrap: normal; translate: calc(var(--px) * -14px) calc(var(--py) * -8px); }
+/* A window for each line, which the words rise into. The room below is for the tail of the y. */
+.hero-word { display: block; overflow: clip; padding: 0.06em 0.08em 0.24em; margin: -0.06em -0.08em -0.24em; }
+.hero-word > span { display: block; animation: hero-rise 1200ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--wait) + 80ms + var(--i, 0) * 130ms) backwards; }
 
-.hero-figure { --high: calc(var(--tall) * 0.98); position: absolute; z-index: -1; top: calc(24px + var(--size)); right: -3vw; height: var(--high); aspect-ratio: 695 / 1754; translate: calc(var(--px) * 18px) calc(var(--py) * 6px); }
-.hero-stand { position: absolute; inset: 0; animation: hero-enter 1200ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--wait) + 160ms) backwards; }
-.hero-floor { display: none; }
+.hero-figure { --high: calc(var(--tall) * 1.2); position: absolute; z-index: -2; top: calc(var(--over) + 12px + var(--size) * 1.12); right: -13vw; height: var(--high); aspect-ratio: 695 / 1754; translate: calc(var(--px) * 22px) calc(var(--py) * 8px); }
+.hero-stand { position: absolute; inset: 0; animation: hero-enter 1300ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--wait) + 180ms) backwards; }
 .hero-look { position: absolute; inset: 0; visibility: hidden; }
 .hero-look img { object-fit: contain; object-position: 50% 0; }
 .hero-look.is-before { visibility: visible; }
@@ -22,75 +35,88 @@
 .hero-look.is-now { visibility: visible; z-index: 1; }
 .hero-look.is-before ~ .hero-look.is-now, .hero-look.is-now:has(~ .is-before) { animation: hero-pour 900ms cubic-bezier(0.6, 0, 0.2, 1) backwards; }
 
-.hero-words { position: absolute; inset: calc(28px + var(--size) * 2) 0 0; padding-bottom: var(--s3); display: grid; grid-template-rows: 1fr auto auto; gap: var(--s2); justify-items: start; }
-.hero-say { display: contents; }
-.hero-line, .hero-go, .hero-piece { animation: fade 600ms ease-out calc(var(--wait) + 480ms) backwards; }
-.hero-piece { order: 1; width: 40vw; max-width: 240px; display: grid; gap: var(--s1); justify-items: start; animation-delay: calc(var(--wait) + 580ms); }
-.hero-go { order: 2; display: flex; gap: var(--s1); }
-.hero-go .btn { white-space: nowrap; }
-@media (max-width: 339.98px) { .hero-go .btn { padding-inline: var(--s2); } }
-.hero-line { width: 44vw; max-width: 300px; font-size: var(--text-m); line-height: 22px; }
-.hero-colours { display: flex; margin-left: -10px; }
-.hero-colours label { position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.petals { position: absolute; inset: 0; z-index: -2; pointer-events: none; perspective: 900px; color: var(--marigold); }
+.hero[data-look="Marigold"] .petals { color: var(--rani); }
+.petal { position: absolute; top: -60px; animation: petal-fall var(--t) linear var(--at) infinite; translate: calc(var(--px) * var(--near) * 46px) 0; }
+.petals-near { z-index: -1; }
+.petals-near .petal { filter: blur(1.5px); }
+.petal svg { display: block; width: 100%; height: auto; animation: petal-turn calc(var(--t) * 0.52) linear var(--at) infinite; }
+.petal path { fill: currentColor; } .petal .petal-fold { fill: var(--ink); opacity: 0.16; }
+.hero.is-away :is(.petal, .petal svg) { animation-play-state: paused; }
+@keyframes petal-fall { to { transform: translate3d(7vw, calc(var(--tall) + 200px), 0); } }
+@keyframes petal-turn { from { transform: rotateX(20deg) rotateY(0) rotateZ(0); } 50% { transform: rotateX(200deg) rotateY(150deg) rotateZ(70deg); } to { transform: rotateX(380deg) rotateY(360deg) rotateZ(0); } }
+
+.hero-words { position: absolute; inset: auto var(--margin) calc(clamp(32px, 6vw, 88px) + var(--s2)); display: grid; gap: var(--s2); justify-items: start; }
+.hero-line, .hero-go, .hero-piece { animation: fade 600ms ease-out calc(var(--wait) + 520ms) backwards; }
+.hero-piece { animation-delay: calc(var(--wait) + 640ms); }
+.hero-line { width: 43vw; max-width: 300px; line-height: 22px; order: -2; }
+.hero-piece { order: -1; width: 40vw; display: grid; gap: var(--s1); justify-items: start; }
+.hero-go { display: flex; gap: var(--s1); }
+.hero-go .btn { white-space: nowrap; padding-inline: var(--s3); }
+@media (max-width: 359.98px) { .hero-go .btn { padding-inline: var(--s2); } }
+/* On a phone it stands on the saree, so it is a full one */
+@media (max-width: 1023.98px) { .hero-go .btn-clear { background: var(--ink); border-color: var(--ink); color: var(--white); } }
+.hero-colours { display: flex; margin-left: -6px; }
+.hero-colours label { position: relative; width: 44px; height: 52px; display: grid; place-items: center; cursor: pointer; }
 .hero-colours input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.hero-colours .dot { width: 24px; height: 24px; border-color: var(--white); pointer-events: none; transition: scale var(--ease); }
-.hero-colours :checked + .dot { outline: 2px solid var(--white); outline-offset: 3px; }
-.hero-colours :focus-visible + .dot { outline: 3px solid var(--white); outline-offset: 5px; }
-.hero-link { display: grid; gap: 4px; }
-.hero-link > span:first-child { font-size: var(--text-s); line-height: 20px; }
+/* Snippets of the three cloths */
+.hero-colours .dot { width: 32px; height: 40px; border-radius: var(--turn-s); border: 1px solid var(--white); pointer-events: none; transition: translate 260ms var(--glide); }
+.hero-colours label:hover .dot { translate: 0 -3px; }
+.hero-colours :checked + .dot { outline: 2px solid currentColor; outline-offset: 3px; }
+.hero-colours :focus-visible + .dot { outline: 3px solid currentColor; outline-offset: 5px; }
+.hero-link { display: grid; }
 .hero-link > span:last-child { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .hero-link b { font-size: var(--text-l); }
 
-@keyframes hero-settle { from { transform: scale(1.07); } }
+@keyframes hero-spread { from { clip-path: circle(0 at var(--fx) var(--fy)); } to { clip-path: circle(150% at var(--fx) var(--fy)); } }
 @keyframes hero-rise { from { transform: translateY(128%); } }
-@keyframes hero-enter { from { opacity: 0; transform: translateX(28px); } }
+@keyframes hero-enter { from { opacity: 0; transform: translateX(48px) scale(1.03); } }
 @keyframes hero-pour { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
 
-/* While the intro is on the screen the first screen waits, and starts when the logo sets off. */
+/* While the introduction is on the screen the first screen waits, and starts when the logo sets off. */
 body:has(> .t2b-loader:not(.is-off, .is-landing, .is-done)) .hero * { animation-play-state: paused; }
-/* The logo crosses the place of the headline, so the headline lets it pass. */
-body:has(> .t2b-loader.is-landing) .hero { --wait: 260ms; }
+body:has(> .t2b-loader.is-landing) .hero { --wait: 240ms; }
 
-/* Leaving: the wall stays behind, the saree goes first */
+/* Leaving: the satin stays behind, the saree goes first */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .hero-wall, .hero-title, .hero-figure { animation: hero-far linear both; animation-timeline: view(); animation-range: exit; }
-    .hero-wall { --far: 14%; }
-    .hero-title { --far: 90px; }
-    .hero-figure { --far: 24px; }
+    .hero-cloth, .hero-title, .hero-figure { animation: hero-far linear both; animation-timeline: view(0px 0px); animation-range: exit; }
+    .hero-cloth { --far: 18%; }
+    .hero-title { --far: 130px; }
+    .hero-figure { --far: 30px; }
   }
 }
 @keyframes hero-far { to { transform: translateY(var(--far)); } }
+@media (prefers-reduced-motion: reduce) { .petals { display: none; } }
+
+/* What follows the first screen comes up over it, with the turned corner */
+.hero + section { position: relative; z-index: 1; margin-top: calc(-1 * clamp(32px, 6vw, 88px)); background: var(--white); border-radius: var(--turn-l); }
 
 /* A shop with its own products: the photo as it was taken, in a frame */
 .hero-own { height: auto; }
-.hero-own-in { display: grid; gap: var(--s4); padding-block: var(--s4) var(--s5); }
+.hero-own-in { display: grid; gap: var(--s4); max-width: 1600px; margin-inline: auto; padding: calc(var(--over) + var(--s4)) var(--margin) var(--s12); }
 .hero-own .hero-title { position: static; white-space: normal; font-size: clamp(48px, 14vw, 104px); }
-.hero-own .hero-say { width: auto; animation: none; }
+.hero-own .hero-say { display: grid; gap: var(--s3); justify-items: start; }
+.hero-own .hero-line { width: auto; }
 .hero-own-photo { display: grid; gap: var(--s1); width: min(100%, 320px); }
+.hero-own-photo .photo { border-radius: var(--turn-l); }
 .hero-own-name { display: flex; justify-content: space-between; gap: var(--s2); }
 @media (min-width: 768px) {
   .hero-own-in { grid-template-columns: minmax(0, 1fr) 300px; align-items: center; }
-  .hero-own .hero-say { display: grid; gap: var(--s3); justify-items: start; }
-  .hero-own .hero-title { width: auto; font-size: clamp(48px, 8.4vw, 120px); }
-}
-
-@media (min-width: 768px) {
-  .hero-figure { right: 8%; }
-  .hero-line { font-size: var(--text-l); line-height: 32px; }
+  .hero-own .hero-title { font-size: clamp(48px, 9vw, 150px); }
+  .hero-figure { right: 2%; }
+  .hero-line { font-size: var(--text-l); line-height: 28px; max-width: 340px; }
 }
 @media (min-width: 1024px) {
-  /* As tall as what is left of the window, but never so tall that the saree fills the space between the words.
-     The headline is one line across the screen: 5.75 and 1.25 letters-high wide, with the saree between them. All sizes follow from that. */
-  .hero { --row: min(100vw - 2 * var(--margin), 1560px); --tall: clamp(540px, min(100dvh - 32px - var(--header), 55vw), 900px); --size: calc((var(--row) - var(--tall) * 0.36) / 7); --high: calc(var(--tall) * 1.12); --wide: calc(var(--high) * 0.396); --mid: calc(50% + var(--size) * 2.255); }
-  .hero-wall img { object-position: 50% 100%; }
-  .hero-title { left: calc(50% - var(--row) / 2); right: auto; top: calc(var(--tall) * 0.29); width: var(--row); display: flex; justify-content: space-between; }
-  .hero-figure { --high: inherit; top: calc(var(--tall) * 0.045); right: auto; left: calc(var(--mid) - var(--wide) * 0.51); }
-  .hero-words { inset: auto 0 calc(var(--tall) * 0.085) calc(50% - var(--row) / 2); margin: 0; padding: 0; display: block; }
-  .hero-say { width: min(24vw, 400px); display: grid; gap: var(--s3); justify-items: start; }
-  .hero-line { width: auto; max-width: none; }
-  .hero-go { gap: var(--s2); }
-  .hero-piece { position: absolute; bottom: 0; left: calc(var(--mid) - (50% - var(--row) / 2) - var(--wide) * 0.5 - 216px); width: 200px; }
-  .hero-own-in { grid-template-columns: minmax(0, 1fr) 420px; gap: var(--s8); min-height: var(--tall); }
+  /* As tall as the window under the strip. The headline is as wide as leaves her shoulder free, and she stands from the head to the knee. */
+  .hero { --find: 0px; --tall: clamp(520px, min(100dvh - 32px - var(--header), 50vw), 900px); --size: min(13.4vw, var(--tall) * 0.33); --row: min(100vw - 2 * var(--margin), 1700px); --side: calc((100vw - var(--row)) / 2); }
+  .hero-title { left: var(--side); top: calc(var(--over) + var(--tall) * 0.06); line-height: 0.96; }
+  .hero-figure { --high: calc(var(--tall) * 1.62); top: calc(var(--over) - var(--tall) * 0.01); right: calc(var(--side) + var(--row) * 0.115); }
+  .hero-words { inset: auto var(--side) calc(clamp(32px, 6vw, 88px) + var(--tall) * 0.05); display: grid; grid-template-columns: 1fr auto; align-items: end; gap: var(--s3); }
+  .hero-line { width: min(30vw, 400px); max-width: none; order: 0; grid-column: 1; }
+  .hero-go { order: 0; grid-column: 1; gap: var(--s2); }
+  .hero-go .btn { padding-inline: var(--s4); }
+  .hero-piece { order: 0; grid-column: 2; grid-row: 1 / 3; width: min(13vw, 190px); }
+  .hero-own-in { grid-template-columns: minmax(0, 1fr) 420px; gap: var(--s8); min-height: calc(var(--tall) + var(--over)); }
   .hero-own-photo { width: 100%; }
 }

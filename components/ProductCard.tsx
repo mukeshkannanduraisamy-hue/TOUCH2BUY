@@ -42,12 +42,12 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
           {label && <span className="flag">{label}</span>}
         </div>
         {front && more.length > 0 && <p className="card-at" aria-hidden="true">{[front, ...more].map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>}
-        <WishButton id={p.id} name={p.name} />
         <PeekButton product={p} colour={colour} />
         {canBuy && !big && <AddButton product={p} colour={colour} />}
       </div>
       <div className="card-text">
         <h3><Link href={productHref(p, colour)} onClick={() => setOpened(true)}>{p.name}</Link></h3>
+        <WishButton id={p.id} name={p.name} />
         <div className="card-price"><Price product={p} />{p.rating && <p className="card-rate"><Icon name="star" full /><span className="sr">Rated </span>{p.rating.average}<span className="sr"> out of 5, from {reviewCount(p.rating)}</span></p>}</div>
         <ColourDots product={p} colour={colour} onPick={setPicked} />
         {big && canBuy && <p className="card-sizes">In stock: {Object.keys(p.stock[colour]).filter((s) => p.stock[colour][s] > 0).join(", ")}</p>}

@@ -1,26 +1,31 @@
 /* All colours used by the store live in this file. Nothing else may define a colour. */
 
-
 :root {
-  /* Palette */
+  /* The brand: rani pink, jamun and marigold on white. Jamun is the ink. */
   --white: #FFFFFF;
-  --ink: #1A1A1A;
-  --emerald: #0F5B4A;
+  --ink: #2E0A2A;
+  --rani: #C4004F;
+  --marigold: #F2A516;
+  --blush: #F4BFD0;
 
-  /* Tints of near-black */
-  --ink-secondary: #6B6B6B;
-  --line: #E5E5E5;
-  --soft: #F7F7F7;
-  --scrim: rgb(26 26 26 / 0.5);
+  /* Rani on jamun, where the deeper one would be lost */
+  --rani-bright: #FF3D86;
+  /* The satin of the first screen: what its folds show in the shade and in the light */
+  --rani-deep: #5E0030;
+  --marigold-deep: #C07400;
+  --marigold-bright: #FFCB57;
+  --blush-deep: #D98FA9;
 
-  /* The emerald wall of the first screen, before its picture has loaded */
-  --deep: #0B3A30;
+  /* Tints of jamun */
+  --ink-secondary: #6B5467;
+  --line: #E6DBE3;
+  --soft: #F8F3F7;
+  --scrim: rgb(46 10 42 / 0.6);
 
+  /* Sale prices */
+  --sale: var(--rani);
   /* The gold thread in the moving silk. Nowhere else */
   --zari: #C9A24B;
-
-  /* The single exception: sale prices only */
-  --sale: #B3261E;
 
   /* Product colour dots (exempt: they show the colour of the garment) */
   --dot-black: #1A1A1A;
@@ -37,11 +42,14 @@
   --dot-indigo: #33447A;
 
   /* Type */
-  --font-heading: var(--font-marcellus), "Times New Roman", serif;
-  --font-body: var(--font-figtree), "Helvetica Neue", Arial, sans-serif;
+  --font-heading: var(--font-kalnia), "Times New Roman", serif;
+  --font-body: var(--font-anek), "Helvetica Neue", Arial, sans-serif;
   --text-s: 13px;
   --text-m: 16px;
   --text-l: 20px;
+
+  /* Headlines are wide, as the logo is, where there is room for it */
+  --wide: 100%;
 
   /* Spacing: multiples of 8 */
   --s1: 8px;  --s2: 16px; --s3: 24px; --s4: 32px;  --s5: 40px;
@@ -50,15 +58,20 @@
   /* Grid */
   --margin: 16px;
   --gutter: 16px;
-  --section: 64px;
+  --section: 80px;
 
-  --radius: 4px;
+  /* The shape of the logo: a square of cloth with one turned corner. Everything else is square. */
+  --radius: 0px;
+  --turn-s: 0 12px 0 0;
+  --turn: 0 32px 0 0;
+  --turn-l: 0 clamp(56px, 11vw, 176px) 0 0;
+  --glide: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease: 200ms ease-out;
   --header: 56px;
   --bar: 56px;
 }
 
 @media (min-width: 1024px) {
-  :root { --margin: 48px; --gutter: 24px; --section: 96px; --header: 80px; --bar: 0px; }
+  :root { --wide: 104%; --margin: 48px; --gutter: 24px; --section: 128px; --header: 108px; --bar: 0px; }
 }
 @media (prefers-reduced-motion: reduce) { :root { --ease: 0ms; } }

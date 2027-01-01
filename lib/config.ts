@@ -1,6 +1,6 @@
 /* Store settings. Text in [brackets] is a placeholder until the owner supplies it. */
 export const store = {
-  /** The logo is a drawing (brand/logo). If the name changes, draw a new one. */
+  /** The logo is a drawing (brand/drawing.ts). If the name changes, draw a new one. */
   name: "TOUCH2BUY",
   /** The festival on the home page. Change it when the season changes. */
   season: "Pongal and Sankranti",
@@ -57,6 +57,10 @@ export const DEPARTMENTS: Department[] = [
   { name: "Men", whose: "Men’s", categories: ["Men’s kurtas", "Men’s shirts", "Men’s T-shirts", "Men’s trousers"] },
   { name: "Kids", whose: "Children’s", categories: ["Kids’ festive wear", "Kids’ everyday wear"] },
   { name: "Accessories", categories: ["Jewellery", "Bags"] },
+];
+/** Categories from several departments that shoppers look for together. Each is a link in the menu and a title on its list. */
+export const COLLECTIONS: { name: string; categories: string[] }[] = [
+  { name: "Ethnic wear", categories: ["Sarees", "Kurtas", "Lehengas", "Dupattas", "Men’s kurtas", "Kids’ festive wear"] },
 ];
 export const CATEGORIES = DEPARTMENTS.flatMap((d) => d.categories);
 export const OCCASIONS = ["Wedding", "Festive", "Office", "Casual", "Party"];

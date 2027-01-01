@@ -1,4 +1,4 @@
-import { CATEGORIES, DEPARTMENTS, OCCASIONS, type Department } from "./config.ts";
+import { CATEGORIES, COLLECTIONS, DEPARTMENTS, OCCASIONS, type Department } from "./config.ts";
 import { departmentHref, departmentOf, departmentsIn, departmentTitle } from "./departments.ts";
 import { inr, leadColour, percentOff, slugify } from "./format.ts";
 import { canBuild, slots } from "./outfit.ts";
@@ -10,7 +10,8 @@ export type MenuLink = { name: string; href: string };
 /** One department: its page, what is in it, and other ways through it. */
 export type MenuPart = MenuItem & { title: string; categories: MenuItem[]; occasions: MenuLink[]; fabrics: MenuLink[]; outfits: boolean };
 /** What the header and footer lead to. Nothing in it opens an empty page. */
-export type Menu = { parts: MenuPart[]; sale: boolean };
+export type Menu = { parts: MenuPart[]; /** What most people come for, one click away. The ones that are `wide` only where there is room. */ quick: (MenuLink & { wide?: boolean })[]; sale: boolean };
+const QUICK = ["Sarees", "Kurtas", "Dresses"];
 
 /* The piece that stands for each category, chosen so the row shows different colours, and not the saree that opens the home page. Any other product works too. */
 const FACE: Record<string, [id: string, colour: string]> = {
@@ -59,11 +60,23 @@ export function departmentMenu(products: Product[]): MenuPart[] {
   });
 }
 
-export const menuOf = (products: Product[]): Menu => ({ parts: departmentMenu(products), sale: products.some((p) => percentOff(p) >= 10) });
+/** Only what has something in it, and only when it is more than one category: otherwise its own link says it better. */
+const collectionsIn = (products: Product[]): MenuLink[] => COLLECTIONS.flatMap(({ name, categories }) => {
+  const stocked = CATEGORIES.filter((c) => categories.includes(c) && products.some((p) => p.category === c));
+  return stocked.length > 1 ? [{ name, href: `/shop?${stocked.map((c) => `category=${slugify(c)}`).join("&")}` }] : [];
+});
+
+/** `trending`: the home page shows what is ordered most. */
+export function menuOf(products: Product[], trending = false): Menu {
+  const parts = departmentMenu(products), known = parts.flatMap((p) => p.categories);
+  /* A shop with one department has its categories in the menu already. */
+  const alone = parts.length < 2, quick = alone ? [] : QUICK.flatMap((name) => known.find((c) => c.name === name) ?? []).map(({ name, href }, i) => ({ name, href, wide: i > 0 }));
+  return { parts, quick: [...quick, ...(alone ? [] : collectionsIn(products)), ...(trending ? [{ name: "Trending", href: "/#trending", wide: true }] : [])], sale: products.some((p) => percentOff(p) >= 10) };
+}
 
 /** Used when the products cannot be read: every department, so that error pages still lead somewhere. */
 const plain = (d: Department): MenuPart => ({
   name: d.name, title: departmentTitle(d), href: departmentHref(d), count: 0, from: "", occasions: [], fabrics: [], outfits: false,
   categories: d.categories.map((name) => ({ name, href: `/shop?category=${slugify(name)}`, count: 0, from: "" })),
 });
-export const plainMenu: Menu = { parts: DEPARTMENTS.map(plain), sale: true };
+export const plainMenu: Menu = { parts: DEPARTMENTS.map(plain), quick: [], sale: true };

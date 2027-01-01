@@ -19,7 +19,7 @@ function load() {
 /** Opens Razorpay's own payment window. Card and UPI details go to Razorpay and never touch this site. */
 export async function openRazorpay(pay: PayDetails): Promise<Success | null> {
   await load();
-  const brand = getComputedStyle(document.documentElement).getPropertyValue("--emerald").trim();
+  const brand = getComputedStyle(document.documentElement).getPropertyValue("--rani").trim();
   return new Promise((done) => {
     new window.Razorpay!({
       key: pay.key, order_id: pay.orderId, amount: pay.amount, currency: "INR", name: pay.store,

@@ -10,7 +10,7 @@ import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 
 /** The whole shop on phones and tablets, from any page. */
-export function MenuDrawer({ menu: { parts, sale } }: { menu: Menu }) {
+export function MenuDrawer({ menu: { parts, quick, sale } }: { menu: Menu }) {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const saved = useDeviceStore(wishStore).length, bag = useDeviceStore(bagStore).reduce((a, l) => a + l.qty, 0);
@@ -37,6 +37,7 @@ export function MenuDrawer({ menu: { parts, sale } }: { menu: Menu }) {
               </details>
             ))}
             <ul className="drawer-list">
+              {quick.map((l) => row(l.name, l.href))}
               {parts.some((p) => p.outfits) && row("Build an outfit", "/outfit")}
               {sale && row("Sale", "/shop?discount=10")}
             </ul>

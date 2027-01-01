@@ -1,11 +1,16 @@
 /* Cloth that moves, drawn by the graphics chip. Nothing is downloaded for it: folds, light, weave and pattern are all worked out here.
-   It is a drawing of silk, cotton or linen in general, never of one product, and the page says so.
+   Three of them are drawings of silk, cotton or linen in general, never of one product, and the page says so.
+   The other three are the plain satin behind the first screen, in the colours of the shop.
    It moves when something stirs it (coming into view, a scroll, a touch) and then comes to rest, and at rest nothing is worked out. */
 
 export const KINDS = ["Silk", "Cotton", "Linen"] as const;
-export type Kind = (typeof KINDS)[number];
-/** Colours come from tokens.css, by name. */
+export const STAGES = ["Rani", "Marigold", "Blush"] as const;
+export type Kind = (typeof KINDS)[number] | (typeof STAGES)[number];
+/** In the shader, 3 is the plain satin. */
+const number = (k: Kind) => { const i = (KINDS as readonly string[]).indexOf(k); return i < 0 ? 3 : i; };
+/** Colours come from tokens.css, by name: the cloth, what it shows in the light, and its pattern or its shade. */
 const COLOURS: Record<Kind, [base: string, across: string, motif: string]> = {
+  Rani: ["--rani", "--rani-bright", "--rani-deep"], Marigold: ["--marigold", "--marigold-bright", "--marigold-deep"], Blush: ["--blush", "--white", "--blush-deep"],
   Silk: ["--dot-maroon", "--dot-rust", "--zari"], Cotton: ["--dot-indigo", "--dot-indigo", "--white"], Linen: ["--dot-olive", "--dot-sage", "--dot-ivory"],
 };
 
@@ -14,7 +19,7 @@ in vec2 at; void main() { gl_Position = vec4(at, 0., 1.); }`;
 
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform vec2 size; uniform float time, wipe; uniform ivec2 kinds; uniform vec3 tones[6]; uniform vec3 touch[4]; uniform vec3 press; uniform vec2 light;
+uniform vec2 size, from; uniform float time, wipe; uniform ivec2 kinds; uniform vec3 tones[6]; uniform vec3 touch[4]; uniform vec3 press; uniform vec2 light;
 out vec4 colour;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -36,6 +41,13 @@ float height(vec2 p, int kind) {
     q.x += .06 * sin(q.y * 3.7 - t * .8) + .07 * noise(q * 2. + t * .1);
     float a = sin(q.x * 11. + t * .25), b = sin(q.x * 23. - q.y * 5. + t * .7);
     h = .044 * (a + .30 * a * a) + .013 * b + .012 * sin(q.y * 7. + q.x * 5. - t * .6) + .006 * noise(q * 10. + t * .15);
+  } else if (kind == 3) {
+    /* Satin gathered far above the right corner, so its folds open out across the screen */
+    vec2 q = p - vec2(1.16, -.40); float far = length(q), a = atan(q.x, q.y);
+    a += .060 * sin(far * 4.6 + t * .22) + .11 * noise(q * vec2(1.7, 2.1) + t * .035) + .018 * sin(far * 11. - t * .3 + a * 5.);
+    float wide = sin(a * 17. + .2 + t * .05), mid = sin(a * 37. + sin(far * 3. + t * .16) * 1.5 + 1.9), fine = sin(a * 71. + far * 7. - t * .2);
+    h = far * (.050 * (wide + .42 * wide * wide) + .0165 * mid * (1.3 + wide) + .0040 * fine);
+    h += .026 * noise(q * 3.1 + vec2(t * .05, 4.)) - .012 * sin(far * 8. - a * 9. + t * .15);
   } else {
     vec2 q = turn(-.16) * p;
     float a = sin(q.x * 8.4 + .3 * sin(t * .5) + noise(q * 1.5 + t * .05) * 2.6);
@@ -117,6 +129,12 @@ vec3 cloth(vec2 p, int slot) {
   } else if (kind == 1) {
     float w = .88 + .14 * fibre.x + .10 * fibre.y;
     c = mix(base * vec3(.62, .84, .72), motif * vec3(.86, .85, .80), m) * w * (.08 + 1.20 * max(0., lit * .92 + .04)) * mix(.40, 1., low);
+  } else if (kind == 3) {
+    /* Words stand on it, so it keeps to its own colours: its shade in the folds, its light on the ridges, and nothing beyond them */
+    float body = smoothstep(.10, .80, lit * .84 + .10), sheen = .80 * pow(over, 20.) + .46 * pow(down, 42.);
+    c = mix(motif, base, body * mix(.34, 1., low));
+    c = mix(c, across, clamp(sheen * (.94 + .12 * fibre.y) * mix(.08, 1., low), 0., .72));
+    return c;
   } else {
     /* Flax is uneven: thick and thin threads show both ways */
     float a = noise(vec2(uv.x * 330., uv.y * 9.)), b = noise(vec2(uv.x * 7., uv.y * 330.)), k = noise(vec2(uv.x * 140., uv.y * 3.));
@@ -129,6 +147,14 @@ vec3 cloth(vec2 p, int slot) {
 
 void main() {
   vec2 p = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / size.x;
+  if (kinds.y == 3) {
+    /* It fills its place as a picture 16 by 9 would, so the still one underneath fits it exactly. The next colour runs out from where it was asked for. */
+    float across = max(size.x, size.y * 16. / 9.); p = (p * size.x - size * .5) / across + vec2(.5, .28125);
+    float d = distance(p, from) - wipe * 1.35 + .03 * sin(atan(p.y - from.y, p.x - from.x) * 5. + time * 2.) * wipe;
+    vec3 c = wipe < 1. && d > 0. ? cloth(p, 0) : cloth(p, 1);
+    if (wipe < 1.) c *= 1. - .35 * smoothstep(.06, 0., abs(d));
+    colour = vec4(pow(c, vec3(1. / 2.2)), 1.); return;
+  }
   float line = wipe * (size.y / size.x + .12) - .06 + .018 * sin(p.x * 7. + time);
   /* The next cloth comes down over the one before */
   vec3 c = p.y < line ? cloth(p, 1) : cloth(p, 0);
@@ -145,7 +171,7 @@ function tone(name: string) {
   return [1, 3, 5].map((i) => linear(parseInt(full.slice(i, i + 2), 16)));
 }
 
-export type ClothView = { /** Uncovers another cloth. */ show(kind: Kind): void; /** A gust: 0 to 1. */ stir(strength: number): void; /** A touch, in parts of the width from the top left. */ touch(x: number, y: number): void; /** The mouse over it, or null when it leaves. */ hold(at: { x: number; y: number } | null): void; pause(paused: boolean): void; end(): void };
+export type ClothView = { /** Uncovers another cloth. Satin spreads from a place, in parts of the width from the top left. */ show(kind: Kind, at?: { x: number; y: number }): void; /** A gust: 0 to 1. */ stir(strength: number): void; /** A touch, in parts of the width from the top left. */ touch(x: number, y: number): void; /** The mouse over it, or null when it leaves. */ hold(at: { x: number; y: number } | null): void; pause(paused: boolean): void; end(): void };
 
 /** Draws on this canvas. Gives null when the browser cannot, so that whatever lies under it stays visible. `onStop` is called if it has to give up later. */
 export async function weave(canvas: HTMLCanvasElement, first: Kind, onStop: () => void): Promise<ClothView | null> {
@@ -163,21 +189,29 @@ export async function weave(canvas: HTMLCanvasElement, first: Kind, onStop: () =
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(gl.getAttribLocation(program, "at")); gl.vertexAttribPointer(gl.getAttribLocation(program, "at"), 2, gl.FLOAT, false, 0, 0);
   const u = (name: string) => gl.getUniformLocation(program, name);
-  const at = { size: u("size"), time: u("time"), wipe: u("wipe"), kinds: u("kinds"), tones: u("tones"), touch: u("touch"), press: u("press"), light: u("light") };
+  const at = { size: u("size"), time: u("time"), wipe: u("wipe"), kinds: u("kinds"), tones: u("tones"), touch: u("touch"), press: u("press"), light: u("light"), from: u("from") };
 
-  let from = first, to = first, wipe = 1, time = 4, energy = 0, frame = 0, last = 0, paused = false, over = false;
+  let from = first, to = first, origin = { x: 0.5, y: 0.3 }, wipe = 1, time = 4, energy = 0, frame = 0, last = 0, paused = false, over = false;
   const touches = Array.from({ length: 4 }, () => ({ x: 0, y: 0, age: 9 }));
   const press = { x: 0.5, y: 0.5, z: 0, toX: 0.5, toY: 0.5, toZ: 0 };
   /* Sharp where the device can keep up. Slow frames take a step down, and on the last step it stands still. */
-  const steps = [Math.min(devicePixelRatio || 1, 1.5), 1, 0.7].filter((s, i, all) => !i || s < all[i - 1]);
+  /* Satin covers the whole screen and has no pattern, so it needs fewer dots, and it takes longer to come to rest. */
+  const satin = number(first) === 3;
+  const steps = (satin ? [Math.min(devicePixelRatio || 1, 1), 0.7, 0.5] : [Math.min(devicePixelRatio || 1, 1.5), 1, 0.7]).filter((s, i, all) => !i || s < all[i - 1]);
   let step = 0, slow = 0, still = false;
 
+  /* Satin fills its place as a picture 16 by 9 would, so a place on the screen is another place on the cloth. */
+  const onCloth = (x: number, y: number) => {
+    if (number(to) < 3) return { x, y };
+    const w = canvas.clientWidth, h = canvas.clientHeight, across = Math.max(w, h * 16 / 9);
+    return { x: (x * w - w / 2) / across + 0.5, y: (y * w - h / 2) / across + 0.28125 };
+  };
   const paint = () => {
     const w = Math.max(1, Math.round(canvas.clientWidth * steps[step])), h = Math.max(1, Math.round(canvas.clientHeight * steps[step]));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     gl.viewport(0, 0, w, h);
     gl.uniform2f(at.size, w, h); gl.uniform1f(at.time, time); gl.uniform1f(at.wipe, wipe);
-    gl.uniform2i(at.kinds, KINDS.indexOf(from), KINDS.indexOf(to));
+    gl.uniform2i(at.kinds, number(from), number(to)); gl.uniform2f(at.from, origin.x, origin.y);
     gl.uniform3fv(at.tones, [from, to].flatMap((k) => COLOURS[k].flatMap(tone)));
     gl.uniform3fv(at.touch, touches.flatMap((t) => [t.x, t.y, t.age]));
     gl.uniform3f(at.press, press.x, press.y, press.z); gl.uniform2f(at.light, press.z * (press.x - 0.5) * 2, press.z * (press.y - 0.5) * 2);
@@ -188,7 +222,7 @@ export async function weave(canvas: HTMLCanvasElement, first: Kind, onStop: () =
     last = now;
     if (gap > 45) slow += 1; else slow = Math.max(0, slow - 0.5);
     if (slow > 12) { slow = 0; if (step < steps.length - 1) step += 1; else still = true; }
-    energy *= Math.exp(-dt * 0.75); time += dt * (0.12 + 2.1 * energy) * Math.min(1, energy * 8);
+    energy *= Math.exp(-dt * (satin ? 0.28 : 0.75)); time += dt * (0.12 + (satin ? 1.5 : 2.1) * energy) * Math.min(1, energy * 8);
     touches.forEach((t) => { t.age += dt; });
     const ease = 1 - Math.exp(-dt * 7);
     press.x += (press.toX - press.x) * ease; press.y += (press.toY - press.y) * ease; press.z += (press.toZ - press.z) * ease;
@@ -205,10 +239,10 @@ export async function weave(canvas: HTMLCanvasElement, first: Kind, onStop: () =
   sized.observe(canvas);
 
   return {
-    show(kind) { if (kind === to) return; from = wipe > 0.5 ? to : from; to = kind; wipe = 0; energy = Math.max(energy, 0.6); go(); },
+    show(kind, at) { if (kind === to) return; if (at) origin = onCloth(at.x, at.y); from = wipe > 0.5 ? to : from; to = kind; wipe = 0; energy = Math.max(energy, 0.6); go(); },
     stir(strength) { energy = Math.min(1, Math.max(energy, strength)); go(); },
-    touch(x, y) { const t = touches.reduce((a, b) => (b.age > a.age ? b : a)); t.x = x; t.y = y; t.age = 0; energy = Math.max(energy, 0.35); go(); },
-    hold(p) { if (p) { if (press.z < 0.02) { press.x = p.x; press.y = p.y; } press.toX = p.x; press.toY = p.y; } press.toZ = p ? 1 : 0; go(); },
+    touch(x0, y0) { const { x, y } = onCloth(x0, y0), t = touches.reduce((a, b) => (b.age > a.age ? b : a)); t.x = x; t.y = y; t.age = 0; energy = Math.max(energy, 0.35); go(); },
+    hold(at) { const p = at && onCloth(at.x, at.y); if (p) { if (press.z < 0.02) { press.x = p.x; press.y = p.y; } press.toX = p.x; press.toY = p.y; } press.toZ = p ? 1 : 0; go(); },
     pause(p) { paused = p; if (p) { cancelAnimationFrame(frame); frame = 0; } else go(); },
     end() { over = true; cancelAnimationFrame(frame); sized.disconnect(); canvas.removeEventListener("webglcontextlost", lost); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };

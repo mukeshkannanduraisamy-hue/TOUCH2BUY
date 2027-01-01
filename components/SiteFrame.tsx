@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getProducts } from "@/lib/catalogue";
+import { getProducts, getTrending } from "@/lib/catalogue";
 import { store } from "@/lib/config";
 import { GUIDES } from "@/lib/sizes";
 import { inr, plural } from "@/lib/format";
@@ -15,9 +15,9 @@ import { TabBar } from "./TabBar";
 async function getMenu(): Promise<{ menu: Menu; samples: boolean; messages: Message[] }> {
   const always: Message[] = [{ text: `Free delivery over ${inr(store.freeDeliveryOver)}`, href: "/shipping" }, { text: `${store.returnDays} days to return or exchange`, href: "/returns" }];
   try {
-    const products = await getProducts();
+    const [products, ordered] = await Promise.all([getProducts(), getTrending()]);
     const { count, most } = offersIn(products), fresh = products.filter((p) => p.newRank).length;
-    return { menu: menuOf(products), samples: products.some((p) => p.drawn), messages: [always[0], ...(count ? [{ text: `Up to ${most}% off ${plural(count, "piece", "pieces")}`, href: "/shop?discount=10" }] : []), ...(fresh ? [{ text: `${plural(fresh, "new piece", "new pieces")} to see`, href: "/shop?sort=new" }] : []), always[1]] };
+    return { menu: menuOf(products, ordered.filter((id) => products.some((p) => p.id === id)).length > 3), samples: products.some((p) => p.drawn), messages: [always[0], ...(count ? [{ text: `Up to ${most}% off ${plural(count, "piece", "pieces")}`, href: "/shop?discount=10" }] : []), ...(fresh ? [{ text: `${plural(fresh, "new piece", "new pieces")} to see`, href: "/shop?sort=new" }] : []), always[1]] };
   } catch { return { menu: plainMenu, samples: false, messages: always }; }
 }
 
@@ -66,7 +66,8 @@ function Footer({ menu: { parts, sale } }: { menu: Menu }) {
           <p><b className="block">Grievance officer</b>{b.grievance.map((line) => <span key={line} className="block">{line}</span>)}</p>
         </div>
       </div>
-      <div className="wrap foot-end"><p className="logo"><Brand /></p><p>© 2026 {store.name}. Text in [brackets] is a placeholder.</p><p>UPI, cards, net banking and Cash on Delivery</p></div>
+      <div className="wrap foot-end"><p>© 2026 {store.name}. Text in [brackets] is a placeholder.</p><p>UPI, cards, net banking and Cash on Delivery</p></div>
+      <p className="logo foot-logo"><Brand /></p>
     </footer>
   );
 }

@@ -1,208 +1,285 @@
-/* The saree rail: one picture, and a strip over each saree that leads to it. The picture always hangs from the top and fills the space.
-   On a phone it starts at the first saree and slides sideways. On a tablet its right side meets the edge of the screen.
-   --tall is the picture, which keeps each saree wide enough for a finger. On a phone the foot of it is cut off, so that the button below shows. */
-.saree-rail { --tall: 440px; position: relative; height: 336px; background: var(--line); overflow: hidden; }
+/* The home page under the first screen. Each part has its own way of showing things; the ones that stand out have a colour of the brand to themselves. */
+
+/* Categories: panels side by side, like lengths of cloth on a shelf. The one that is pointed at opens, and the others make room.
+   The photo keeps its size, so the panel uncovers it. On a phone they lie in a row that is swiped, and turn in space as they pass. */
+#categories { padding-top: calc(var(--section) / 1.5); }
+.panels { display: flex; gap: var(--s1); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 var(--margin); scroll-padding-inline: var(--margin); }
+.panels li { flex: 0 0 66vw; scroll-snap-align: start; }
+.panels a { position: relative; display: block; height: 88vw; max-height: 520px; overflow: clip; border-radius: var(--turn); background: var(--soft); }
+.panels .photo { position: absolute; inset: 0; aspect-ratio: auto; }
+.panels .photo img { object-position: 50% 15%; transition: scale 900ms var(--glide); }
+/* The name stands in a corner cut out of the photo */
+.panel-name { position: absolute; left: 0; bottom: 0; background: var(--white); border-radius: 0 20px 0 0; padding: 12px 24px 0 0; display: grid; }
+.panel-name b { font: 400 30px/34px var(--font-heading); letter-spacing: -0.01em; white-space: nowrap; }
+.panel-name > span { font-size: var(--text-s); color: var(--ink-secondary); white-space: nowrap; }
+
+.arrivals-head { padding-inline: var(--margin); }
+.arrivals-head p { margin-top: var(--s1); }
+.arrivals-head p, .featured-text p { max-width: 52ch; }
+.arrivals-head > .link { display: inline-flex; min-height: 44px; align-items: center; }
+.arrivals-head > .btn { margin-top: var(--s2); }
+.rail { display: grid; grid-auto-flow: column; grid-auto-columns: 62vw; gap: var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--margin); padding: var(--s3) var(--margin) var(--s2); scrollbar-width: none; }
+.rail > * { scroll-snap-align: start; }
+
+/* New arrivals: the row bends away at both ends, as if it stood in a half circle round the viewer */
+@supports (animation-timeline: view(inline)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .flow .rail > *, .panels li { animation: bend linear both; animation-timeline: view(inline); animation-range: cover; }
+    .flow .rail, .panels { perspective: 1100px; }
+    .flow .rail { scroll-snap-type: x proximity; }
+  }
+}
+@keyframes bend {
+  from { transform: translateZ(-160px) rotateY(-38deg); transform-origin: 0 50%; }
+  22%, 78% { transform: none; }
+  22% { transform-origin: 0 50%; } 78% { transform-origin: 100% 50%; }
+  to { transform: translateZ(-160px) rotateY(38deg); transform-origin: 100% 50%; }
+}
+
+/* The festival: marigold, with the rail of sarees coming in from the right */
+.banner { position: relative; margin-top: calc(var(--section) / 2); background: var(--marigold); overflow: clip; }
+.banner-text { display: grid; gap: var(--s2); justify-items: start; padding: var(--s8) var(--margin) var(--s4); }
+.banner h2 { font-size: clamp(44px, 12.6vw, 72px); line-height: 1; letter-spacing: -0.02em; }
+.banner-text p { max-width: 34ch; }
+.btn-ink { background: var(--ink); border-color: var(--ink); }
+.btn-ink::before { background: var(--rani); }
+@media (hover: hover) { .btn-ink:hover:not(:disabled) { border-color: var(--rani); } }
+/* One picture, and a strip over each saree that leads to it. The picture always hangs from the top and fills the space.
+   On a phone it starts at the first saree and slides sideways. --tall is the picture, which keeps each saree wide enough for a finger. */
+.saree-rail { --tall: 440px; position: relative; height: 380px; margin-left: var(--margin); background: var(--line); border-radius: 0; overflow: hidden; }
 .saree-scroll { height: 100%; overflow: auto hidden; scrollbar-width: none; }
-.saree-photo { position: relative; width: calc(var(--tall) * 2); height: var(--tall); margin-left: max(var(--tall) * -0.785, 100vw - var(--tall) * 2); }
+.saree-photo { position: relative; width: calc(var(--tall) * 2); height: var(--tall); margin-left: calc(var(--tall) * -0.785); }
 .saree-photo img { object-fit: cover; object-position: 0 0; }
 .saree-photo li { position: absolute; inset: 0 auto 0 var(--from); width: var(--wide); }
 .saree-photo a { position: absolute; inset: 0; }
 .saree-photo a:focus-visible { outline-offset: -3px; background: none; }
-.saree-photo i { position: absolute; top: var(--dot); left: 50%; width: 24px; height: 24px; margin: -12px; border-radius: 50%; border: 7px solid var(--white); background: var(--emerald); outline: 1px solid var(--ink); transition: background-color var(--ease); }
+/* The mark on a photo: a snippet of cloth */
+.saree-photo i, .spot i { border-radius: 0 9px 0 0; border: 7px solid var(--white); background: var(--rani); outline: 1px solid var(--ink); transition: background-color var(--ease), scale 260ms var(--glide); }
+.saree-photo i { position: absolute; top: var(--dot); left: 50%; width: 24px; height: 24px; margin: -12px; }
 .saree-photo li:has(:focus-visible, .is-picked) { z-index: 3; }
-.swing { position: absolute; left: 50%; top: calc(var(--dot) + 24px); width: 144px; margin-left: -72px; background: var(--white); border: 1px solid var(--ink); padding: var(--s1); font-size: var(--text-s); line-height: 16px; opacity: 0; visibility: hidden; transition: opacity var(--ease), visibility var(--ease); }
-.swing b { display: block; margin-top: 4px; }
+.swing, .spot span { position: absolute; left: 50%; background: var(--white); color: var(--ink); border-radius: var(--turn-s); padding: 10px 12px; font-size: var(--text-s); line-height: 17px; opacity: 0; visibility: hidden; transition: opacity var(--ease), visibility var(--ease); }
+.swing { top: calc(var(--dot) + 20px); width: 152px; margin-left: -76px; }
+.swing b, .spot span b { display: block; margin-top: 2px; font-size: var(--text-m); line-height: 20px; }
 .saree-photo :is(a:focus-visible, .is-picked) .swing { opacity: 1; visibility: visible; }
 .saree-photo :is(a:focus-visible, .is-picked) i { background: var(--ink); }
-.banner-text { display: grid; gap: var(--s2); justify-items: start; padding-block: var(--s3); }
-.banner .btn { margin-top: var(--s1); }
-
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3) var(--s1); }
-.tiles a { display: block; }
-.tiles b { display: block; font-weight: 400; margin-top: var(--s1); }
-.tiles a > span { font-size: var(--text-s); color: var(--ink-secondary); }
-.tiles .photo span { left: var(--s1); bottom: var(--s1); }
-.tiles .photo img { transition: scale 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
-@media (hover: hover) { .tiles a:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; } .tiles a:hover .photo img { scale: 1.05; } }
-/* Sarees lead: on a phone across the whole width, on a computer as tall as two rows of the others */
-.tile-large { grid-column: 1 / -1; }
-.tile-large .photo { aspect-ratio: 1; }
-.tile-large .photo img { object-position: 50% 12%; }
-.tile-large b { font: 400 28px/32px var(--font-heading); }
 
 /* Kites above the festival's headline. They rise as the page scrolls, each at its own speed, and drift with the mouse. */
 .sky { position: absolute; inset: 0; pointer-events: none; --px: 0; --py: 0; }
-/* Below this the headline stands too high for them */
 @media (max-width: 1279px) { .sky { display: none; } }
-.kite { position: absolute; translate: calc(var(--px) * var(--near) * -16px) calc(var(--py) * var(--near) * -10px); }
-.kite svg { display: block; width: 100%; height: auto; overflow: visible; rotate: calc(var(--turn) + var(--px) * var(--near) * 5deg); transform-origin: 50% 25%; }
-.kite path { fill-opacity: 0.94; }
+.kite { position: absolute; translate: calc(var(--px) * var(--near) * -26px) calc(var(--py) * var(--near) * -16px); }
+.kite svg { display: block; width: 100%; height: auto; overflow: visible; rotate: calc(var(--turn) + var(--px) * var(--near) * 6deg); transform-origin: 50% 25%; }
 .kite :is(.kite-line, .kite-stick) { fill: none; stroke: var(--ink); stroke-width: 0.8; vector-effect: non-scaling-stroke; opacity: 0.55; }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) { .kite { animation: kite linear both; animation-timeline: view(); animation-range: cover; } }
 }
-@keyframes kite { from { transform: translateY(calc(var(--near) * 36px)); } to { transform: translateY(calc(var(--near) * -90px)); } }
+@keyframes kite { from { transform: translateY(calc(var(--near) * 90px)); } to { transform: translateY(calc(var(--near) * -140px)); } }
 
-.arrivals-head { padding-inline: var(--margin); }
-.arrivals-head p { margin-top: var(--s1); }
-.arrivals-head p, .featured-text p { max-width: 56ch; }
-.arrivals-head .link { display: inline-flex; min-height: 44px; align-items: center; }
-.rail { display: grid; grid-auto-flow: column; grid-auto-columns: 62vw; gap: var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--margin); padding: var(--s1) var(--margin) var(--s2); scrollbar-width: thin; scrollbar-color: var(--ink-secondary) var(--white); }
-.rail > * { scroll-snap-align: start; }
-
-.occ-list { margin-top: var(--s2); border-top: 1px solid var(--line); }
-.occ-list a { display: grid; grid-template-columns: 56px 1fr auto; gap: var(--s2); align-items: center; padding-block: var(--s1); border-bottom: 1px solid var(--line); }
-.occ-list b { font: 400 24px/32px var(--font-heading); }
+/* Occasions: names as large as headlines */
+.occ-list { margin-top: var(--s3); }
+.occ-list a { display: grid; grid-template-columns: 64px 1fr auto; gap: var(--s2); align-items: center; padding-block: var(--s1); border-bottom: 1px solid var(--line); }
+.occ-list b { font: 400 34px/40px var(--font-heading); letter-spacing: -0.01em; }
 .occ-list a > span { font-size: var(--text-s); color: var(--ink-secondary); }
+.occ-thumb { aspect-ratio: 1; border-radius: 0 16px 0 0; }
+.occ-thumb img { object-position: 50% 12%; }
 .occ-photo { display: none; }
 
-.featured { background: var(--soft); margin-block: calc(var(--section) / 2); }
-.featured-photo { position: relative; container-type: size; aspect-ratio: 1; overflow: hidden; }
+/* On sale: rani, and the price words in white */
+.offers { --sale: var(--white); --ink-secondary: var(--blush); background: var(--rani); color: var(--white); margin-block: calc(var(--section) / 2); padding-block: var(--s8) var(--s6); }
+.offers :focus-visible { outline-color: var(--white); }
+.offers-most { display: block; font-size: clamp(60px, 17.4vw, 96px); line-height: 0.92; letter-spacing: -0.03em; }
+.offers .arrivals-head p { margin-top: var(--s2); }
+.offers .heart[aria-pressed="true"] .icon { fill: var(--white); stroke: var(--white); }
+.offers .heart .is-beat::after { border-color: var(--white); }
+.offers .dot { border-color: var(--white); }
+.offers .dots :is(:checked, :focus-visible) + .dot { outline-color: var(--white); }
+.offers :is(.glance, .quick, .popover, .size) { color: var(--ink); }
+.offers .popover { --sale: var(--rani); --ink-secondary: #6B5467; }
+
+/* The edit: the photo, and a card with what is in it over its edge */
+.featured { position: relative; margin-block: calc(var(--section) / 2); }
+.featured-photo { position: relative; container-type: size; aspect-ratio: 1; overflow: hidden; border-radius: var(--turn-l); }
 .photo-feature { aspect-ratio: auto; height: 100%; }
 /* Fills its frame and keeps its own shape, so a mark placed in percent stays on its piece however the photo is cropped. */
 .scene { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); }
 .spot { position: absolute; margin: -22px; }
-.spot i { width: 28px; height: 28px; border-radius: 50%; border: 8px solid var(--white); background: var(--emerald); outline: 1px solid var(--ink); transition: background-color var(--ease); }
-.spot span { position: absolute; top: 44px; left: 50%; width: 176px; margin-left: -88px; background: var(--white); border: 1px solid var(--ink); padding: var(--s1); font-size: var(--text-s); line-height: 16px; opacity: 0; visibility: hidden; transition: opacity var(--ease), visibility var(--ease); }
-.spot span b { display: block; margin-top: 4px; }
+.spot i { width: 30px; height: 30px; border-width: 9px; }
+.spot span { top: 44px; width: 184px; margin-left: -92px; }
 .spot[data-spot="p30"] span { top: auto; bottom: 44px; }
 .spot:focus-visible { z-index: 2; }
 .spot:focus-visible span { opacity: 1; visibility: visible; }
 .featured .actions { align-items: center; }
 .featured .actions .link { display: inline-flex; align-items: center; min-height: 44px; }
-.featured-text { padding: var(--s4) var(--margin) var(--s5); display: grid; gap: var(--s2); justify-items: start; align-content: center; }
+.featured-text { position: relative; background: var(--white); margin: calc(-1 * var(--s6)) var(--margin) 0 0; border-radius: var(--turn); padding: var(--s4) var(--margin) var(--s3); display: grid; gap: var(--s2); justify-items: start; align-content: center; }
 .featured-text ul { width: 100%; }
+.featured .row-item > a { grid-template-columns: 64px 1fr; }
+
+/* Trending: a real order, so the numbers are as large as the photos, and the photos stand in front of them */
+.ranked .rail { grid-auto-columns: 74vw; }
+.rank { position: relative; padding-left: 21vw; }
+.rank > b { position: absolute; left: 0; top: 18vw; font: 400 46vw/0.8 var(--font-heading); font-stretch: 100%; letter-spacing: -0.06em; color: var(--rani); }
 
 /* What each cloth is like */
-.cloth { background: var(--deep); color: var(--white); margin-block: calc(var(--section) / 2); padding-block: calc(var(--section) / 1.5); }
+.cloth { background: var(--ink); color: var(--white); margin-block: calc(var(--section) / 2); padding-block: calc(var(--section) / 1.5); }
 .cloth :focus-visible { outline-color: var(--white); }
 .cloth-list { display: grid; grid-auto-flow: column; grid-auto-columns: min(78vw, 340px); gap: var(--gutter); margin: var(--s3) calc(-1 * var(--margin)) 0; padding-inline: var(--margin); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--margin); scrollbar-width: none; }
 .cloth-list li { scroll-snap-align: start; display: grid; gap: var(--s1); align-content: start; justify-items: start; }
 .cloth-list li > .only-mobile { width: 100%; }
-.cloth-head > p { display: none; font-size: var(--text-s); line-height: 20px; max-width: 48ch; margin-top: var(--s1); }
+.cloth-head > p { display: none; line-height: 22px; max-width: 48ch; margin-top: var(--s1); }
 .cloth:has(.is-live) .cloth-head > p { display: block; }
 /* Once the cloth moves, the piece made of it stands in the corner */
 .moving { position: relative; overflow: hidden; }
 .moving canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 500ms ease-out; }
 .is-live canvas { opacity: 1; }
-.cloth-stage.only-mobile { aspect-ratio: 3 / 4; }
-.cloth .is-live > .photo { position: absolute; inset: auto auto var(--s2) var(--s2); width: 27%; border: 3px solid var(--white); }
-.cloth-list h3 { font: 400 40px/48px var(--font-heading); margin-top: var(--s1); }
-.cloth-list .btn { margin-top: var(--s1); padding-inline: var(--s2); }
+.cloth-stage.only-mobile { aspect-ratio: 3 / 4; border-radius: var(--turn); }
+.cloth .is-live > .photo { position: absolute; inset: auto auto 0 0; width: 30%; border: solid var(--ink); border-width: var(--s1) var(--s1) 0 0; border-radius: 0 24px 0 0; }
+.cloth-list h3 { font: 400 52px/56px var(--font-heading); letter-spacing: -0.02em; margin-top: var(--s1); }
+.cloth-list .btn { margin-top: var(--s1); padding-inline: var(--s3); }
 
 .best-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--gutter); }
 .card-big { grid-column: 1 / -1; }
 .card-big .card-text { display: grid; justify-items: start; }
-.card-big h3 { font: 400 24px/32px var(--font-heading); }
+.card-big h3 { font: 400 28px/34px var(--font-heading); letter-spacing: -0.01em; }
 /* Phones and tablets: the best seller beside its picture, so the block is no taller than one screen */
 @media (max-width: 1023.98px) { .card-big { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-items: center; } }
+@media (max-width: 599.98px) { .card-big h3 { font-size: 22px; line-height: 27px; } }
 .card-big .btn { position: relative; z-index: 2; margin-top: var(--s2); }
 .card-sizes { color: var(--ink-secondary); }
 
+.reviews { background: var(--blush); margin-block: calc(var(--section) / 2); padding-block: var(--s8); --ink-secondary: var(--ink); }
+.reviews .link { color: inherit; }
 .rev-grid { display: grid; gap: var(--s4); }
 .rev { display: grid; grid-template-columns: 96px 1fr; gap: var(--s2); }
+.rev .photo { border-radius: 0 20px 0 0; }
 .rev .photo span { left: var(--s1); bottom: var(--s1); right: var(--s1); }
 .stars { display: flex; align-items: center; gap: var(--s1); font-size: var(--text-s); line-height: 24px; }
-.rev figcaption { margin-top: var(--s1); font-size: var(--text-s); color: var(--ink-secondary); }
-
+.rev figcaption { margin-top: var(--s1); font-size: var(--text-s); }
 .rev figcaption .link { display: inline-flex; align-items: center; min-height: 44px; line-height: 20px; }
 
-.trust { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3) var(--gutter); border-top: 1px solid var(--line); padding-top: var(--s4); }
+.trust { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--gutter); padding-top: var(--s4); }
 .trust li { display: grid; gap: var(--s1); align-content: start; }
-.trust h3 { font-weight: 600; }
+.trust .icon { width: 28px; height: 28px; color: var(--rani); }
+.trust h3 { font: 400 22px/28px var(--font-heading); }
 .trust p { font-size: var(--text-s); line-height: 20px; color: var(--ink-secondary); }
 
-/* Between a phone and a computer the large one stands beside the six others */
-@media (min-width: 600px) and (max-width: 1023px) {
-  .tiles-led { grid-template-columns: repeat(5, 1fr); column-gap: var(--s2); }
-  .tile-large { grid-column: 1 / 3; grid-row: 1 / 3; display: grid; }
-  .tile-large a { display: grid; grid-template-rows: 1fr auto auto; }
-  .tile-large .photo { aspect-ratio: auto; }
-}
-@media (min-width: 768px) { .rail { grid-auto-columns: 30vw; } .featured-photo { aspect-ratio: 4 / 3; } .saree-rail { --tall: 520px; height: var(--tall); } }
+@media (min-width: 600px) { .panels li { flex-basis: 300px; } .panels a { height: 420px; } .rank { padding-left: 110px; } .rank > b { top: 90px; font-size: 260px; } .ranked .rail { grid-auto-columns: 340px; } }
+@media (min-width: 768px) { .rail { grid-auto-columns: 34vw; } .featured-photo { aspect-ratio: 4 / 3; } .saree-rail { --tall: 560px; height: 500px; } }
 @media (min-width: 1024px) {
-  .banner { position: relative; }
-  /* As tall as the picture is at this width, and never taller than what is left of the window */
-  .saree-rail { --tall: clamp(480px, 50vw, max(480px, 100dvh - 152px)); }
+  .panels { overflow: visible; max-width: 1600px; margin-inline: auto; perspective: none; }
+  .panels li { flex: 1 1 0; min-width: 0; transition: flex-grow 720ms var(--glide); animation: none; }
+  .panels:not(:has(a:is(:hover, :focus-visible))) li:first-child, .panels li:has(a:is(:hover, :focus-visible)) { flex-grow: 4; }
+  .panels a { height: clamp(460px, 42vw, 640px); max-height: none; }
+  .panels .photo { inset: 0 auto 0 50%; width: max(480px, 34vw); translate: -50% 0; }
+  .panels a:is(:hover, :focus-visible) .photo img { scale: 1.04; }
+  /* Closed, the name stands upright, as on the spine of a book. Opening lays it down. */
+  .panel-name { inset: auto auto 0 0; background: none; padding: 0; }
+  .panel-name b { background: var(--white); font-size: 28px; line-height: 32px; padding: 10px 20px 6px 10px; border-radius: 0 16px 0 0; transform-origin: 0 100%; transform: translate(48px, 0) rotate(-90deg); transition: transform 620ms var(--glide); justify-self: start; }
+  .panel-name > span { position: absolute; left: 0; bottom: 0; padding: 0 20px 4px 10px; opacity: 0; transition: opacity 200ms ease-out; }
+  .panels:not(:has(a:is(:hover, :focus-visible))) li:first-child b, .panels a:is(:hover, :focus-visible) b { transform: translate(0, 0); padding-bottom: 30px; }
+  .panels:not(:has(a:is(:hover, :focus-visible))) li:first-child .panel-name > span, .panels a:is(:hover, :focus-visible) .panel-name > span { opacity: 1; transition-delay: 260ms; }
+
+  .arrivals-head { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: var(--s8); max-width: 1600px; margin-inline: auto; }
+  .arrivals-head > :not(.arrows) { grid-column: 1; }
+  .arrows { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: var(--s1); }
+  .arrows .tap { width: 52px; height: 52px; border: 1px solid currentColor; transition: background-color var(--ease), color var(--ease), border-color var(--ease); }
+  .arrows .tap:last-child { border-radius: var(--turn-s); }
+  @media (hover: hover) { .arrows .tap:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--white); } }
+  .arrows .tap:disabled { opacity: 0.4; }
+  .rail { --in: max(var(--margin), (100vw - 1600px) / 2 + var(--margin)); grid-auto-columns: 300px; gap: var(--gutter); padding: var(--s4) var(--in) var(--s2); scroll-padding-inline: var(--in); }
+  .flow .rail { grid-auto-columns: 340px; gap: var(--s5); }
+
+  .banner { display: grid; grid-template-columns: 36fr 64fr; align-items: stretch; }
+  .banner-text { position: relative; align-content: end; padding: var(--s10) var(--s4) var(--s6) max(var(--margin), (100vw - 1600px) / 2 + var(--margin)); gap: var(--s3); }
+  .banner h2 { font-size: clamp(48px, 5vw, 92px); }
+  .banner-text p { font-size: var(--text-l); line-height: 30px; }
+  /* The picture is half as wide again as its place, and its empty wall stays outside */
+  .saree-rail { --tall: 48vw; height: 100%; min-height: min(var(--tall), 100dvh - var(--header)); margin: 0; }
   .saree-scroll { overflow: hidden; }
-  .saree-photo { width: 100%; height: 50vw; min-height: 100%; margin: 0; }
-  /* The left of the picture is an empty wall, kept for these words. */
-  .banner-over { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; }
-  .banner-over .btn { pointer-events: auto; }
-  .banner-text { width: 36%; padding: 0; }
-  .tiles { grid-template-columns: repeat(6, 1fr); gap: var(--gutter); }
-  .tiles-led { row-gap: var(--s4); }
-  .tile-large { grid-column: 1 / 3; grid-row: 1 / 3; display: grid; }
-  .tile-large a { display: grid; grid-template-rows: 1fr auto auto; }
-  .tile-large .photo { aspect-ratio: auto; }
-  .tile-all a { display: grid; align-content: space-between; aspect-ratio: 3 / 4; padding: var(--s2); background: var(--emerald); color: var(--white); }
-  .tile-all b { margin: 0; font: 400 24px/32px var(--font-heading); }
-  .tile-all .icon { transition: translate var(--ease); }
+  .saree-photo { width: 96vw; margin-left: -32vw; min-height: 100%; }
 
-  .arrivals { display: grid; grid-template-columns: calc((100% - 120px) / 4 - 6px) 1fr; gap: var(--gutter); padding-left: max(var(--margin), (100vw - 1440px) / 2 + var(--margin)); }
-  .arrivals-head { padding: 0 var(--s3) 0 0; }
-  .arrows { display: flex; gap: var(--s1); margin-top: var(--s3); }
-  .arrows .tap { border: 1px solid var(--ink-secondary); border-radius: var(--radius); }
-  .arrows .tap:disabled { border-color: var(--line); color: var(--ink-secondary); }
-  .rail { grid-auto-columns: 288px; padding: 0 var(--margin) var(--s2) 6px; scroll-padding-inline: 6px; }
-
-  .occasions { display: grid; grid-template-columns: 8fr 4fr; grid-template-rows: auto 1fr; column-gap: var(--gutter); }
-  .occasions .occ-list { grid-column: 1; display: grid; grid-auto-rows: 1fr; margin-right: var(--s8); }
+  .occasions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34vw); grid-template-rows: auto 1fr; column-gap: var(--s12); max-width: 1600px; }
+  .occasions .occ-list { grid-column: 1; display: grid; grid-auto-rows: 1fr; }
   .occ-photo { display: block; grid-column: 2; grid-row: 1 / 3; }
-  .occ-photo .is-new { animation: fade 200ms ease-out; }
+  .occ-photo .photo { aspect-ratio: 4 / 5; border-radius: var(--turn-l); }
+  .occ-photo .is-new { animation: uncover 620ms var(--glide); }
   .occ-photo figcaption { font-size: var(--text-s); color: var(--ink-secondary); margin-top: var(--s1); }
   .occ-thumb { display: none; }
   .occ-list li { display: grid; }
   .occ-list a { grid-template-columns: 1fr auto; padding-block: 0; }
-  .occ-list b { font-size: 40px; line-height: 48px; transition: transform var(--ease); }
+  .occ-list b { font-size: clamp(56px, 6.2vw, 104px); line-height: 1.12; letter-spacing: -0.03em; transition: translate 420ms var(--glide); }
   .occ-list a > span { font-size: var(--text-m); }
-  .occ-list .is-on { color: var(--emerald); border-color: var(--emerald); }
-  .occ-list .is-on span { color: var(--emerald); }
+  .occ-list .is-on { color: var(--rani); border-color: var(--rani); }
+  .occ-list .is-on b { translate: 14px 0; }
+  .occ-list .is-on span { color: var(--rani); }
 
-  .featured { display: grid; grid-template-columns: 7fr 5fr; }
-  .featured-photo { aspect-ratio: auto; min-height: 640px; }
+  /* The words stay, and the pieces pass beside them */
+  .offers { display: grid; grid-template-columns: 42vw minmax(0, 1fr); align-items: center; padding-block: var(--s12); }
+  .offers .arrivals-head { display: grid; grid-template-columns: 1fr; gap: var(--s2); justify-items: start; margin: 0; padding-left: max(var(--margin), (100vw - 1600px) / 2 + var(--margin)); padding-right: var(--s5); }
+  .offers .arrows { grid-column: 1; grid-row: auto; margin-top: var(--s2); }
+  .offers .rail { padding: var(--s1) var(--margin) var(--s1) 4px; scroll-padding-inline: 4px; }
+  .offers-most { font-size: clamp(88px, 10.4vw, 176px); }
+
+  .featured { display: grid; grid-template-columns: 1fr; max-width: 1600px; margin-inline: auto; }
+  .featured-photo { aspect-ratio: auto; height: clamp(600px, 52vw, 820px); margin-right: 32vw; }
+  .scene { left: 50%; }
   .photo-feature span { left: var(--margin); }
-  .featured-text { padding: var(--s8) max(var(--margin), (100vw - 1440px) / 2 + var(--margin)) var(--s8) var(--s8); gap: var(--s3); }
+  .featured-text { position: absolute; right: var(--margin); bottom: 0; width: min(38vw, 540px); margin: 0; border-radius: 0; padding: var(--s5) 0 0 var(--s5); gap: var(--s2); }
 
-  .cloth { padding-block: var(--section) 0; }
-  .cloth-in { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s12); }
-  .cloth-head { grid-column: 2; }
+  .ranked .rail { grid-auto-columns: 372px; }
+  .rank { padding-left: 124px; }
+  .rank > b { top: 84px; font-size: 330px; }
+
+  .cloth { padding-block: 0; }
+  .cloth-in { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s12); max-width: none; padding-left: 0; padding-right: max(var(--margin), (100vw - 1600px) / 2 + var(--margin)); }
+  .cloth-head { grid-column: 2; padding-top: var(--section); }
   .cloth-head > p { font-size: var(--text-m); line-height: 24px; }
-  .cloth-frame { grid-column: 1; grid-row: 1 / 3; position: sticky; top: calc(var(--header) + var(--s3)); height: min(100dvh - var(--header) - 2 * var(--s3), 58vw); margin-bottom: var(--section); overflow: hidden; }
+  /* Half the screen, from the edge */
+  .cloth-frame { grid-column: 1; grid-row: 1 / 3; position: sticky; top: var(--header); height: calc(100dvh - var(--header)); overflow: hidden; border-radius: var(--turn-l); }
   .cloth-stage { height: 100%; }
   .cloth-frame .photo { position: absolute; inset: 0; aspect-ratio: auto; background: none; clip-path: inset(100% 0 0 0); transition: clip-path 800ms cubic-bezier(0.6, 0, 0.2, 1); }
-  .cloth-frame .photo img { scale: 1.12; transition: scale 1200ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .cloth-frame .photo img { scale: 1.12; transition: scale 1200ms var(--glide); }
   .cloth-frame .is-shown { clip-path: inset(0); }
   .cloth-frame .is-shown img { scale: 1; }
-  .cloth-frame .is-live > .photo { inset: auto auto var(--s2) var(--s2); width: 150px; aspect-ratio: 3 / 4; }
-  .cloth-frame:has(.is-live) > p { left: calc(var(--s3) + 150px); right: auto; }
-  .cloth-frame > p { position: absolute; left: var(--s2); bottom: var(--s2); right: var(--s2); width: fit-content; padding: 0 var(--s1); background: var(--white); color: var(--ink); font-size: var(--text-s); line-height: 24px; }
+  .cloth-frame .is-live > .photo { inset: auto auto 0 0; width: 190px; aspect-ratio: 3 / 4; }
+  .cloth-frame:has(.is-live) > p { left: 198px; right: auto; }
+  .cloth-frame > p { position: absolute; left: 0; bottom: 0; right: auto; width: fit-content; padding: 0 var(--s2); background: var(--ink); color: var(--white); font-size: var(--text-s); line-height: 36px; border-radius: var(--turn-s); }
   .cloth-list { grid-column: 2; display: block; margin: 0; padding: 0; overflow: visible; }
-  .cloth-list li { min-height: 72vh; align-content: center; gap: var(--s3); }
-  .cloth-list h3 { font-size: min(8vw, 120px); line-height: 1; margin: 0; }
-  .cloth-list p { font-size: var(--text-l); line-height: 32px; max-width: 32ch; }
+  .cloth-list li { min-height: 78vh; align-content: center; gap: var(--s3); }
+  .cloth-list h3 { font-size: min(11vw, 176px); line-height: 0.95; letter-spacing: -0.04em; margin: 0; }
+  .cloth-list p { font-size: var(--text-l); line-height: 32px; max-width: 34ch; }
 
-  .best-grid { grid-template-columns: repeat(4, 1fr); gap: var(--s5) var(--gutter); }
+  .best-grid { grid-template-columns: repeat(4, 1fr); gap: var(--s6) var(--gutter); }
   .card-big { grid-column: 1 / 3; grid-row: 1 / 3; }
-  .card-big h3 { font-size: 32px; line-height: 40px; }
+  .card-big .card-tilt { border-radius: var(--turn-l); }
+  .card-big h3 { font-size: 36px; line-height: 42px; }
   .card-big .card-text { padding-top: var(--s2); }
+  .card-big .heart { top: 14px; }
 
-  .rev-grid { grid-template-columns: repeat(2, 1fr); gap: var(--s4) var(--gutter); }
-  .rev:first-child { grid-row: 1 / 3; grid-template-columns: 1fr 1fr; gap: var(--s3); }
-  .rev:first-child blockquote { font: 400 24px/32px var(--font-heading); margin-block: var(--s1); }
+  .reviews { padding-block: var(--s12); }
+  .rev-grid { grid-template-columns: repeat(2, 1fr); gap: var(--s4) var(--s8); }
+  .rev:first-child { grid-row: 1 / 3; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+  .rev:first-child .photo { border-radius: var(--turn-l); }
+  .rev:first-child blockquote { font: 400 28px/36px var(--font-heading); margin-block: var(--s1); }
   .rev { grid-template-columns: 1fr 3fr; gap: var(--gutter); }
   .rev figcaption .link { min-height: 24px; }
-  .trust { grid-template-columns: repeat(4, 1fr); padding-block: var(--s5) 0; }
+  .trust { grid-template-columns: repeat(4, 1fr); }
 }
+@keyframes uncover { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 
-@media (min-width: 1280px) { .banner h2 { font-size: 48px; line-height: 56px; } }
+/* The large headlines rise into place as they come into view, and only those */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.banner h2, .offers-most, .cloth-list h3) { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  }
+}
+@keyframes rise-in { from { clip-path: inset(0 -10% 100% -10%); transform: translateY(50%); } to { clip-path: inset(-20% -10% -30% -10%); transform: none; } }
+
 @media (hover: hover) {
   .saree-photo li:hover { z-index: 3; }
   .saree-photo a:hover .swing { opacity: 1; visibility: visible; }
-  .saree-photo a:hover i { background: var(--ink); }
+  .saree-photo a:hover i { background: var(--ink); scale: 1.15; }
   .spot:hover { z-index: 2; }
   .spot:hover span { opacity: 1; visibility: visible; }
   /* The list and the photo point at each other. */
-  .featured:has([data-row="p25"]:hover) [data-spot="p25"] i, .featured:has([data-row="p15"]:hover) [data-spot="p15"] i, .featured:has([data-row="p30"]:hover) [data-spot="p30"] i, .spot:hover i { background: var(--ink); }
+  .featured:has([data-row="p25"]:hover) [data-spot="p25"] i, .featured:has([data-row="p15"]:hover) [data-spot="p15"] i, .featured:has([data-row="p30"]:hover) [data-spot="p30"] i, .spot:hover i { background: var(--ink); scale: 1.15; }
   .featured:has([data-spot="p25"]:hover) [data-row="p25"] .row-text > span, .featured:has([data-spot="p15"]:hover) [data-row="p15"] .row-text > span, .featured:has([data-spot="p30"]:hover) [data-row="p30"] .row-text > span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 }
