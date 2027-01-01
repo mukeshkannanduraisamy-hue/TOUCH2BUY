@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FilterableList } from "@/components/FilterableList";
 import { ProductCard } from "@/components/ProductCard";
+import { bandOf } from "@/lib/band";
 import { getProducts } from "@/lib/catalogue";
 import { store } from "@/lib/config";
 import { departmentHref, departmentsIn, departmentTitle } from "@/lib/departments";
@@ -18,7 +19,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/shop">): Pr
 }
 
 export default function ShopPage({ searchParams }: PageProps<"/shop">) {
-  return <div className="wrap"><Suspense fallback={<ShopSkeleton />}><Results searchParams={searchParams} /></Suspense></div>;
+  return <Suspense fallback={<ShopSkeleton />}><Results searchParams={searchParams} /></Suspense>;
 }
 
 /** What to look at when a search finds nothing. */
@@ -37,19 +38,17 @@ function Popular({ products }: { products: Product[] }) {
 
 async function Results({ searchParams }: Pick<PageProps<"/shop">, "searchParams">) {
   const [params, products] = await Promise.all([searchParams, getProducts()]);
-  if (!products.length) return <div className="empty"><h1>{store.name}</h1><p>Nothing is for sale yet. The first pieces are on their way.</p></div>;
+  if (!products.length) return <div className="wrap empty"><h1>{store.name}</h1><p>Nothing is for sale yet. The first pieces are on their way.</p></div>;
   const selection = parseSelection(params, groupsFor(products));
   const { items, groups, chips } = runFilters(products, selection);
   const title = listTitle(selection, products);
   /* Home, then the department, unless this page is the department, or the shop has only one. */
   const department = departmentIn(selection), several = departmentsIn(products).length > 1;
   const above = several && department ? { href: departmentHref(department), name: department.name, title: departmentTitle(department) } : { href: "/shop", name: several ? "All products" : "Clothing", title: listTitle(parseSelection({}), products) };
+  const crumbs = <nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li>{title !== above.title && <li><Link href={above.href}>{above.name}</Link></li>}<li aria-current="page">{title}</li></ol></nav>;
   return (
-    <>
-      <nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li>{title !== above.title && <li><Link href={above.href}>{above.name}</Link></li>}<li aria-current="page">{title}</li></ol></nav>
-      <FilterableList title={title} total={items.length} samples={items.some((p) => p.drawn)} selection={selection} groups={groups} chips={chips} instead={<Popular products={products} />}>
-        {items.slice(0, selection.show).map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 50vw" />)}
-      </FilterableList>
-    </>
+    <FilterableList title={title} total={items.length} samples={items.some((p) => p.drawn)} band={bandOf(products, selection)} crumbs={crumbs} selection={selection} groups={groups} chips={chips} instead={<Popular products={products} />}>
+      {items.slice(0, selection.show).map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 50vw" />)}
+    </FilterableList>
   );
 }

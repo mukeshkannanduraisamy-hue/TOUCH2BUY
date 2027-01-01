@@ -3,16 +3,18 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import type { Band } from "@/lib/band";
 import { plural, slugify } from "@/lib/format";
 import { PAGE_SIZE, SORTS, toQuery, type Chip, type FilterGroup, type Selection } from "@/lib/filters";
 import { stickyColumn } from "@/lib/sticky-column";
+import { Photo } from "./bits";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 
-type Props = { title: string; total: number; /** Some of these are the sample products. */ samples: boolean; selection: Selection; groups: FilterGroup[]; chips: Chip[]; children: React.ReactNode[]; /** Shown when nothing matches a search. */ instead?: React.ReactNode };
+type Props = { title: string; total: number; /** Some of these are the sample products. */ samples: boolean; band: Band; crumbs: React.ReactNode; selection: Selection; groups: FilterGroup[]; chips: Chip[]; children: React.ReactNode[]; /** Shown when nothing matches a search. */ instead?: React.ReactNode };
 
 /** The address holds the filters. Ticking a box shows at once; the list follows when the server answers. */
-export function FilterableList({ title, total, samples, selection, groups, chips, children, instead }: Props) {
+export function FilterableList({ title, total, samples, band, crumbs, selection, groups, chips, children, instead }: Props) {
   const router = useRouter();
   const path = usePathname();
   const [pending, start] = useTransition();
@@ -52,17 +54,20 @@ export function FilterableList({ title, total, samples, selection, groups, chips
 
   return (
     <>
-      <div className="list-head">
-        <div>
-          <h1 ref={heading} tabIndex={-1}>{title}</h1>
+      <header className={`band band-${band.tone}`}>
+        <div className="wrap band-in">
+          {crumbs}
+          <h1 ref={heading} tabIndex={-1} className={title.length > 16 ? "is-long" : title.length > 9 ? "is-mid" : undefined}>{title}</h1>
           <p className="count" role="status">{plural(total, "item", "items")}{total > 0 && `. ${samples ? "Sample pictures, prices and ratings. " : ""}Prices include all taxes`}.</p>
+          {band.links.length > 0 && <ul className="band-links" aria-label="Near this list">{band.links.map((l) => <li key={l.name}><Link href={l.href} aria-current={l.on ? "page" : undefined}>{l.name}</Link></li>)}</ul>}
+          {band.photos.length > 0 && <div key={band.photos[0].src} className={`band-photos has-${band.photos.length}`} aria-hidden="true">{band.photos.map((photo) => <Photo key={photo.src} alt="" photo={photo} sizes="(min-width: 1024px) 260px, 32vw" eager />)}</div>}
         </div>
-        <label className="sort only-desktop">Sort by <select id="sort" value={now.sort} onChange={(e) => sort(e.target.value)}>{SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
-      </div>
+      </header>
 
-      <div className="list-body">
+      <div className="list-sheet"><div className="wrap list-body">
         <aside ref={stickyColumn} className="filters only-desktop" aria-label="Filters">{filters}</aside>
         <div className="results" aria-busy={pending}>
+          <label className="sort only-desktop">Sort by <select id="sort" value={now.sort} onChange={(e) => sort(e.target.value)}>{SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
           {chips.length > 0 && (
             <div className="chips">
               {chips.map((c) => (
@@ -89,7 +94,7 @@ export function FilterableList({ title, total, samples, selection, groups, chips
             </div>
           )}
         </div>
-      </div>
+      </div></div>
 
       <div className="bottom-bar two only-mobile">
         <button type="button" data-open="sort" onClick={() => setPanel("sort")}><Icon name="arrow-down-up" />Sort</button>

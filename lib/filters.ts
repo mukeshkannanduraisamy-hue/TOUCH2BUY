@@ -1,4 +1,4 @@
-import { CATEGORIES, COLOURS, DEPARTMENTS, OCCASIONS, SIZES, sizesOf, type Department } from "./config.ts";
+import { CATEGORIES, COLLECTIONS, COLOURS, DEPARTMENTS, OCCASIONS, SIZES, sizesOf, type Department } from "./config.ts";
 import { departmentOf, departmentsIn, departmentTitle } from "./departments.ts";
 import { percentOff, slugify, totalStock } from "./format.ts";
 import { searchProducts } from "./search.ts";
@@ -36,6 +36,9 @@ const GROUPS: Group[] = [
   },
   { key: "stock", name: "Availability", options: [{ value: "in", label: "In stock only" }], match: (p) => totalStock(p) > 0 },
 ];
+
+/** Whether a product belongs to a choice in a group. */
+export const GROUP_MATCH = Object.fromEntries(GROUPS.map((g) => [g.key, g.match]));
 
 export const groupsFor = (products: Product[]): Group[] => GROUPS.map((g) => (g.key === "fabric" ? { ...g, options: named([...new Set(products.map((p) => p.fabric))].sort()) } : g));
 
@@ -129,10 +132,15 @@ export function listTitle(s: Selection, products: Product[]) {
   const label = (key: string) => GROUPS.find((g) => g.key === key)!.options.find((o) => o.value === s.chosen[key][0])!.label;
   const count = Object.values(s.chosen).flat().length;
   if (s.chosen.category.length === 1) return label("category");
+  /* The link in the menu names only the categories with something in them */
+  const stocked = new Set(products.map((p) => slugify(p.category)));
+  const set = s.chosen.category.length > 1 && count === s.chosen.category.length && COLLECTIONS.find((c) => { const all = c.categories.map(slugify).filter((v) => stocked.has(v)); return all.length === s.chosen.category.length && all.every((v) => s.chosen.category.includes(v)); });
+  if (set) return set.name;
   const [department, whole] = [departmentNamed(s.chosen.department[0]), departmentsIn(products)];
   const others = count - s.chosen.department.length;
   if (s.chosen.occasion.length === 1 && others === 1 && (!department || department.whose)) return department ? `${department.whose} ${label("occasion").toLowerCase()} wear` : `${label("occasion")} wear`;
   if (s.chosen.discount.length === 1 && others === 1) return "On sale";
   if (department) return departmentTitle(department);
+  if (!count && s.sort === "new") return "New in";
   return whole.length === 1 ? departmentTitle(whole[0]) : "All products";
 }
