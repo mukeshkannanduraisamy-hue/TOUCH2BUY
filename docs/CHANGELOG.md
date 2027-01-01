@@ -11,7 +11,7 @@ Not on the live site yet. `IMAGE_LIBRARY.md` lists every photo with its page, ph
 - **Said on the page:** product pages and the quick view say that these are stock photos standing in for the product. Your own photos take their place at once.
 - **Taken out:** live satin, petals and kites of the first screen, the program that made the drawings, and the old picture files.
 - **Merged from pull request #3 (Gemini):** sold-out colours are crossed out, a colour on a card changes with a click and not when the mouse passes over it, a coupon field on the payment step on phones, the way back to the address after a reload, an order that a coupon pays for completely also when online payment is not set up, and a pincode check in the bag.
-- **Changed in that merge:** the pincode check in the bag looked only at the first piece, and could promise Cash on Delivery for a bag above the limit. It now goes by the whole bag. The 84 stock photos for the old samples are in `public/sample-photos`, but no page uses them, because the samples changed.
+- **Changed in that merge:** the pincode check in the bag looked only at the first piece, and could promise Cash on Delivery for a bag above the limit. It now goes by the whole bag. The coupon field on the payment step was inside the order form, so Apply also sent the order. It is outside now. The 84 stock photos for the old samples are in `public/sample-photos`, but no page uses them, because the samples changed.
 - No new packages and no database step.
 
 ## 1 January 2027: ready for production

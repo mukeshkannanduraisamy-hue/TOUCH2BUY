@@ -31,6 +31,9 @@ On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027.
 
 | Before and after | |
 |---|---|
+| Real photographs, on a computer | ![Before and after](screens/photos-computer.jpg) |
+| Real photographs, on a phone | ![Before and after](screens/photos-phone.jpg) |
+| The other photos of the first screen, and the campaigns | ![New](screens/photos-more.jpg) |
 | Home and sarees on a computer | ![Before and after](screens/rebrand-computer-1.jpg) |
 | Product and bag on a computer | ![Before and after](screens/rebrand-computer-2.jpg) |
 | Phone | ![Before and after](screens/rebrand-phone.jpg) |

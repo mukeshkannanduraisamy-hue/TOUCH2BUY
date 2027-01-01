@@ -1,43 +1,61 @@
 # Test report
 
-1 January 2027, the new brand, on the finished code, built for production. Chromium only. This version is on the live site.
+1 January 2027, real photographs, merged with pull request #3, on the finished code, built for production. Chromium only. This version is not on the live site yet.
 
 ## Results
 
 | Set | Checks | Failed | What it covers |
 |---|---|---|---|
-| search | 27 | 0 | What search engines and apps that share links are told, the map, the lighter pictures. Also run with a shop that is open to search engines: 27 more, 0 failed |
+| search | 54 | 0 | What search engines and apps that share links are told, the map, the lighter pictures. Half of it with the shop closed to search engines, half with it open |
 | layout, layout3 | 844 | 0 | Home, list, product, bag, wishlist and checkout at 320, 360, 375, 390, 430, 768, 1024, 1280, 1440 and 1920: fits, one main heading, touch size, one bottom bar, contrast, names for controls, red only on sale prices |
 | layout2, layout4 | 1,404 | 0 | The same for tracking, outfit, categories, account, help, About and policy pages |
-| reads | 51 | 0 | Nothing lies over a link or button, at four sizes. Words on the satin measured against what is really drawn under them, in each colour, at six sizes, and on the still picture. Without a graphics chip the still picture stays. Petals and silk can be stopped and started |
-| home | 174 | 0 | Order of the sections, categories, saree rail, best sellers, shop the photo, at eleven widths from 360 to 1920. Every section is there without scripts |
-| hero | 44 | 0 | The first screen at twelve sizes: nothing covers the words, both buttons on one line, colours by mouse and keyboard, every colour offered can be bought, less motion, no scripts |
+| reads | 82 | 0 | Nothing lies over a link or button, at four sizes. Every word on each of the six photos of the first screen measured against what is really under it, at eight sizes |
+| home | 186 | 0 | Order of the sections, categories, saree strips, best sellers, shop the photo, at eleven widths from 360 to 1920. Every section is there without scripts |
+| hero | 64 | 0 | The six photos at thirteen sizes: words and buttons inside the screen, nothing over them, the photo fills it. Counted lines, changing by itself, stop, swipe, less motion, no scripts |
 | cards | 40 | 0 | Lean, zoom, second picture, heart, quick view, flight to the bag, photo into the product page. The same by touch at 360, 390 and 768 |
-| menu | 72 | 0 | The phone menu at four widths: every link, keyboard, focus. The cloth section |
+| menu | 78 | 0 | The phone menu at four widths: every link, keyboard, focus. The cloth section |
 | loader | 31 | 0 | The loading screen at seven widths, the logo landing in the header, leaving early and only once |
-| extras | 43 | 0 | The strip and its pause button, the two buttons, the moving cloth: drawn, at rest, touched, after Back, without WebGL, with less motion. Offers and kites |
+| extras | 35 | 0 | The strip and its pause button, the two buttons, the moving cloth: drawn, at rest, touched, after Back, without WebGL, with less motion. Offers |
 | finds | 19 | 0 | Past searches, related pieces, product code, picks, About |
 | list | 46 | 0 | Filters, sort, search, Back |
-| departments | 66 | 0 | Women, Men, Kids and Accessories: menus, lists, filters, search words, sizes, size guides, into the bag, at 1440 and 390 |
-| product | 32 | 0 | Colours, sizes, delivery, bag |
+| departments | 70 | 0 | Women, Men, Kids, Footwear and Accessories: menus, lists, filters, search words, sizes, size guides, into the bag, at 1440 and 390 |
+| product | 33 | 0 | Colours, sizes, delivery, bag |
 | play, play2 | 67 | 0 | Quick add, zoom, outfit, size finder, wishlist |
 | states | 15 | 0 | Loading, empty, errors, broken saved data |
-| shop: bag, cash, online | 130 | 0 | Buying, stock, coupons, limits, payment problems, paying twice, cancelling an unpaid order. Trending against the orders in the database |
+| shop: bag, cash, online | 137 | 0 | Buying, stock, coupons, limits, payment problems, paying twice, cancelling an unpaid order, the pincode check in the bag, a coupon on the payment step. Trending against the orders in the database |
 | account | 44 | 0 | Sign-in, addresses, orders, cancel, returns |
 | wishlist | 14 | 0 | Two devices, no connection, signing out, a session ended elsewhere, the next person on the same device |
 | orders (no browser) | 86 | 0 | Two people buying the last piece, late payments, many orders ending while others buy, GST rates, sizes the office may save, what counts as trending |
 | team (no browser) | 84 | 0 | Who may do what, coupons, reviews that change while they are read, GST by HSN code against the report, the customer list, the wishlist of an account |
 | payments (no browser) | 19 | 0 | Money taken once, money sent back once, refunds the bank turns down, a server that stops halfway |
-| empty shop | 183 | 0 | From no products at all to the first order and the first own photo, and every office page with nothing in it |
+| empty shop | 189 | 0 | From no products at all to the first order and the first own photo, and every office page with nothing in it |
 | office: orders | 48 | 0 | Who may enter, orders, returns, refunds |
 | office: customers, settings | 20 | 0 | Counts against the database, search, who may see them, no key on the page |
 | office: goods | 34 | 0 | Products, photos, stock |
-| office: money | 777 | 0 | Reports against the database, files, every office page at seven widths, with the longest words and a large total on phones |
+| office: money | 733 | 0 | Reports against the database, files, every office page at seven widths, with the longest words and a large total on phones |
 | office: phone | 19 | 0 | A day's work with a finger, at 390 and 768 |
 | office: team | 68 | 0 | Someone with one permission: menu, closed pages, files, the owner's actions sent by hand. Coupons in the bag. A review from the order page to the shop |
-| **Total** | **4,501** | **0** | |
+| **Total** | **4,563** | **0** | |
 
-Every set ran on one and the same version, after the last change to the code.
+Every set with a browser ran on one and the same version, after the last change to the code of the shop. The three without a browser ran before the last two repairs, which touched only the checkout page and one style, nothing these sets use. Two things to know about that run:
+
+- "list" failed once in it: the office test had its own kurta on sale for a moment, and the list rightly showed it. On its own it passes. The test now counts only the samples.
+- Every set of `store-check.js` also checks that every file in `public/images` is listed in `IMAGE_LIBRARY.md` and is used, and that no photo stands for two products or two colours.
+
+## Found in this version, and repaired
+
+| What | How it was found |
+|---|---|
+| **On phones, Apply for a coupon on the payment step also sent the order, at the old price.** The new coupon field from pull request #3 was inside the order form | Placing an order that a coupon pays for completely. There is a test for it now |
+| The new pincode check in the bag went by the first piece. It said Cash on Delivery is possible for a bag above the limit | Reading the code, then a test |
+| After a reload of the payment step, Change had to be tapped twice | Reading the code, then a test |
+| White words on bright photos had a contrast of 2.1 to 2.9 | Measured on every photo. The shade under them is deeper now |
+| Two buttons of the first screen went past the edge at 320 and 360 px | Test |
+| The names of the photos were less than 44 px wide for a finger at 375 px | Test |
+| The name of the open saree was wider than its strip at 1024 px | Test |
+| The outfit page began with a piece that is no longer there | Looking at it |
+
+An order of ₹0 in a shop without payment keys was placed by hand in a local shop: it is saved as paid, with nothing to collect.
 
 Ten pages were also opened at 360, 375, 390, 430, 768, 1024, 1280 and 1440: 80 visits, none with a missing picture, an error or anything sticking out. Without scripts every section of the home page is there.
 
@@ -79,20 +97,20 @@ The photo that glides from a card into the product page was measured on the vers
 
 Measured in Chromium slowed down to a cheap phone on a slow connection. Lighthouse itself was not run.
 
-| Page | Main picture appears | Before the new brand | Page blocked | Before | Things jumping |
+| Page | Main picture appears | Before the photos | Page blocked | Before | Things jumping |
 |---|---|---|---|---|---|
-| Home | 1.2 s | 1.0 s | 0.2 to 0.3 s | 0.3 to 0.4 s | 0 |
-| Product list | 1.5 s | 1.6 to 1.7 s | 0.1 s | 0.2 to 0.3 s | 0 |
-| Sarees | 1.5 s | not measured | 0.1 s | not measured | 0 |
-| Product | 1.2 s | 1.8 s | 0.1 s | 0.2 s | 0 |
+| Home | 1.9 to 2.3 s | 1.2 s | 0.2 s | 0.2 to 0.3 s | 0 |
+| Product list | 1.5 s | 1.5 s | 0.1 s | 0.1 s | 0 |
+| Sarees | 1.7 s | 1.5 s | 0.1 s | 0.1 s | 0 |
+| Product | 1.6 s | 1.2 s | 0.1 s | 0.1 s | 0 |
 
-- **The home page shows its first picture 0.2 s later than before.** The satin covers the whole screen, where a flat colour was before.
-- What the home page downloads at first: pictures 184 KB (296 before the lighter format), scripts 210 KB, typefaces 75 KB, the page 37 KB, styles 24 KB.
-- The numbers move by about 0.1 s from one run to the next. The computer has no graphics chip, so this is the home page with the still satin. How smoothly the live silk runs on a real phone is not measured.
+- **The home page shows its first picture 0.7 to 1.1 s later than before.** A photo fills the screen now, where the saree was a small cut-out on a pattern. The photo is 54 KB and is asked for before anything else. It shares the slow connection with the page's own scripts and typefaces. Google calls up to 2.5 s good.
+- What the home page downloads at first: pictures 313 KB (184 before), scripts 211 KB, typefaces 75 KB, the page 40 KB, styles 24 KB.
+- The numbers move by about 0.1 s from one run to the next. How smoothly the moving cloth runs on a real phone is not measured.
 
 ## Not tested
 
-- Safari, Firefox, and real phones. The live silk above all should be tried on one.
+- Safari, Firefox, and real phones. The moving cloth above all should be tried on one.
 - The real Razorpay and the real email service. Both were stand-ins.
 - Buying, accounts and the office on the live site. They are closed until a database is added.
 - A screen reader used by a person. Names, focus, contrast and keyboard use were checked by tests.
