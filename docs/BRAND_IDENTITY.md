@@ -28,7 +28,7 @@ Three colours from the cloth itself, on white.
 | Marigold | #F2A516 | Garlands | The festival, sarees |
 | Blush | #F4BFD0 | Faded rani | Reviews, signing in, empty pages |
 
-There is no black and no grey: every dark and every pale tone is a tint of jamun. Large areas are one flat colour. Only the satin of the first screen has light and shade, because it is cloth.
+There is no black and no grey: every dark and every pale tone is a tint of jamun. Large areas are one flat colour. Only photos and the moving cloth have light and shade, because it is cloth.
 
 ## Letters
 
@@ -42,7 +42,7 @@ Prices, sums and codes are always in Anek Latin. Kalnia's figures are made to be
 - Says what something is: "3 styles in silk, from ₹8,499".
 - A button says what happens: "Add to Bag", then "Added to bag".
 - No praise, no pressure. "Only 2 left" appears only when there are two left.
-- Says what is not real: sample pictures, sample reviews and the drawn cloth are each marked as such on the page.
+- Says what is not real: stock photos, sample reviews and the drawn cloth are each marked as such on the page.
 
 ## Not decided here
 

@@ -87,6 +87,20 @@ export const reviews: Record<string, { counts: Record<number, number>; items: Re
       { stars: 3, size: "S", city: "Kochi", date: "27 Nov 2026", hasPhoto: true, text: "Print is lovely but the hem touched the floor on me at 5 ft 1 in. I had it shortened by two inches." },
     ],
   },
+  p05: {
+    counts: { 5: 14, 4: 5, 3: 1, 2: 0, 1: 0 },
+    items: [
+      { stars: 5, size: "Free size", city: "Bengaluru", date: "9 Dec 2026", hasPhoto: true, text: "Border colour matches the photo in daylight. It arrived folded with a separate blouse piece." },
+      { stars: 4, size: "Free size", city: "Madurai", date: "29 Nov 2026", hasPhoto: false, text: "Rich zari sheen without feeling stiff. Holds pleats neatly for an evening wedding." },
+    ],
+  },
+  p23: {
+    counts: { 5: 9, 4: 6, 3: 2, 2: 1, 1: 0 },
+    items: [
+      { stars: 4, size: "XL", city: "Hyderabad", date: "10 Dec 2026", hasPhoto: false, text: "Sits properly at the waist and swings when you walk. I had to hem them for flats." },
+      { stars: 5, size: "M", city: "Coimbatore", date: "1 Dec 2026", hasPhoto: false, text: "Light fabric with good drape. Pairs well with short kurtas." },
+    ],
+  },
 };
 
 export const homeReviews = [

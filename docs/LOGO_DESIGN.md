@@ -38,4 +38,4 @@ The code is `components/Intro.tsx` and `styles/intro.css`. No picture or film is
 
 ## Checked
 
-In the header on white and on the satin in its three colours, large on jamun in the footer, in the office, and small as an icon. Not checked: the trade mark register, and how it looks when printed or stitched.
+In the header on white and on the photos of the first screen, large on jamun in the footer, in the office, and small as an icon. Not checked: the trade mark register, and how it looks when printed or stitched.

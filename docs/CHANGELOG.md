@@ -1,5 +1,19 @@
 # Changes
 
+## 1 January 2027: real photographs
+
+Not on the live site yet. `IMAGE_LIBRARY.md` lists every photo with its page, photographer, licence and use.
+
+- **No drawing, no picture made with AI.** 238 files cut from 144 free stock photos from Pexels: first screen, categories, occasions, campaigns, list headings, About, Returns and all samples. Each was looked at for brand names, hands and faces.
+- **First screen:** six large photos, each with its own words and its own list. They change by themselves, and can be stopped, swiped or chosen. Phones get their own crop.
+- **Home page:** sarees as strips that open, campaigns for weddings, family, summer and winter, categories with photos.
+- **Samples:** 53 instead of 45, with new names and colours that fit their photos. New: jeans, men's jackets and footwear for women and men, with UK sizes, a size guide and its GST rate.
+- **Said on the page:** product pages and the quick view say that these are stock photos standing in for the product. Your own photos take their place at once.
+- **Taken out:** live satin, petals and kites of the first screen, the program that made the drawings, and the old picture files.
+- **Merged from pull request #3 (Gemini):** sold-out colours are crossed out, a colour on a card changes with a click and not when the mouse passes over it, a coupon field on the payment step on phones, the way back to the address after a reload, an order that a coupon pays for completely also when online payment is not set up, and a pincode check in the bag.
+- **Changed in that merge:** the pincode check in the bag looked only at the first piece, and could promise Cash on Delivery for a bag above the limit. It now goes by the whole bag. The 84 stock photos for the old samples are in `public/sample-photos`, but no page uses them, because the samples changed.
+- No new packages and no database step.
+
 ## 1 January 2027: ready for production
 
 On the live site since 1 January 2027, together with the new brand below.

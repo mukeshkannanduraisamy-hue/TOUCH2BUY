@@ -91,6 +91,15 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     now = p; await p.click(".coupon-on button"); await p.waitForSelector(".coupon");
     await p.click('[data-line="p01"] >> text=Move to wishlist'); await settled(p);
     eq("moved to wishlist", [await p.evaluate(() => localStorage.getItem("wishlist")), await p.$$eval(".line", (l) => l.length)], ['["p01"]', 1]);
+    /* The pincode check in the bag: about the whole bag, not about one item in it */
+    const pin = p.locator("#bag-pincode"), answer = () => text(p, "#bag-pin-result");
+    await pin.fill("012"); await pin.press("Enter"); await p.waitForSelector("#bag-pin-result .error");
+    ok("bag: a wrong pincode is explained", (await answer()).includes("6-digit pincode") && (await pin.getAttribute("aria-invalid")) === "true");
+    await pin.fill("600001"); eq("bag: the message goes while typing", await answer(), ""); await pin.press("Enter"); await p.waitForSelector("#bag-pin-result b"); await settled(p);
+    ok("bag: the date, the place and cash on delivery", /Delivery by \w{3}, \d+ \w+ to Chennai 600001\s*Cash on Delivery available/.test(await answer()), await answer());
+    eq("bag: the focus stays in the field", await p.evaluate(() => document.activeElement.id), "bag-pincode");
+    const dear = await open("/bag", [line("p02", "Ivory", "M", 1), line("p05", "Red", "Free size", 1)]); await dear.waitForSelector(".totals"); await dear.fill("#bag-pincode", "600001"); await dear.press("#bag-pincode", "Enter"); await dear.waitForSelector("#bag-pin-result b"); await settled(dear);
+    ok("bag: over the limit for cash, although the first item is not", (await text(dear, "#bag-pin-result")).includes("not available for this order"), await text(dear, "#bag-pin-result")); await done(dear);
     for (let i = 0; i < 2; i++) await p.click('[data-line="p02"] [data-less]'); await settled(p);
     ok("quantity stops at one", await p.isDisabled('[data-line="p02"] [data-less]'));
     ok("delivery charge and how to avoid it", (await text(p, ".totals")).includes("Delivery₹79") && (await text(p, ".side")).includes("₹201 more for free delivery"), await text(p, ".side"));
@@ -158,7 +167,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await p.fill("#f-pincode", "781001"); await settled(p); await pays(p);
     ok("no COD where it is not offered", await p.isDisabled("[value=cod]") && (await text(p, "#checkout")).includes("Not offered in Guwahati 781001"));
     await p.click("main >> text=Change"); await p.waitForSelector("#f-pincode"); await p.fill("#f-pincode", "600001"); await settled(p); await pays(p, "cod");
-    ok("everything to check is on the payment stage", (await text(p, "#checkout")).includes("12 Test House") && /Delivery by \w{3}, \d+ \w+/.test(await text(p, "#checkout")) && (await text(p, "#checkout")).includes("Mulmul A-line kurta"));
+    ok("everything to check is on the payment stage", (await text(p, "#checkout")).includes("12 Test House") && /Delivery by \w{3}, \d+ \w+/.test(await text(p, "#checkout")) && (await text(p, "#checkout")).includes("Flared A-line kurta"));
     eq("button says what it does", await p.locator('button[form="checkout"] >> visible=true').textContent(), "Place order");
     const seen = p.locator('button[form="checkout"] >> visible=true'); await seen.dblclick(); await arrive(p);
     const o = await orderRow(p);
@@ -181,7 +190,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     eq("tracking: a wrong mobile and a wrong number get the same answer", [await find(o.number, "9999999999"), await find("ZZZZ-ZZZZ", o.mobile)], [none, none]);
     ok("tracking: bad entries are explained", (await find("12", o.mobile)).includes("8 letters and numbers") && (await find(o.number, "12")).includes("10-digit"));
     const seenIt = await find(o.number.toLowerCase().replace("-", " "), "+91 " + o.mobile);
-    ok("tracking works without the cookie, and shows nothing private", seenIt.includes(`Order ${o.number}`) && seenIt.includes("Order placed") && seenIt.includes("Mulmul") && !/Test House|Test Person|₹/.test(seenIt), seenIt);
+    ok("tracking works without the cookie, and shows nothing private", seenIt.includes(`Order ${o.number}`) && seenIt.includes("Order placed") && seenIt.includes("Flared A-line") && !/Test House|Test Person|₹/.test(seenIt), seenIt);
     await sql("insert into order_events (order_id, status) values ($1,'packed'),($1,'shipped')", [o.id]); await sql("update orders set status='shipped' where id=$1", [o.id]);
     await find(o.number, o.mobile); eq("tracking follows the order", await p.$$eval(".progress .is-done", (x) => x.length), 3);
     for (let i = 0; i < 8; i++) await find(o.number, "9999999999");

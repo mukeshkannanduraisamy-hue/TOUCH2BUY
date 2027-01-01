@@ -16,7 +16,7 @@ All colours are in `styles/tokens.css`. A check fails if a colour, gradient or s
 | `--marigold` | #F2A516 | The festival section, the band above sarees, an order that was placed |
 | `--blush` | #F4BFD0 | Reviews, signing in, empty pages |
 | `--rani-bright` | #FF3D86 | Rani on jamun, where the deeper one would be lost |
-| `--rani-lit`, `--rani-deep`, `--marigold-bright`, `--marigold-deep`, `--blush-deep` | | Light and shade of the satin. Nowhere else |
+| `--rani-lit`, `--rani-deep`, `--marigold-bright`, `--marigold-deep`, `--blush-deep` | | Light and shade of the cloth. Nowhere else |
 | `--ink-secondary` | #6B5467 | Smaller facts |
 | `--line`, `--line-deep` | #E6DBE3, #D9CBD5 | Dividers, on white and on the soft ground |
 | `--soft` | #F8F3F7 | Quiet areas |
@@ -31,7 +31,7 @@ All colours are in `styles/tokens.css`. A check fails if a colour, gradient or s
 | Jamun | 17.6 | | no | 8.5 | 10.5 |
 | Rani | 6.1 | no, use the bright one (5.3) | | no | no |
 
-On the satin there is no single ground to count with. There the words are measured against what is really drawn under them, in each colour, at six sizes.
+On a photo there is no single ground to count with. A shade lies under the words (`--shade-foot`, `--shade-left`, `--shade-right`, `--shade-head`), and the words are measured against what is really under them, on each of the six photos, at eight sizes.
 
 ## Type
 
@@ -59,18 +59,18 @@ On the satin there is no single ground to count with. There the words are measur
 |---|---|---|
 | Button | One filled rani button for each decision, with the turned corner. Jamun or white on coloured ground | `styles/base.css` `.btn` |
 | Touch size | At least 44 by 44px, also when the drawing inside is smaller | `.tap` |
-| Header | Search, logo in the middle, menu below it. On the first screen it lies on the satin, after that on white | `components/Header.tsx`, `lib/stage.ts` |
+| Header | Search, logo in the middle, menu below it. On the first screen it lies on the photo, after that on white | `components/Header.tsx`, `lib/stage.ts` |
 | Product card | Picture 3:4, name, price, colours. On the picture: quick view and add | `components/ProductCard.tsx` |
 | Band above a list | The department's colour, the name very large, up to three photos, links to what is near | `lib/band.ts`, `styles/list.css` |
 | Product page | The first photo whole on the first screen, then the facts in three parts, then the cloth across the page | `components/ProductView.tsx`, `FabricBand.tsx` |
 | Quick view, sheets | One component. It keeps the focus inside, closes with Escape or a tap beside it, and gives the focus back | `components/Sheet.tsx` |
-| Empty page | Blush satin, one large line, one way on | `styles/shop.css` |
+| Empty page | Blush, one large line, one way on | `styles/shop.css` |
 | Office | Jamun side, white pages, marigold for where you are | `styles/office.css` |
 | Icons | One set of thin lines, 24px. No emojis | `components/icons.ts` |
 
 ## Widths
 
-Drawn for 360 to 1920px. The layout changes at 768 and 1024. Two more links in the menu, and the kites, need 1280.
+Drawn for 360 to 1920px. The layout changes at 768 and 1024. Two more links in the menu need 1280.
 
 | | Phone | Tablet | From 1024 |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Drawn for 360 to 1920px. The layout changes at 768 and 1024. Two more links in t
 ## Pictures
 
 - Product pictures are 3:4, on a plain light wall.
-- Sample pictures are made with AI and say so on the page. They are never shown as photos of real stock.
+- Sample products show stock photos and say so on the page. They are never shown as photos of real stock.
 - `ASSET_GUIDE.md` lists every kind of picture and how to replace it.
 - The first screen's saree is cut out of the shop's own sample pictures. It disappears by itself when that saree is no longer sold.
 - A shop with its own products opens with its newest piece, in the shop's own photo.

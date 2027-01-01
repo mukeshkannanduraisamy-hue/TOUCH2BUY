@@ -34,7 +34,7 @@ Most of it asks for what the first round had already built, so this plan is the 
 |---|---|---|
 | 1 | Pictures of every page as it was. Three ideas for the logo, one chosen, every file made from one drawing | `brand/`, `public/brand/` |
 | 2 | Colours, letters and the turned corner, in one file | `styles/tokens.css`, `styles/base.css` |
-| 3 | The introduction, the first screen of live silk, the header that lies on it | `Intro.tsx`, `Hero.tsx`, `Petals.tsx`, `lib/stage.ts`, `lib/cloth-gl.ts` |
+| 3 | The introduction, the first screen of live silk, the header that lies on it | `Intro.tsx`, `Hero.tsx`, `lib/stage.ts`, `lib/cloth-gl.ts`. The silk gave way to photos later in January 2027 |
 | 4 | Home page, cards, menu | `app/(tabs)/page.tsx`, `styles/home.css`, `MainNav.tsx` |
 | 5 | Lists, product page, bag, checkout, account, office | `lib/band.ts`, `FabricBand.tsx`, `styles/list.css`, `product.css`, `shop.css`, `office.css` |
 | 6 | All checks, new ones for what is new, review, documents | `tests`, `docs` |

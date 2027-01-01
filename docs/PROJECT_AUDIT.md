@@ -39,7 +39,7 @@ Catalogue, filters, search, product page with colour, size and stock, bag, check
 ## Outside the code
 
 - The live site has no database, email or payment keys, so checkout, accounts and the office are closed there.
-- 27 of 45 sample pieces show drawings, not pictures. No product has real photos yet.
+- 27 of 45 sample pieces showed drawings, not pictures. Repaired in January 2027: all samples show stock photos. No product has real photos yet.
 - Not tried: Safari, Firefox, real phones, real payments and real emails.
 
 # Second audit: after the first redesign, before the complete transformation

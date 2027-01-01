@@ -4,22 +4,21 @@
 
 Depth made from cloth, light and flat pictures. **None of it is a 3D model of a garment, and the shop never says it is.**
 
-- **The first screen** has five layers: satin, headline, petals, a saree cut out of its picture, and petals in front of her. They move by different amounts with the mouse and the scroll.
-- **The satin** is worked out live for every point on the screen: folds that bend, with light from one side. It gives way under a finger. Each colour of the saree has its own satin.
-- **Silk, cotton and linen** on the home page, and **the cloth of a piece** on its page, are drawn in the same way, with their weave. The page says "It is a drawing".
+- **Silk, cotton and linen** on the home page, and **the cloth of a piece** on its page, are worked out live for every point: folds that bend, with light from one side, and the weave. They give way under a finger. The page says "It is a drawing".
 - **Cards** lean in perspective, with a light that follows the mouse. **Rows** turn each card as it comes in from the side.
-- **Petals** turn in space while they fall.
+
+The first screen was live satin with a saree cut out of its picture. Since the change to real photographs it is six photos, without WebGL.
 
 No library is used. Only the cloth needs WebGL 2 (`lib/cloth-gl.ts`, 6 KB). It is started when the page has settled and the cloth is near the screen, and then:
 
 | Situation | What happens |
 |---|---|
-| No WebGL, no graphics chip, data saving, "less motion" | A still picture of the same satin, or the photo of the piece, stays. Everything else works |
+| No WebGL, no graphics chip, data saving, "less motion" | The photo of the cloth or of the piece stays. Everything else works |
 | Frames come too slowly | It is drawn less sharp, in two steps, and then stands still |
 | Nothing touches it | It comes to rest, and no more pictures are drawn |
 | Off the screen, or the stop button | It is not drawn |
 | The browser takes the chip away | The picture is there again |
-| Sharpness | At most one point for each point of the page on the satin, one and a half on the small cloths |
+| Sharpness | At most one and a half points for each point of the page |
 
 **Why not Three.js, which the brief allows.** It is made for scenes with several objects, cameras and models. Here there is one flat surface with a formula for cloth on it. With Three.js the picture would be the same and the download about 150 KB larger. It becomes the right tool on the day a real model exists, see below.
 

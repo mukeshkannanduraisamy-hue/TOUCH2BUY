@@ -15,7 +15,7 @@ export function Office(props: Props) {
 async function Gate({ need, children }: Props) {
   if (!accountsReady) return (
     <div className="empty"><h1>The store office is not open yet</h1>
-      <p>It opens once the store has a database and can send sign-in codes by email. The settings it needs are listed in the file .env.example.</p>
+      <p>It opens once the store database and email sign-in are connected.</p>
       <Link className="btn" href="/">Go to the shop</Link></div>
   );
   const entry = await officeEntry();

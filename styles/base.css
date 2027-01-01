@@ -177,6 +177,8 @@ html[data-stage]:not([data-solid]) .header .tap em { background: var(--white); c
 .dots label .dot { pointer-events: none; }
 .dots :checked + .dot { outline: 1.5px solid var(--ink); outline-offset: 3px; }
 .dots :focus-visible + .dot { outline: 2px solid var(--rani); outline-offset: 3px; }
+.dots label.is-out .dot { opacity: 0.45; position: relative; }
+.dots label.is-out .dot::after { content: ""; position: absolute; inset: -1px; background: var(--struck); border-radius: inherit; }
 @media (hover: hover) and (pointer: fine) { .dots:not(.dots-one) { margin: -4px 0 -4px -8px; } .dots label { width: 32px; height: 32px; } }
 .photo.is-new { animation: fade 160ms ease-out; }
 /* A snippet of the cloth, cut like the logo */

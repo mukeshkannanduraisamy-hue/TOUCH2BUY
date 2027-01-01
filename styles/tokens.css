@@ -33,6 +33,8 @@
   --shade-left: linear-gradient(0deg, var(--scrim-deep) 8%, var(--scrim-none) 62%), radial-gradient(76% 104% at 0 72%, var(--scrim-deep), var(--scrim-mid) 54%, var(--scrim-none));
   --shade-right: linear-gradient(0deg, var(--scrim-deep) 8%, var(--scrim-none) 62%), radial-gradient(64% 104% at 100% 72%, var(--scrim-deep), var(--scrim-mid) 54%, var(--scrim-none));
   --bar-rest: #826c7f;
+  /* The line through a colour that is sold out */
+  --struck: linear-gradient(135deg, transparent 43%, var(--ink) 43%, var(--ink) 57%, transparent 57%);
   /* The light that crosses the cloth of the introduction */
   --sheen: linear-gradient(90deg, transparent, #FF3D86, transparent);
   /* The light that moves over a leaning card */

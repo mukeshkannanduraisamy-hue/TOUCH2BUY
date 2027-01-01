@@ -60,6 +60,11 @@
 .coupon summary .icon, .peek summary .icon { width: 20px; height: 20px; transition: transform var(--ease); }
 :is(.coupon, .peek)[open] summary .icon { transform: rotate(180deg); }
 .coupon .field { padding-bottom: var(--s2); }
+.pin-bag { display: grid; gap: var(--s1); padding-block: var(--s1) var(--s2); border-bottom: 1px solid var(--line-deep); }
+.pin-bag label { font-size: var(--text-s); font-weight: 600; }
+.pin-bag .pin-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s1); margin-block: 0; }
+.pin-bag input { width: 100%; height: 48px; border: 1px solid var(--ink-secondary); border-radius: var(--turn-s); background: var(--white); padding: 0 var(--s2); }
+.pin-bag .btn { min-height: 48px; padding-inline: var(--s2); }
 
 .field { display: grid; gap: var(--s1); align-content: start; }
 .field label { font-weight: 600; }
@@ -294,6 +299,7 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
   .cat-parts { grid-template-columns: 1fr 1fr; }
   .cat-part { grid-column: span 2; }
   .cat-part.is-small { grid-column: span 1; }
+  .cat-part.is-small .head-row h2 { font-size: clamp(44px, 4.4vw, 68px); line-height: 1.05; }
   .is-small .cat-grid { grid-template-columns: 1fr 1fr; }
   /* The search box is narrow here, so the list under it is wider than the box */
   .suggest { left: auto; width: max(100%, 360px); }

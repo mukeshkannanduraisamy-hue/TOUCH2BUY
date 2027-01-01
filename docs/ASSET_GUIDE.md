@@ -9,13 +9,13 @@ A product photo must show the real piece. Its colour, pattern, border and stitch
 | Kind | Where | What it is | Said on the page |
 |---|---|---|---|
 | Product photos | Database, added in the office | The real piece | Nothing needed |
-| Sample pictures, 18 pieces | `public/sample-photos/p…webp` | Made with AI | "Sample picture made with AI" |
-| Sample drawings, 27 pieces | `public/samples/*.svg` | Drawn by `scripts/draw-samples.ts` | "Sample drawing" |
-| Mood pictures | `hero-…`, `banner.webp`, `block-print.webp` in `public/sample-photos` | Made with AI, or cut out of a sample picture | In the description of the picture |
+| Photos of the 53 sample pieces | `public/images/products` | Stock photos from Pexels. They show clothes like the sample, not a piece in stock | "Stock photos from Pexels, standing in for the product" |
+| Mood photos: first screen, categories, occasions, campaigns, list headings | the other folders of `public/images` | Stock photos from Pexels | No piece is named on them |
 | Moving cloth | `lib/cloth-gl.ts` | A drawing the browser makes. No file | "It is a drawing" |
-| Satin of the first screen and of empty pages | `public/brand/satin-….webp` | The same drawing as the moving cloth, as a still picture | |
 | Logo | `public/brand`, `app/icon.png`, made from `brand/drawing.ts` | Drawn for this shop | |
 | Typefaces | `brand/fonts` and Google Fonts | Kalnia and Anek Latin, SIL Open Font License | |
+
+Every stock photo is listed in `IMAGE_LIBRARY.md` with its page, photographer, licence and use. There are no drawings and no pictures made with AI.
 
 No picture comes from another shop, a marketplace or a search engine. None may be added from there.
 
@@ -42,7 +42,7 @@ A photo that is not 3:4 is cut at the sides or at the top and bottom, never stre
 
 ## Pictures for the first screen
 
-A shop with its own products opens with its newest piece, in your own photo, without any work. The word in front of a saree cut out of its picture belongs to the sample sarees and disappears with them.
+Six photos, each in a wide crop for computers (1920 by 1080) and a tall one for phones (1080 by 1600), in `public/images/homepage` and `public/images/mobile`. The words, the button and where it leads stand in `lib/scenes.ts`. A photo is left out while the shop has nothing to show behind it. To use your own, add both files under new names and change the name in `lib/scenes.ts`. The words stand at the lower left on computers and at the foot on phones, so keep faces out of there.
 
 ## Later
 

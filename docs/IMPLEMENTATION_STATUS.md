@@ -11,7 +11,7 @@ On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027.
 | 1 Protect the project | DONE | Same framework, database, payment and sign-in. The code for orders, stock, payment, accounts and rights is untouched. In the payment window only the colour changed. No new packages |
 | 2 Logo | DONE | `LOGO_DESIGN.md`. Three ideas, one chosen, 13 SVG files with PNG copies, app and browser icon, introduction |
 | 3 Brand system | DONE | `BRAND_IDENTITY.md`, `DESIGN_SYSTEM.md` |
-| 4 First screen | DONE | Silk drawn live that can be touched, in the colour of each saree, with five layers |
+| 4 First screen | DONE | Six large photos with words that lead to a list. It was live silk until the change to real photographs |
 | 5 Depth and 3D | PART | Live cloth, leaning cards, turning rows, layers. No 3D model of a garment: there is no such file. `3D_IMPLEMENTATION.md` |
 | 6 Navigation | DONE | Logo in the middle, panels with pictures, a full drawer on phones, bottom bar |
 | 7 Product cards | DONE | Lean with light, second picture, colours, quick view, heart, add |
@@ -21,7 +21,7 @@ On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027.
 | 11 Movement | DONE | `MOTION_DESIGN_SYSTEM.md` |
 | 12 Shopping | DONE | Not changed. Every check ran again |
 | 13 Office | DONE | New colours, letters and logo. Same functions |
-| 14 Pictures | PART | `ASSET_GUIDE.md`. 27 of 45 samples are drawings, and no product has real photos |
+| 14 Pictures | PART | `IMAGE_LIBRARY.md`. Real stock photos everywhere. No product has its own photos yet |
 | 15 Widths | DONE | 360, 375, 390, 430, 768, 1024, 1280, 1440, and also 320 and 1920 |
 | 16 Speed, accessibility | DONE | Numbers in `TEST_REPORT.md`. Not tried with a real screen reader |
 | 17 Own review | DONE | Thirteen faults found in the new work, all repaired: `PROJECT_AUDIT.md` |
@@ -61,7 +61,7 @@ On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027.
 | 8 Fashion experience | DONE | Cloth that moves, saree rail, occasions, outfit builder |
 | 9 Catalogue | DONE | Filters, sort, search, wishlist and quick view |
 | 10 Product page | PART | Everything asked except a video. There are none, and a place for them needs a database change |
-| 11 Pictures | PART | `ASSET_GUIDE.md`. 27 of 45 samples are still drawings, and no product has real photos |
+| 11 Pictures | PART | `IMAGE_LIBRARY.md`. Real stock photos everywhere. No product has its own photos yet |
 | 12 Movement | DONE | `MOTION_DESIGN_SYSTEM.md` |
 | 13 Search, wishlist, bag | DONE | Past searches. The wishlist follows an account. The bag stays on the device, also for someone who is signed in |
 | 14 Checkout and account | DONE | Not changed. All checks ran again with stand-ins for Razorpay and email |
@@ -105,7 +105,7 @@ The round before:
 ## Open
 
 1. The live site has no database, email or payment keys. Checkout, accounts and the office are closed there.
-2. 27 of 45 sample pieces are drawings. No product has real photos.
+2. No product has its own photos. The samples show stock photos.
 3. Business name, address, GSTIN and grievance officer are still in [brackets].
 4. An accountant must confirm the GST rates.
 5. Social links, and the owner's own words for the About page.

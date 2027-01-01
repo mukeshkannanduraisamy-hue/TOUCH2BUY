@@ -29,8 +29,8 @@ Updated 31 December 2026. Marks: PASS built and tested. BLOCKED built, but close
 | What | Mark | What was done |
 |---|---|---|
 | Women, Men, Kids, Accessories | PASS | Menus, lists, filters, search, sizes, size guides, office, GST |
-| Pictures for 18 of 45 sample pieces | PASS | One for each colour, made with AI, marked as samples |
-| Pictures for the other 27 | PENDING | Drawings. Making more needs the full Higgsfield connector, or real photos |
+| Photos for all 53 sample pieces | PASS | Real stock photos for each colour, marked as standing in for the product |
+| Photos of real products | PENDING | They have to be taken. `ASSET_GUIDE.md` says how |
 | Product video | PENDING | There are no videos. A place for them needs a database step |
 | Premium redesign | PASS | `IMPLEMENTATION_STATUS.md` goes through it point by point |
 | 3D viewer | PENDING | There is no 3D file of any product. `3D_IMPLEMENTATION.md` says how to build it |

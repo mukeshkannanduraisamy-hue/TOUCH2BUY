@@ -478,6 +478,7 @@ All of them are demonstration pictures, none shows an actual product.
 | `app/opengraph-image.jpg` | The picture shown when someone shares a link: photo [18534115](https://www.pexels.com/photo/woman-in-sari-on-balcony-18534115/) with the logo and a line of text. Here the words are part of the picture, because a shared link shows nothing else. |
 | `public/brand/*`, `app/icon.svg`, `app/apple-icon.png` | The shop's own logo. See [LOGO_DESIGN.md](LOGO_DESIGN.md). |
 | `docs/screens/*` | Screenshots of the shop. Older ones show the pictures from before. |
+| `public/sample-photos/stock-*.webp` | 84 stock photos from Pexels that came with pull request #3, for the samples as they were before. They are listed in [IMAGE_SOURCES_AND_LICENCES.md](IMAGE_SOURCES_AND_LICENCES.md). No page uses them, because the samples and their colours changed. |
 
 ## Adding or changing a photo
 

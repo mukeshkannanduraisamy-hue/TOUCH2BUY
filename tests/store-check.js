@@ -574,8 +574,9 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   const card = p.locator('.card[data-id="p23"]');
   const shown = async () => [await card.locator(".photo img").first().getAttribute("src"), await card.locator("h3 a").getAttribute("href")];
   const [, lead] = await shown();
-  await card.locator('[data-colour="Sage"]').hover(); const over = await shown();
-  eq("pointing at a colour changes the picture and the link", [/p23-printed-palazzo-sage\.webp/.test(decodeURIComponent(over[0])), over[1]], [true, `${lead.split("?")[0]}?colour=sage`]);
+  await card.locator('[data-colour="Sage"]').hover(); eq("passing over a colour with the mouse changes nothing", (await shown())[1], lead);
+  await card.locator('[data-colour="Sage"]').click(); const over = await shown();
+  eq("choosing a colour changes the picture and the link", [/p23-printed-palazzo-sage\.webp/.test(decodeURIComponent(over[0])), over[1]], [true, `${lead.split("?")[0]}?colour=sage`]);
   await p.waitForTimeout(250);
   eq("the front stays on show while choosing", await card.locator(".photo-alt").first().evaluate((e) => getComputedStyle(e).opacity), "0");
   await card.locator('[data-colour="Rust"] input').focus(); await p.keyboard.press("ArrowRight");

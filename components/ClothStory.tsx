@@ -15,7 +15,7 @@ export function ClothStory({ cloths }: { cloths: Cloth[] }) {
   const fail = () => { setAsked(false); setFailed(true); };
   useEffect(() => {
     /* The one crossing the middle of the screen */
-    const eye = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) setAt([...box.current!.children].indexOf(e.target)); }), { rootMargin: "-50% 0px -50% 0px" });
+    const eye = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting && box.current) { const i = [...box.current.children].indexOf(e.target); if (i >= 0) setAt(i); } }), { rootMargin: "-50% 0px -50% 0px" });
     [...box.current!.children].forEach((c) => eye.observe(c));
     return () => eye.disconnect();
   }, []);

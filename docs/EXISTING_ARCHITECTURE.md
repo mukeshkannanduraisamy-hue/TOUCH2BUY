@@ -4,7 +4,7 @@ This is what the redesign builds on. None of it is replaced.
 
 ## In one paragraph
 
-A Next.js 16 app (App Router, React 19, TypeScript, Cache Components). Pages are rendered on the server from PostgreSQL through Drizzle. Without a database the shop shows its 45 sample products and closes checkout, accounts and the office. Payments go through Razorpay, email codes through Resend. Hosted on Vercel.
+A Next.js 16 app (App Router, React 19, TypeScript, Cache Components). Pages are rendered on the server from PostgreSQL through Drizzle. Without a database the shop shows its 53 sample products and closes checkout, accounts and the office. Payments go through Razorpay, email codes through Resend. Hosted on Vercel.
 
 ## Folders
 
