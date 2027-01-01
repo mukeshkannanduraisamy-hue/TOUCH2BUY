@@ -2,8 +2,8 @@ import "server-only";
 
 const { RESEND_API_KEY: key, EMAIL_FROM: from, EMAIL_FAKE_URL: fakeUrl } = process.env;
 
-/** False until both are set. Then nobody can sign in, because no code can be sent. */
-export const emailReady = Boolean(key && from);
+/** False until both are set, and while the key is only a word to fill the space. Then nobody can sign in, because no code can be sent. */
+export const emailReady = Boolean(key?.startsWith("re_") && from);
 
 /** Sends one email through Resend. Throws when it was not accepted. */
 export async function sendEmail(mail: { to: string; subject: string; text: string; html: string }) {

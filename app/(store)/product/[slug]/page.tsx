@@ -8,8 +8,10 @@ import { ProductView } from "@/components/ProductView";
 import { Recent } from "@/components/Recent";
 import { getAbout, getProduct, getProducts, getReviews } from "@/lib/catalogue";
 import { store } from "@/lib/config";
+import { factsOf, sharedPicture } from "@/lib/product-facts";
+import { searchOpen, shared } from "@/lib/site";
 import { departmentHref, departmentOf, departmentsIn } from "@/lib/departments";
-import { reviewCount, sizeText, slugify, totalStock } from "@/lib/format";
+import { inr, reviewCount, sizeText, slugify, totalStock } from "@/lib/format";
 import { canBuild, outfitHref, slots } from "@/lib/outfit";
 import { picturesOf } from "@/lib/pictures";
 import { similarTo } from "@/lib/similar";
@@ -24,7 +26,13 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const p = await getProduct((await params).slug);
-  return p ? { title: p.name, description: `${p.name}. ${p.fabric}, in ${p.colours.join(", ").toLowerCase()}.` } : { title: "Product not found" };
+  if (!p) return { title: "Product not found" };
+  const path = `/product/${p.slug}`, picture = sharedPicture(p);
+  /* A sample never belongs in a search engine, and says what it is wherever its link is shared. */
+  return {
+    title: p.name, description: `${p.drawn ? "A sample product. " : ""}${p.fabric}, in ${p.colours.join(", ").toLowerCase()}. ${inr(p.price)}.`, alternates: { canonical: path },
+    ...(picture && { openGraph: shared({ url: path, images: [picture] }) }), ...(p.drawn && { robots: { index: false, follow: true } }),
+  };
 }
 
 const CARE: Record<string, string> = {
@@ -74,6 +82,7 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
 
   return (
     <>
+      {searchOpen && !p.drawn && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: factsOf(p, about.description, reviews) }} />}
       <div className="wrap"><nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li><li><Link href={department ? departmentHref(department) : "/shop"}>{department?.name ?? "Clothing"}</Link></li><li><Link href={`/shop?category=${slugify(p.category)}`}>{p.category}</Link></li><li aria-current="page">{p.name}</li></ol></nav></div>
       <ProductView product={p} rating={reviews} care={about.care ?? CARE_FOR[p.category] ?? CARE[p.fabric] ?? DRY_CLEAN} cloth={!CARE_FOR[p.category]}>
         <section className="wrap facts" aria-label="Product information">

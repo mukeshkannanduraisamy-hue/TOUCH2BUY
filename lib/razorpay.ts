@@ -4,8 +4,8 @@ import Razorpay from "razorpay";
 
 const { RAZORPAY_KEY_ID: keyId, RAZORPAY_KEY_SECRET: keySecret, RAZORPAY_WEBHOOK_SECRET: webhookSecret, RAZORPAY_FAKE_URL: fakeUrl } = process.env;
 
-/** False until both keys are set. Then checkout offers Cash on Delivery only. */
-export const onlineReady = Boolean(keyId && keySecret);
+/** False until both keys are set, and while the first is only a word to fill the space. Then checkout offers Cash on Delivery only. */
+export const onlineReady = Boolean(/^rzp_(test|live)_/.test(keyId ?? "") && keySecret);
 export const razorpayKeyId = keyId ?? "";
 /** For the office's Settings page: whether money can move, and whether Razorpay's own messages are understood. */
 export const razorpayMode = !onlineReady ? "none" : keyId!.startsWith("rzp_live_") ? "live" : "test";

@@ -1,5 +1,6 @@
 import "server-only";
 import { store } from "./config.ts";
+import { searchOpen, siteUrl } from "./site.ts";
 import { razorpayMode, webhookReady } from "./razorpay.ts";
 
 /* What the owner sees on the office's Settings page. Only whether something is set, never what it is set to. */
@@ -15,6 +16,8 @@ export function connections(): Connection[] {
         : { name: "Online payments", ok: true, says: "Connected with live keys. Payments are real." },
     ...(razorpayMode === "none" ? [] : [webhookReady ? { name: "Payment messages", ok: true, says: "Razorpay tells the shop about a payment even when the shopper closes the page." }
       : { name: "Payment messages", ok: false, says: "Not connected. A payment can go unnoticed when the shopper closes the page. Set RAZORPAY_WEBHOOK_SECRET." }]),
+    searchOpen ? { name: "Search engines", ok: true, says: `They may show the shop, at ${siteUrl.replace("https://", "")}. Samples are left out.` }
+      : { name: "Search engines", ok: false, says: "They are asked to leave the shop out. When it has real products, set SEARCH_ENGINES to yes, and SITE_URL to its own address." },
   ];
 }
 

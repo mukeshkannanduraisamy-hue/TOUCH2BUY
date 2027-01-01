@@ -64,7 +64,7 @@ Figures come from orders in the database. With no orders the pages say so. Nothi
 
 The database starts empty. With `SAMPLE_PRODUCTS=yes` it is filled with the samples. In Razorpay, the webhook needs `payment.authorized`, `payment.captured`, `refund.processed` and `refund.failed`.
 
-Set them in Vercel under Project, Settings, Environment Variables. `.env.example` explains each one.
+`GO_LIVE.md` has the order. Set them in Vercel under Project, Settings, Environment Variables. `.env.example` explains each one.
 
 ## To be confirmed by the owner
 

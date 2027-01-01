@@ -13,6 +13,11 @@ if (!url) {
   console.log("DATABASE_URL is not set. Skipping database set-up: the store will show sample data with checkout closed.");
   process.exit(0);
 }
+if (!/^postgres(ql)?:\/\/\S+$/.test(url)) {
+  /* The value itself is not printed: part of it may be a password. */
+  console.error("DATABASE_URL is set, but it is not the address of a database. It starts with postgresql:// and has no spaces or quotes. Copy it again from where the database is, or remove it.");
+  process.exit(1);
+}
 const pool = new pg.Pool({ connectionString: url, max: 1 });
 const db = drizzle(pool, { schema });
 await migrate(db, { migrationsFolder: new URL("../lib/db/migrations", import.meta.url).pathname });

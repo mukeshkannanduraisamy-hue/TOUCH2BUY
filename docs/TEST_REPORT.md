@@ -6,6 +6,7 @@
 
 | Set | Checks | Failed | What it covers |
 |---|---|---|---|
+| search | 27 | 0 | What search engines and apps that share links are told, the map, the lighter pictures. Also run with a shop that is open to search engines: 27 more, 0 failed |
 | layout, layout3 | 844 | 0 | Home, list, product, bag, wishlist and checkout at 320, 360, 375, 390, 430, 768, 1024, 1280, 1440 and 1920: fits, one main heading, touch size, one bottom bar, contrast, names for controls, red only on sale prices |
 | layout2, layout4 | 1,404 | 0 | The same for tracking, outfit, categories, account, help, About and policy pages |
 | reads | 51 | 0 | Nothing lies over a link or button, at four sizes. Words on the satin measured against what is really drawn under them, in each colour, at six sizes, and on the still picture. Without a graphics chip the still picture stays. Petals and silk can be stopped and started |
@@ -34,7 +35,7 @@
 | office: money | 777 | 0 | Reports against the database, files, every office page at seven widths, with the longest words and a large total on phones |
 | office: phone | 19 | 0 | A day's work with a finger, at 390 and 768 |
 | office: team | 68 | 0 | Someone with one permission: menu, closed pages, files, the owner's actions sent by hand. Coupons in the bag. A review from the order page to the shop |
-| **Total** | **4,473** | **0** | |
+| **Total** | **4,500** | **0** | |
 
 Every set ran on one and the same version, after the last change to the code.
 
@@ -49,6 +50,7 @@ Ten pages were also opened at 360, 375, 390, 430, 768, 1024, 1280 and 1440: 80 v
 | Struck-out prices on the sale's rani, the height of the product photo, a grey strip on tablets, a kite over the headline | Real faults of the new look. Repaired |
 | The photo did not glide from the card to the product page, once | Four browsers at the same time on one computer. Alone it glided in 6 of 6 tries |
 | One piece more came back on sale than expected, once | Another test bought the same piece at that moment |
+| Three pictures "failed" in two sets | The test had left the page while a picture was being made in the new format for the first time, which takes about half a second once. The test no longer counts what the browser itself gives up |
 | An office page reported a difference between server and browser (React error 418), three times | Not explained. It happened only on an overloaded computer, React repairs it at once, and about 1,600 opens made to provoke it did not show it again. No page for shoppers was affected |
 
 **Found by looking, not by a test**
@@ -75,13 +77,13 @@ Measured in Chromium slowed down to a cheap phone on a slow connection. Lighthou
 
 | Page | Main picture appears | Before the new brand | Page blocked | Before | Things jumping |
 |---|---|---|---|---|---|
-| Home | 1.2 s | 1.0 s | 0.2 s | 0.3 to 0.4 s | 0 |
+| Home | 1.2 s | 1.0 s | 0.2 to 0.3 s | 0.3 to 0.4 s | 0 |
 | Product list | 1.5 s | 1.6 to 1.7 s | 0.1 s | 0.2 to 0.3 s | 0 |
-| Sarees | 1.6 s | not measured | 0.1 s | not measured | 0 |
-| Product | 1.8 s | 1.8 s | 0.1 s | 0.2 s | 0 |
+| Sarees | 1.5 s | not measured | 0.1 s | not measured | 0 |
+| Product | 1.2 s | 1.8 s | 0.1 s | 0.2 s | 0 |
 
 - **The home page shows its first picture 0.2 s later than before.** The satin covers the whole screen, where a flat colour was before.
-- What the home page downloads at first: pictures 296 KB, scripts 210 KB, typefaces 75 KB, the page 37 KB, styles 24 KB.
+- What the home page downloads at first: pictures 184 KB (296 before the lighter format), scripts 210 KB, typefaces 75 KB, the page 37 KB, styles 24 KB.
 - The numbers move by about 0.1 s from one run to the next. The computer has no graphics chip, so this is the home page with the still satin. How smoothly the live silk runs on a real phone is not measured.
 
 ## Not tested

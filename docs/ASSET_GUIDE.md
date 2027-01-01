@@ -4,6 +4,8 @@
 
 A product photo must show the real piece. Its colour, pattern, border and stitching are what the buyer gets. A picture that only sets a mood is allowed on the home page, and never as the photo of a product.
 
+**A replaced picture needs a new file name.** Browsers and the picture service keep each one for 31 days, and would go on showing the old one. Photos added in the office get a new number by themselves.
+
 | Kind | Where | What it is | Said on the page |
 |---|---|---|---|
 | Product photos | Database, added in the office | The real piece | Nothing needed |

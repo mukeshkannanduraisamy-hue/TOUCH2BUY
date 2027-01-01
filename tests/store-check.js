@@ -58,7 +58,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     p.on("pageerror", (e) => ok(`no script error on ${file} at ${w}`, false, e.message));
     p.on("console", (m) => m.type() === "error" && ok(`no console error on ${file} at ${w}`, false, m.text()));
     /* The store itself cancels page preloads and search suggestions it no longer needs */
-    p.on("requestfailed", (r) => { if (!(r.failure()?.errorText === "net::ERR_ABORTED" && /_rsc=|\/api\/search\?/.test(r.url()))) ok(`request ${r.url()}`, false, r.failure()?.errorText); });
+    /* "Aborted" is the browser itself giving up a request because the page was left. What is missing or broken has another name, or a status, and is still caught. */
+    p.on("requestfailed", (r) => { if (!(r.failure()?.errorText === "net::ERR_ABORTED" && /_rsc=|\/api\/search\?|\/_next\/image\?/.test(r.url()))) ok(`request ${r.url()}`, false, r.failure()?.errorText); });
     const r = await go(p, file);
     ok(`${file} loads`, r.status() === 200, r.status());
     await p.evaluate(() => document.fonts.ready);

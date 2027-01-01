@@ -8,14 +8,20 @@ import { getProducts } from "@/lib/catalogue";
 import { store } from "@/lib/config";
 import { departmentHref, departmentsIn, departmentTitle } from "@/lib/departments";
 import { departmentIn, groupsFor, listTitle, parseSelection, runFilters } from "@/lib/filters";
-import { totalStock } from "@/lib/format";
+import { inr, plural, totalStock } from "@/lib/format";
 import { departmentMenu } from "@/lib/menu";
 import type { Product } from "@/lib/types";
 import ShopSkeleton from "./skeleton";
 
 export async function generateMetadata({ searchParams }: PageProps<"/shop">): Promise<Metadata> {
   const [params, products] = await Promise.all([searchParams, getProducts()]);
-  return { title: listTitle(parseSelection(params), products) };
+  const s = parseSelection(params), title = listTitle(s, products), chosen = Object.entries(s.chosen).flatMap(([k, values]) => values.map((v) => `${k}=${v}`));
+  const { items } = runFilters(products, s);
+  /* One choice is a page worth finding. A search, or several choices together, is one of thousands. */
+  return {
+    title, ...(items.length > 0 && { description: `${items.some((p) => p.drawn) ? "Sample products. " : ""}${title} at ${store.name}: ${plural(items.length, "style", "styles")} from ${inr(Math.min(...items.map((p) => p.price)))}.` }),
+    ...(s.q || chosen.length > 1 ? { robots: { index: false, follow: true } } : { alternates: { canonical: chosen.length ? `/shop?${chosen[0]}` : s.sort === "new" ? "/shop?sort=new" : "/shop" } }),
+  };
 }
 
 export default function ShopPage({ searchParams }: PageProps<"/shop">) {
