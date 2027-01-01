@@ -26,6 +26,9 @@
   --line-deep: #D9CBD5;
   --soft: #F8F3F7;
   --scrim: rgb(46 10 42 / 0.6);
+  --hero-scrim-dark: linear-gradient(to top, rgb(46 10 42 / 0.86) 0%, rgb(46 10 42 / 0.54) 58%, transparent 100%);
+  --hero-scrim-marigold: linear-gradient(to top, rgb(242 165 22 / 0.90) 0%, rgb(242 165 22 / 0.56) 58%, transparent 100%);
+  --hero-scrim-blush: linear-gradient(to top, rgb(244 191 208 / 0.92) 0%, rgb(244 191 208 / 0.60) 58%, transparent 100%);
   /* The light that crosses the cloth of the introduction */
   --sheen: linear-gradient(90deg, transparent, #FF3D86, transparent);
   /* The light that moves over a leaning card */

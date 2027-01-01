@@ -24,7 +24,7 @@ export function Strip({ messages }: { messages: Message[] }) {
   return (
     <div ref={box} className="strip">
       <Suspense fallback={null}><OnNewPage run={() => { if (!matchMedia("(min-width: 1024px)").matches) next(); }} /></Suspense>
-      <ul>{messages.map((m, i) => <li key={m.href} className={i === at ? "is-on" : undefined}><Link href={m.href}>{m.text}</Link></li>)}</ul>
+      <ul>{messages.map((m, i) => <li key={`${m.href}-${i}`} className={i === at ? "is-on" : undefined}><Link href={m.href}>{m.text}</Link></li>)}</ul>
       {messages.length > 1 && <button className="only-desktop-flex" type="button" aria-label={stopped ? "Let the messages change" : "Stop the messages from changing"} onClick={() => setStopped(!stopped)}><Icon name={stopped ? "play" : "pause"} /></button>}
     </div>
   );

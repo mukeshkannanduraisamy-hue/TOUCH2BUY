@@ -34,6 +34,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
   const top = useRef<HTMLHeadingElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const attempt = useRef<string | null>(null);
+  const pushed = useRef(false);
   const [address, setAddress] = useState<Address | null>(typedAddress.get);
   const [form, setForm] = useState<{ start: Partial<Address> | null } | null>(null);
   const [found, setFound] = useState<AddressErrors>();
@@ -61,7 +62,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
   const picking = !form && saved.length > 0 && !(address && !saved.some((a) => same(a, address)));
   const method = !q.online ? "cod" : q.codBlocked ? "online" : wanted ?? "online";
   const free = q.total === 0;
-  const canPay = free || method === "online" ? q.online : !q.codBlocked;
+  const canPay = free || (method === "online" ? q.online : !q.codBlocked);
   const d = q.delivery;
   const served = d?.status !== "not-served";
   const busy = step === "sending";
@@ -72,9 +73,14 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
     setFound(undefined); setMessage(null); setForm(null); setAddress(a); setPin(a.pincode);
     typedAddress.set(a);
     if (keep !== undefined) addressStore.set(keep ? a : null);
+    pushed.current = true;
     window.history.pushState(null, "", "/checkout?step=payment");
   }
-  const toAddress = () => { setMessage(null); window.history.back(); };
+  const toAddress = () => {
+    setMessage(null);
+    if (pushed.current) { pushed.current = false; window.history.back(); }
+    else window.history.replaceState(null, "", "/checkout");
+  };
 
   async function order() {
     /* Not while a new price is on its way: what is on the screen may be about to change. */
@@ -167,7 +173,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
                 <label className="pay-row"><input type="radio" name="method" value="cod" checked={method === "cod"} disabled={Boolean(q.codBlocked)} onChange={() => setWanted("cod")} /><span><b>Cash on Delivery</b><small>{q.codBlocked ?? `Pay ${inr(q.total)} when it arrives`}</small></span></label>
               </fieldset>}
               {!canPay && <p className="error"><Icon name="circle-alert" />Cash on Delivery is not available for this order, and online payment is not open yet.</p>}
-              <section className="only-mobile stage" aria-label="Your order"><div className="head-row m-0"><h2>Your order</h2><Link className="link" href="/bag">Edit bag</Link></div>{review}</section>
+              <section className="only-mobile stage" aria-label="Your order"><div className="head-row m-0"><h2>Your order</h2><Link className="link" href="/bag">Edit bag</Link></div>{review}<CouponBox id="coupon-pay" quote={q} code={code} pending={pending} /></section>
               <p className="note">You can return or exchange within {store.returnDays} days of delivery.</p>
             </form>
           )}
@@ -180,7 +186,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
           {button}
         </div></div>
       </div>
-      <div className="bottom-bar buy only-mobile">{(!paying || method === "cod") && <p><span className="sr">Total </span><b>{inr(q.total)}</b></p>}{button}</div>
+      <div className="bottom-bar buy only-mobile">{(!paying || method === "cod" || free) && <p><span className="sr">Total </span><b>{inr(q.total)}</b></p>}{button}</div>
     </>
   );
 }

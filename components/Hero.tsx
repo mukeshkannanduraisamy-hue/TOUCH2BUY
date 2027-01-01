@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { stillOf, type HeroData } from "@/lib/hero";
 import { useDrift } from "@/lib/motion";
 import { useStage } from "@/lib/stage";
@@ -17,13 +17,12 @@ import { Petals } from "./Petals";
 export function Hero({ words, line, name, price, looks }: HeroData) {
   const box = useRef<HTMLElement>(null);
   const [{ now, before, from }, setLook] = useState({ now: 0, before: 0, from: { x: 0.5, y: 0.3 } });
-  /* The other colours are fetched when the page has settled, so the first one does not have to share the connection. */
+  /* The other colours are fetched only when the shopper interacts with the colour swatches. */
   const [all, setAll] = useState(false);
   const [still, setStill] = useState(false);
   const look = looks[now];
   useDrift(box);
   useStage(box, look.stage);
-  useEffect(() => { const id = setTimeout(() => setAll(true), 2500); return () => clearTimeout(id); }, []);
   const pick = (i: number, el: Element) => {
     if (i === now) return;
     const a = el.getBoundingClientRect(), b = box.current!.getBoundingClientRect();
@@ -37,7 +36,7 @@ export function Hero({ words, line, name, price, looks }: HeroData) {
       <MovingCloth kind={look.stage} from={from} around still={still} className="hero-cloth">
         {looks.map((l, i) => (i === now || i === before || all) && <Image key={l.stage} className={`hero-still${layer(i)}`} src={stillOf(l.stage)} alt="" fill sizes="100vw" preload={i === 0} loading={i === 0 ? undefined : "eager"} />)}
       </MovingCloth>
-      <h1 className="hero-title" id="hero-title">{words.map((w, i) => <span key={w} className="hero-word"><span style={{ "--i": i } as React.CSSProperties}>{w}</span>{" "}</span>)}</h1>
+      <h1 className="hero-title" id="hero-title">{words.map((w, i) => <span key={`${w}-${i}`} className="hero-word"><span style={{ "--i": i } as React.CSSProperties}>{w}</span>{" "}</span>)}</h1>
       <Petals />
       <div className="hero-figure"><div className="hero-stand">
         {looks.map((l, i) => (i === now || i === before || all) && (
@@ -53,7 +52,7 @@ export function Hero({ words, line, name, price, looks }: HeroData) {
         <div className="hero-piece">
           <div className="hero-row">{looks.length > 1 && <fieldset className="hero-colours"><legend className="sr">Colour of the saree</legend>
             {looks.map((l, i) => (
-              <label key={l.colour} title={l.colour} data-hero-colour={l.colour} onPointerEnter={() => setAll(true)}>
+              <label key={l.colour} title={l.colour} data-hero-colour={l.colour} onPointerEnter={() => setAll(true)} onFocus={() => setAll(true)}>
                 <input type="radio" name="hero-colour" value={l.colour} checked={i === now} onChange={(e) => pick(i, e.currentTarget)} /><Dot colour={l.colour} /><span className="sr">{l.colour}</span>
               </label>
             ))}
