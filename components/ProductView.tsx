@@ -11,6 +11,7 @@ import { skuOf } from "@/lib/stock-code";
 import type { Product } from "@/lib/types";
 import { stickyColumn } from "@/lib/sticky-column";
 import { Photo, Price } from "./bits";
+import { FabricBand } from "./FabricBand";
 import { Icon } from "./Icon";
 import { PhotoViewer } from "./PhotoViewer";
 import { PincodeCheck } from "./PincodeCheck";
@@ -27,7 +28,8 @@ const MEASURES: Record<string, string> = { Sarees: "Saree 5.5 m, with a 0.8 m un
 const WORN = ["Full length, front", "Full length, back", "Side view, walking", "Neckline and print close-up", "Hem and border detail"];
 const DRAPED = ["Full drape, front", "Full drape, back", "Pallu detail", "Border close-up", "Folded with blouse piece"];
 
-export function ProductView({ product: p, rating }: { product: Product; rating: Product["rating"] | null }) {
+/** `children` is what there is to read about the piece. It comes before the cloth, which follows the chosen colour. */
+export function ProductView({ product: p, rating, care, cloth, children }: { product: Product; rating: Product["rating"] | null; care: string; cloth: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const { addToBag, ensureInBag } = useStore();
   const [qty, setQty] = useState(1);
@@ -89,6 +91,9 @@ export function ProductView({ product: p, rating }: { product: Product; rating: 
         </div></div>
       </div>
 
+      {children}
+      <FabricBand product={p} colour={colour} care={care} cloth={cloth} />
+
       <div className="bottom-bar buy only-mobile">
         {!colourLeft ? <><Price product={p} /><button className="btn" type="button" disabled>Sold out</button></>
           : size ? <><button className="btn btn-line" type="button" onClick={() => act(true)}>Buy now</button><button className="btn" type="button" onClick={() => act()}>Add to Bag</button></>
@@ -109,6 +114,9 @@ function ColourFromAddress({ colours, now, onFound }: { colours: string[]; now: 
   return null;
 }
 
+/* The mouse over a photo looks at it from nearer, at the place it points to. A click opens it over the whole screen. */
+const lens = (e: React.PointerEvent<HTMLElement>) => { if (e.pointerType !== "mouse") return; const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--at", `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`); };
+
 function Gallery({ product: p, colour }: { product: Product; colour: string }) {
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
@@ -125,16 +133,16 @@ function Gallery({ product: p, colour }: { product: Product; colour: string }) {
     <div className="gallery-box">
       <div ref={row} className="gallery" tabIndex={0} role="region" aria-label="Product photos">
         {shots.map((s, i) => "src" in s
-          ? <button key={s.src} type="button" className="shot" data-shot={i} aria-label={`Open photo ${i + 1} full screen`} onClick={() => setOpen(i)}>{i === 0
+          ? <button key={s.src} type="button" className="shot" data-shot={i} aria-label={`Open photo ${i + 1} full screen`} onClick={() => setOpen(i)} onPointerMove={lens}>{i === 0
             /* The photo of the card grows into this one. */
-            ? <ViewTransition name={`photo-${p.id}`} share="morph" default="none"><Photo photo={s} alt={s.alt} eager sizes="(min-width: 1024px) 40vw, 100vw" /></ViewTransition>
-            : <Photo photo={s} alt={s.alt} sizes="(min-width: 1024px) 40vw, 100vw" />}</button>
+            ? <ViewTransition name={`photo-${p.id}`} share="morph" default="none"><Photo photo={s} alt={s.alt} eager sizes="(min-width: 1024px) 50vw, 100vw" /></ViewTransition>
+            : <Photo photo={s} alt={s.alt} sizes="(min-width: 1024px) 50vw, 100vw" />}</button>
           : <Photo key={s.view} label={`Photo ${i + 1}: ${s.view}`} alt={`${p.name} in ${colour.toLowerCase()}. ${s.view}`} />)}
       </div>
+      <p className="pos only-mobile"><span className="sr">Photo {at + 1} of {shots.length}</span>{shots.map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>
       {open !== null && <PhotoViewer photos={photos} start={open} name={p.name} onClose={() => setOpen(null)} />}
       {isMade(photos[0]) ? <p className="note drawn">Sample pictures made with AI. Photos of the real product will take their place.</p>
         : isDrawing(photos[0]) && <p className="note drawn">Sample drawings. Product photos will take their place.</p>}
-      <p className="pos only-mobile"><span className="sr">Photo {at + 1} of {shots.length}</span>{shots.map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>
     </div>
   );
 }

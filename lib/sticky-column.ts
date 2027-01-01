@@ -2,7 +2,8 @@
     Give it to the column as its ref. That way it also starts when the column appears later, such as after the bag has loaded. */
 export function stickyColumn(el: HTMLElement | null) {
   if (!el) return;
-  const set = () => el.style.setProperty("--stick", `${Math.min(104, innerHeight - el.offsetHeight - 24)}px`);
+  const header = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--header")) || 88;
+  const set = () => el.style.setProperty("--stick", `${Math.min(header + 16, innerHeight - el.offsetHeight - 24)}px`);
   const size = new ResizeObserver(set);
   size.observe(el);
   addEventListener("resize", set);

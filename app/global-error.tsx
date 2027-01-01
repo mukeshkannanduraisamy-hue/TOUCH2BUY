@@ -10,11 +10,11 @@ export default function GlobalError({ error, reset }: { error: Error; reset: () 
     <html lang="en-IN">
       <body>
         <title>The store did not load</title>
-        <main><div className="wrap empty" role="alert">
+        <main><div className="wrap page"><div className="empty" role="alert">
           <h1>The store did not load</h1>
           <p>Your bag and wishlist are safe. Try again in a moment.</p>
           <button className="btn" type="button" onClick={() => reset()}>Try again</button>
-        </div></main>
+        </div></div></main>
       </body>
     </html>
   );

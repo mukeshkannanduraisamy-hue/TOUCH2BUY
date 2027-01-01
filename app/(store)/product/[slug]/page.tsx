@@ -75,14 +75,13 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
   return (
     <>
       <div className="wrap"><nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li><li><Link href={department ? departmentHref(department) : "/shop"}>{department?.name ?? "Clothing"}</Link></li><li><Link href={`/shop?category=${slugify(p.category)}`}>{p.category}</Link></li><li aria-current="page">{p.name}</li></ol></nav></div>
-      <ProductView product={p} rating={reviews} />
-
-      <section className="wrap facts" aria-label="Product information">
-        <div><h2>Description</h2><p>{about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
-        <div><h2>{CARE_FOR[p.category] ? "Material" : "Fabric"} and care</h2><p>{p.fabric}. {about.care ?? CARE_FOR[p.category] ?? CARE[p.fabric] ?? DRY_CLEAN}</p></div>
-        <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
-        <div><h2>Details</h2><dl>{p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Style code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
-      </section>
+      <ProductView product={p} rating={reviews} care={about.care ?? CARE_FOR[p.category] ?? CARE[p.fabric] ?? DRY_CLEAN} cloth={!CARE_FOR[p.category]}>
+        <section className="wrap facts" aria-label="Product information">
+          <div><h2 className="sr">Description</h2><p>{about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
+          <div><h2>Details</h2><dl>{p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Style code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
+          <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
+        </section>
+      </ProductView>
 
       <Reviews reviews={reviews} product={p} />
 
@@ -101,7 +100,7 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
 
 function Reviews({ reviews: r, product: p }: { reviews: ReviewSummary | null; product: Product }) {
   return (
-    <section className="wrap section revs" id="reviews">
+    <section className={r ? "wrap section revs" : "wrap section revs is-none"} id="reviews">
       <div className="revs-sum">
         <h2>Reviews</h2>
         {r && (

@@ -99,7 +99,7 @@
   .band-photos .photo:nth-child(3) { z-index: 1; right: 66%; top: 72px; width: 32%; transform: translateZ(-120px) rotateY(24deg); transform-origin: 100% 50%; }
   .list-sheet { margin-top: -48px; padding-top: var(--s5); }
   .list-body { display: grid; grid-template-columns: 240px 1fr; gap: var(--s5); }
-  .filters { position: sticky; top: var(--stick, 104px); align-self: start; margin-top: calc(-1 * var(--s2)); }
+  .filters { position: sticky; top: var(--stick, 124px); align-self: start; margin-top: calc(-1 * var(--s2)); }
   .opt { min-height: 32px; }
   .opts-size .opt { min-height: 40px; }
   .product-grid .card { margin-bottom: var(--s5); }

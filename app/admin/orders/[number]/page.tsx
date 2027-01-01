@@ -29,7 +29,7 @@ export default function OrderPage({ params }: PageProps<"/admin/orders/[number]"
     const when = (d: Date) => `${showDay(d.getTime())}, ${showTime(d.getTime())}`;
     return (
       <>
-        <PageHead title={`Order ${o.number}`} back={{ href: "/admin/orders", name: "All orders" }} note={<><Status order={{ ...o, late }} payment />. Placed {when(o.createdAt)}{open && <>, promised by {showDay(o.deliverBy.getTime())}</>}.</>}>
+        <PageHead title={<>Order <span className="code-in">{o.number}</span></>} back={{ href: "/admin/orders", name: "All orders" }} note={<><Status order={{ ...o, late }} payment />. Placed {when(o.createdAt)}{open && <>, promised by {showDay(o.deliverBy.getTime())}</>}.</>}>
           <Steps o={o} />
         </PageHead>
         <div className="office-main-side">

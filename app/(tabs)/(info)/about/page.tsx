@@ -19,7 +19,7 @@ export default async function AboutPage() {
         <p>[Who started {store.name}, when, and why. Where the pieces come from and who makes them.]</p>
       </section>
       {parts.length > 0 && <section><h2>What we sell</h2>
-        <ul className="about-parts">{parts.map((d) => <li key={d.name}><Link className="link" href={d.href}>{d.title}</Link><p>{d.categories.map((c) => c.name.replace(/^(Men|Kids)’s? /, "")).join(", ")}. From {d.from}.</p></li>)}</ul>
+        <ul className="about-parts">{parts.map((d) => <li key={d.name}><Link className="link" href={d.href}>{d.title}</Link><p>{d.categories.map((c) => c.name.replace(/^(Men|Kids)’s? /, "")).join(", ").replace(/^./, (l) => l.toUpperCase())}. From {d.from}.</p></li>)}</ul>
         {products.some((p) => p.drawn) && <p className="note">This is a test store. The products, pictures, prices and reviews are samples until the real ones take their place.</p>}
       </section>}
       <section><h2>How we work</h2>
@@ -31,7 +31,7 @@ export default async function AboutPage() {
         </ul>
       </section>
       <section><h2>The name</h2>
-        <p>The 2 in our logo is a clothes hanger. The round end of its hook is where your finger would touch.</p>
+        <p>The 2 in our logo is a length of cloth. Fold it twice and it makes the number. The corner at the top is turned, the way you turn a cloth to feel it before you buy.</p>
       </section>
       <p className="actions"><Link className="btn" href="/shop">See all products</Link><Link className="link" href="/help#contact">Contact us</Link></p>
     </>

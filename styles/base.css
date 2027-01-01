@@ -8,6 +8,8 @@ ul, ol { list-style: none; }
 h1, h2 { font-family: var(--font-heading); font-weight: 400; font-stretch: var(--wide); letter-spacing: -0.01em; text-wrap: balance; }
 h1 { font-size: 36px; line-height: 40px; overflow-wrap: anywhere; }
 h2 { font-size: 34px; line-height: 38px; }
+/* A code in a headline keeps to the type whose numbers read fast */
+.code-in { font-family: var(--font-body); font-weight: 600; font-size: 0.9em; }
 h3 { font-size: inherit; font-weight: 400; }
 b, strong { font-weight: 600; }
 i, em, address { font-style: normal; }

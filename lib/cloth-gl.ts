@@ -1,15 +1,18 @@
 /* Cloth that moves, drawn by the graphics chip. Nothing is downloaded for it: folds, light, weave and pattern are all worked out here.
    Three of them are drawings of silk, cotton or linen in general, never of one product, and the page says so.
-   The other three are the plain satin behind the first screen, in the colours of the shop.
+   Three are the plain satin behind the first screen, in the colours of the shop.
+   And there is plain silk, cotton and linen in any colour a product can have, for the page of a product.
    It moves when something stirs it (coming into view, a scroll, a touch) and then comes to rest, and at rest nothing is worked out. */
 
 export const KINDS = ["Silk", "Cotton", "Linen"] as const;
 export const STAGES = ["Rani", "Marigold", "Blush"] as const;
-export type Kind = (typeof KINDS)[number] | (typeof STAGES)[number];
-/** In the shader, 3 is the plain satin. */
-const number = (k: Kind) => { const i = (KINDS as readonly string[]).indexOf(k); return i < 0 ? 3 : i; };
+/** "Linen in olive": plain, in one of the shop's product colours. */
+export type PlainKind = `${(typeof KINDS)[number]} in ${string}`;
+export type Kind = (typeof KINDS)[number] | (typeof STAGES)[number] | PlainKind;
+/** In the shader, 0 to 2 are silk, cotton and linen, 3 is plain satin and 4 is cotton without its print. */
+const number = (k: Kind) => { const i = (KINDS as readonly string[]).indexOf(k); return i >= 0 ? i : k.startsWith("Linen in") ? 2 : k.startsWith("Cotton in") ? 4 : 3; };
 /** Colours come from tokens.css, by name: the cloth, what it shows in the light, and its pattern or its shade. */
-const COLOURS: Record<Kind, [base: string, across: string, motif: string]> = {
+const COLOURS: Record<Exclude<Kind, PlainKind>, [base: string, across: string, motif: string]> = {
   Rani: ["--rani", "--rani-bright", "--rani-deep"], Marigold: ["--marigold", "--marigold-bright", "--marigold-deep"], Blush: ["--blush", "--white", "--blush-deep"],
   Silk: ["--dot-maroon", "--dot-rust", "--zari"], Cotton: ["--dot-indigo", "--dot-indigo", "--white"], Linen: ["--dot-olive", "--dot-sage", "--dot-ivory"],
 };
@@ -36,7 +39,7 @@ float height(vec2 p, int kind) {
     q.x += .075 * sin(q.y * 2.6 + t * .55) + .04 * sin(q.y * 5.3 - t * .4 + 1.7) + .06 * noise(q * vec2(1.4, 1.) + t * .06);
     float a = sin(q.x * 9.5 + .7), b = sin(q.x * 17. + sin(q.y * 1.9 + t * .3) * 1.4 + 2.1);
     h = .052 * (a + .28 * a * a) + .017 * b + .012 * sin(q.x * 31. + q.y * 2.2 - t * .5);
-  } else if (kind == 1) {
+  } else if (kind == 1 || kind == 4) {
     vec2 q = turn(.24) * p;
     q.x += .06 * sin(q.y * 3.7 - t * .8) + .07 * noise(q * 2. + t * .1);
     float a = sin(q.x * 11. + t * .25), b = sin(q.x * 23. - q.y * 5. + t * .7);
@@ -129,6 +132,8 @@ vec3 cloth(vec2 p, int slot) {
   } else if (kind == 1) {
     float w = .88 + .14 * fibre.x + .10 * fibre.y;
     c = mix(base * vec3(.62, .84, .72), motif * vec3(.86, .85, .80), m) * w * (.08 + 1.20 * max(0., lit * .92 + .04)) * mix(.40, 1., low);
+  } else if (kind == 4) {
+    c = base * (.90 + .12 * fibre.x + .08 * fibre.y) * (.16 + 1.06 * max(0., lit * .90 + .08)) * mix(.50, 1., low);
   } else if (kind == 3) {
     /* Words stand on it, so it keeps to its own colours: its shade in the folds, its light on the ridges, and nothing beyond them */
     float body = smoothstep(.10, .80, lit * .84 + .10), sheen = .80 * pow(over, 20.) + .46 * pow(down, 42.);
@@ -171,6 +176,16 @@ function tone(name: string) {
   return [1, 3, 5].map((i) => linear(parseInt(full.slice(i, i + 2), 16)));
 }
 
+/** The three colours of a cloth. Plain ones are worked out from one colour: what it shows in the light, and its shade. */
+function tonesOf(kind: Kind) {
+  const [, of, shade] = /^(\w+) in (.+)$/.exec(kind) ?? [];
+  if (!of) return COLOURS[kind as Exclude<Kind, PlainKind>].flatMap(tone);
+  const base = tone(`--dot-${shade}`), pale = base[0] + base[1] + base[2] > 1.4;
+  /* Brighter in its own colour: white mixed into maroon would turn it grey */
+  const lit = base.map((v) => (pale ? v + (1 - v) * 0.6 : Math.min(1, v * 2.7 + 0.03))), dark = base.map((v) => v * (pale ? 0.5 : 0.22));
+  return [base, lit, of === "Linen" ? tone("--dot-ivory") : dark].flat();
+}
+
 export type ClothView = { /** Uncovers another cloth. Satin spreads from a place, in parts of the width from the top left. */ show(kind: Kind, at?: { x: number; y: number }): void; /** A gust: 0 to 1. */ stir(strength: number): void; /** A touch, in parts of the width from the top left. */ touch(x: number, y: number): void; /** The mouse over it, or null when it leaves. */ hold(at: { x: number; y: number } | null): void; pause(paused: boolean): void; end(): void };
 
 /** Draws on this canvas. Gives null when the browser cannot, so that whatever lies under it stays visible. `onStop` is called if it has to give up later. */
@@ -202,7 +217,7 @@ export async function weave(canvas: HTMLCanvasElement, first: Kind, onStop: () =
 
   /* Satin fills its place as a picture 16 by 9 would, so a place on the screen is another place on the cloth. */
   const onCloth = (x: number, y: number) => {
-    if (number(to) < 3) return { x, y };
+    if (number(to) !== 3) return { x, y };
     const w = canvas.clientWidth, h = canvas.clientHeight, across = Math.max(w, h * 16 / 9);
     return { x: (x * w - w / 2) / across + 0.5, y: (y * w - h / 2) / across + 0.28125 };
   };
@@ -212,7 +227,7 @@ export async function weave(canvas: HTMLCanvasElement, first: Kind, onStop: () =
     gl.viewport(0, 0, w, h);
     gl.uniform2f(at.size, w, h); gl.uniform1f(at.time, time); gl.uniform1f(at.wipe, wipe);
     gl.uniform2i(at.kinds, number(from), number(to)); gl.uniform2f(at.from, origin.x, origin.y);
-    gl.uniform3fv(at.tones, [from, to].flatMap((k) => COLOURS[k].flatMap(tone)));
+    gl.uniform3fv(at.tones, [from, to].flatMap(tonesOf));
     gl.uniform3fv(at.touch, touches.flatMap((t) => [t.x, t.y, t.age]));
     gl.uniform3f(at.press, press.x, press.y, press.z); gl.uniform2f(at.light, press.z * (press.x - 0.5) * 2, press.z * (press.y - 0.5) * 2);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

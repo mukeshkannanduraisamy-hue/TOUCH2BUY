@@ -8,7 +8,7 @@ export function useStage(ref: RefObject<HTMLElement | null>, stage: string) {
   before(() => {
     const root = document.documentElement;
     const check = () => { if (scrollY > 24) root.dataset.solid = ""; else delete root.dataset.solid; };
-    root.dataset.stage = stage; check();
+    root.setAttribute("data-stage", stage); check();
     addEventListener("scroll", check, { passive: true });
     return () => { removeEventListener("scroll", check); delete root.dataset.stage; delete root.dataset.solid; };
   }, [stage]);

@@ -20,7 +20,7 @@ export default function SlipPage({ params }: PageProps<"/admin/orders/[number]/s
       <>
         <p className="actions no-print"><PrintButton /><Link className="btn btn-line" href={`/admin/orders/${o.number}`}>Back to the order</Link></p>
         <article className="slip">
-          <header><p className="logo"><Brand /></p><h1>Order {o.number}</h1><p>{longDay(dayOf(o.createdAt))}</p></header>
+          <header><p className="logo"><Brand /></p><h1>Order <span className="code-in">{o.number}</span></h1><p>{longDay(dayOf(o.createdAt))}</p></header>
           <div className="slip-to">
             <section><h2>To</h2><p className="slip-address"><b>{o.name}</b>{o.line1}<br />{o.line2}<br />{o.landmark && <>Near {o.landmark}<br /></>}{o.city}, {o.state} {o.pincode}<br />Mobile {o.mobile}</p></section>
             <section><h2>From</h2><p>{b.name}{b.address.map((x) => <span key={x} className="block">{x}</span>)}<span className="block">{b.phone}</span></p></section>

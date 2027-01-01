@@ -125,7 +125,7 @@ function Heading({ order: o, items, events, held, canReturn, until }: FullOrder 
   };
   const [title, text] = said[o.status]!;
   return (
-    <div className="order-head">
+    <div className={o.status === "placed" ? "order-head is-placed" : "order-head"}>
       <h1>{title}</h1>
       <p>{text}</p>
       {o.status === "placed" && <p className="note">Test store: nothing will be sent. {o.customerId ? <>This order is kept in <Link className="link" href="/account/orders">your account</Link>, so you can open it on any phone or computer.</> : <>To see this order on another phone or computer, use <Link className="link" href="/track">Track an order</Link> with the number <b className="whitespace-nowrap">{o.number}</b> and your mobile number.</>}</p>}

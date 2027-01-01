@@ -19,8 +19,12 @@
   /* Tints of jamun */
   --ink-secondary: #6B5467;
   --line: #E6DBE3;
+  /* A line on the soft ground, where the other one is lost */
+  --line-deep: #D9CBD5;
   --soft: #F8F3F7;
   --scrim: rgb(46 10 42 / 0.6);
+  /* Under the mouse, on jamun */
+  --ink-hover: #47213F;
 
   /* Sale prices */
   --sale: var(--rani);

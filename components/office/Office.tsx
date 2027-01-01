@@ -35,7 +35,7 @@ async function Gate({ need, children }: Props) {
   return children(entry);
 }
 
-export function PageHead({ title, note, back, children }: { title: string; note?: React.ReactNode; back?: { href: string; name: string }; children?: React.ReactNode }) {
+export function PageHead({ title, note, back, children }: { title: React.ReactNode; note?: React.ReactNode; back?: { href: string; name: string }; children?: React.ReactNode }) {
   return (
     <header className="office-head">
       {back && <p className="office-back"><Link className="link" href={back.href}>{back.name}</Link></p>}

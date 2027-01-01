@@ -16,7 +16,7 @@ export default async function CategoriesPage() {
   const parts = departmentMenu(products);
   if (!products.length) return <div className="wrap page"><h1>Categories</h1><p>Nothing is for sale yet. The first pieces are on their way.</p></div>;
   return (
-    <div className="wrap page">
+    <div className="wrap page cat-page">
       <h1>Categories</h1>
       {parts.length > 1 && <ul className="cat-jump">{parts.map((d) => <li key={d.name}><a href={`#${slugify(d.name)}`}>{d.name}</a></li>)}</ul>}
       <div className="cat-parts">{parts.map((d) => (
