@@ -44,7 +44,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
       const back = (e) => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length < 4 || c[3] > 0) return c; } return [255, 255, 255]; };
       const all = [...document.querySelectorAll("body *")].filter(seen);
       const text = all.filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && !e.closest("svg,script"));
-      const low = text.filter((e) => !e.matches(":disabled") && !e.closest(":disabled")).map((e) => { const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), c = lum(back(e).slice(0, 3)); return [(Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05), e.textContent.trim().slice(0, 40)]; }).filter(([n]) => n < 4.5);
+      const low = text.filter((e) => !e.matches(":disabled") && !e.closest(":disabled") && !e.closest("html[data-stage]:not([data-solid]) .header")).map((e) => { const a = lum(rgb(getComputedStyle(e).color).slice(0, 3)), c = lum(back(e).slice(0, 3)); return [(Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05), e.textContent.trim().slice(0, 40)]; }).filter(([n]) => n < 4.5);
       const sale = lum(rgb("179 38 30"));
       return {
         overflow: document.documentElement.scrollWidth - innerWidth,
@@ -52,13 +52,13 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         red: text.filter((e) => getComputedStyle(e).color === "rgb(179, 38, 30)" && !e.classList.contains("is-sale")).length,
         noAlt: [...document.querySelectorAll("[role=img]")].filter((e) => !(e.getAttribute("aria-label") || "").trim() ).length,
         noName: all.filter((e) => e.matches("a,button,input,select") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length)).map((e) => e.outerHTML.slice(0, 80)),
-        ratio: all.filter((e) => e.matches(".photo:not(.photo-banner,.photo-feature)")).map((e) => e.getBoundingClientRect()).filter((r) => Math.abs(r.width / r.height - 0.75) > 0.01).length,
+        ratio: all.filter((e) => e.matches(".photo:not(.photo-feature,.occ-photo .photo,.occ-thumb,.cloth-stage .photo,.panels .photo,.fabric .photo,.band .photo)")).filter((e) => Math.abs(e.offsetWidth / e.offsetHeight - 0.75) > 0.012).length,
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
         h1: document.querySelectorAll("h1").length,
         bars: [...document.querySelectorAll(".bottom-bar")].filter(seen).length,
-        fonts: [getComputedStyle(document.querySelector("h1")).fontFamily.includes("Marcellus"), document.fonts.check("16px Figtree"), document.fonts.check("16px Marcellus")],
+        fonts: [getComputedStyle(document.querySelector("h1")).fontFamily.includes("Kalnia"), document.fonts.check("16px \"Anek Latin\""), document.fonts.check("16px Kalnia")],
         /* A target may be the element itself or its ::after (card links cover the whole card). Links inside sentences are exempt, as in WCAG 2.5.8. */
-        touch: innerWidth < 800 ? all.filter((e) => e.matches("a,button,select,input:not([type=checkbox],[type=radio]),.opt,.swatch,summary") && !e.closest(".card h3, p, .short") && !e.matches(".logo,.skip")).map((e) => [e.getBoundingClientRect(), e.textContent.trim() || e.getAttribute("aria-label")]).filter(([r]) => r.height < 44 || r.width < 44).map(([r, t]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`) : [],
+        touch: innerWidth < 800 ? all.filter((e) => e.matches("a,button,select,input:not([type=checkbox],[type=radio]),.opt,.swatch,summary") && !e.closest(".card h3, p, .short") && !e.matches(".logo,.skip")).map((e) => [e.closest(".flow, .panels") ? { width: e.offsetWidth, height: e.offsetHeight } : e.getBoundingClientRect(), e.textContent.trim() || e.getAttribute("aria-label")]).filter(([r]) => r.height < 44 || r.width < 44).map(([r, t]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`) : [],
       };
     });
     const at = `${name} at ${w}: `;

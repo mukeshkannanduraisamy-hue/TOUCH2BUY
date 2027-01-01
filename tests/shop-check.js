@@ -246,7 +246,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     let p = await start("pay", undefined, { w: 390, h: 844 }); let o = await orderRow(p);
     eq("paid order", [o.status, o.payment_status, Boolean(o.razorpay_payment_id), await text(p, "h1")], ["placed", "paid", true, "Order placed"]);
     const opt = await p.evaluate(() => window.rzpOptions);
-    ok("Razorpay gets the right amount and brand colour", opt.amount === o.total * 100 && opt.currency === "INR" && opt.key === "rzp_test_fake" && opt.theme.color.toUpperCase() === "#0F5B4A" && opt.timeout > 1000 && opt.timeout <= 1200, JSON.stringify(opt));
+    ok("Razorpay gets the right amount and brand colour", opt.amount === o.total * 100 && opt.currency === "INR" && opt.key === "rzp_test_fake" && opt.theme.color.toUpperCase() === "#C4004F" && opt.timeout > 1000 && opt.timeout <= 1200, JSON.stringify(opt));
     ok("the secret never reaches the browser", !(await p.content()).includes("fake_secret"));
     await done(p);
     p = await start("authorized"); o = await orderRow(p); const st = await (await fetch(FAKE + "/_state")).json();

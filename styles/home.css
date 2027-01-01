@@ -84,7 +84,7 @@
 .occ-photo { display: none; }
 
 /* On sale: rani, and the price words in white */
-.offers { --sale: var(--white); --ink-secondary: var(--blush); background: var(--rani); color: var(--white); margin-block: calc(var(--section) / 2); padding-block: var(--s8) var(--s6); }
+.offers { --sale: var(--white); --ink-secondary: var(--white); background: var(--rani); color: var(--white); margin-block: calc(var(--section) / 2); padding-block: var(--s8) var(--s6); }
 .offers :focus-visible { outline-color: var(--white); }
 .offers-most { display: block; font-size: clamp(60px, 17.4vw, 96px); line-height: 0.92; letter-spacing: -0.03em; }
 .offers .arrivals-head p { margin-top: var(--s2); }
@@ -93,7 +93,7 @@
 .offers .dot { border-color: var(--white); }
 .offers .dots :is(:checked, :focus-visible) + .dot { outline-color: var(--white); }
 .offers :is(.glance, .quick, .popover, .size) { color: var(--ink); }
-.offers .popover { --sale: var(--rani); --ink-secondary: #6B5467; }
+.offers .popover { --sale: var(--rani); --ink-secondary: var(--quiet); }
 
 /* The edit: the photo, and a card with what is in it over its edge */
 .featured { position: relative; margin-block: calc(var(--section) / 2); }
@@ -162,7 +162,7 @@
 .trust p { font-size: var(--text-s); line-height: 20px; color: var(--ink-secondary); }
 
 @media (min-width: 600px) { .panels li { flex-basis: 300px; } .panels a { height: 420px; } .rank { padding-left: 110px; } .rank > b { top: 90px; font-size: 260px; } .ranked .rail { grid-auto-columns: 340px; } }
-@media (min-width: 768px) { .rail { grid-auto-columns: 34vw; } .featured-photo { aspect-ratio: 4 / 3; } .saree-rail { --tall: 560px; height: 500px; } }
+@media (min-width: 768px) { .rail { grid-auto-columns: 34vw; } .featured-photo { aspect-ratio: 4 / 3; } /* Tall enough for the photo to reach the right edge at every width up to the next layout */ .saree-rail { --tall: 84vw; height: 74vw; } }
 @media (min-width: 1024px) {
   .panels { overflow: visible; max-width: 1600px; margin-inline: auto; perspective: none; }
   .panels li { flex: 1 1 0; min-width: 0; transition: flex-grow 720ms var(--glide); animation: none; }

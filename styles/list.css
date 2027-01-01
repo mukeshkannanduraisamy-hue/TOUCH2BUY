@@ -15,7 +15,7 @@
 .band:has(.band-photos) :is(h1, .count) { max-width: calc(100% - 24vw - var(--s1)); }
 .band h1:focus-visible { outline: none; }
 .band-links { display: flex; gap: 0 var(--s3); overflow-x: auto; scrollbar-width: none; margin: var(--s1) calc(-1 * var(--margin)) 0; padding-inline: var(--margin); align-self: end; }
-.band-links a { display: flex; align-items: center; min-height: 44px; white-space: nowrap; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; text-underline-offset: 7px; transition: text-decoration-color var(--ease); }
+.band-links a { display: flex; align-items: center; min-height: 44px; min-width: 44px; white-space: nowrap; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; text-underline-offset: 7px; transition: text-decoration-color var(--ease); }
 .band-links [aria-current], .band-links a:hover { text-decoration-color: currentColor; }
 .band-links [aria-current] { font-weight: 600; }
 .band-photos { position: absolute; right: var(--margin); top: 44px; width: 24vw; max-width: 150px; }

@@ -13,7 +13,7 @@ export type Kind = (typeof KINDS)[number] | (typeof STAGES)[number] | PlainKind;
 const number = (k: Kind) => { const i = (KINDS as readonly string[]).indexOf(k); return i >= 0 ? i : k.startsWith("Linen in") ? 2 : k.startsWith("Cotton in") ? 4 : 3; };
 /** Colours come from tokens.css, by name: the cloth, what it shows in the light, and its pattern or its shade. */
 const COLOURS: Record<Exclude<Kind, PlainKind>, [base: string, across: string, motif: string]> = {
-  Rani: ["--rani", "--rani-bright", "--rani-deep"], Marigold: ["--marigold", "--marigold-bright", "--marigold-deep"], Blush: ["--blush", "--white", "--blush-deep"],
+  Rani: ["--rani", "--rani-lit", "--rani-deep"], Marigold: ["--marigold", "--marigold-bright", "--marigold-deep"], Blush: ["--blush", "--white", "--blush-deep"],
   Silk: ["--dot-maroon", "--dot-rust", "--zari"], Cotton: ["--dot-indigo", "--dot-indigo", "--white"], Linen: ["--dot-olive", "--dot-sage", "--dot-ivory"],
 };
 
@@ -181,7 +181,7 @@ function tonesOf(kind: Kind) {
   const [, of, shade] = /^(\w+) in (.+)$/.exec(kind) ?? [];
   if (!of) return COLOURS[kind as Exclude<Kind, PlainKind>].flatMap(tone);
   const base = tone(`--dot-${shade}`), pale = base[0] + base[1] + base[2] > 1.4;
-  /* Brighter in its own colour: white mixed into maroon would turn it grey */
+  /* Brighter in its own colour. Mixed with light from outside, maroon would lose it. */
   const lit = base.map((v) => (pale ? v + (1 - v) * 0.6 : Math.min(1, v * 2.7 + 0.03))), dark = base.map((v) => v * (pale ? 0.5 : 0.22));
   return [base, lit, of === "Linen" ? tone("--dot-ivory") : dark].flat();
 }
@@ -235,7 +235,8 @@ export async function weave(canvas: HTMLCanvasElement, first: Kind, onStop: () =
   const tick = (now: number) => {
     const gap = last ? now - last : 16, dt = Math.min(0.05, gap / 1000);
     last = now;
-    if (gap > 45) slow += 1; else slow = Math.max(0, slow - 0.5);
+    /* A very slow frame counts for more, so a weak device does not stutter for long */
+    if (gap > 45) slow += gap > 120 ? 4 : 1; else slow = Math.max(0, slow - 0.5);
     if (slow > 12) { slow = 0; if (step < steps.length - 1) step += 1; else still = true; }
     energy *= Math.exp(-dt * (satin ? 0.28 : 0.75)); time += dt * (0.12 + (satin ? 1.5 : 2.1) * energy) * Math.min(1, energy * 8);
     touches.forEach((t) => { t.age += dt; });

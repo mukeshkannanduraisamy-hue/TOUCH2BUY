@@ -10,7 +10,8 @@
 
   /* Rani on jamun, where the deeper one would be lost */
   --rani-bright: #FF3D86;
-  /* The satin of the first screen: what its folds show in the shade and in the light */
+  /* The satin of the first screen: what its folds show in the shade and in the light. White words lie on the light ones, so none is so light that the contrast falls under 4.5. */
+  --rani-lit: #E52D77;
   --rani-deep: #5E0030;
   --marigold-deep: #C07400;
   --marigold-bright: #FFCB57;
@@ -18,11 +19,17 @@
 
   /* Tints of jamun */
   --ink-secondary: #6B5467;
+  /* The same, for a white panel inside a section that changes the one above */
+  --quiet: #6B5467;
   --line: #E6DBE3;
   /* A line on the soft ground, where the other one is lost */
   --line-deep: #D9CBD5;
   --soft: #F8F3F7;
   --scrim: rgb(46 10 42 / 0.6);
+  /* The light that crosses the cloth of the introduction */
+  --sheen: linear-gradient(90deg, transparent, #FF3D86, transparent);
+  /* The light that moves over a leaning card */
+  --glint: radial-gradient(circle, #FFFFFF, transparent 58%);
   /* Under the mouse, on jamun */
   --ink-hover: #47213F;
 
@@ -46,8 +53,8 @@
   --dot-indigo: #33447A;
 
   /* Type */
-  --font-heading: var(--font-kalnia), "Times New Roman", serif;
-  --font-body: var(--font-anek), "Helvetica Neue", Arial, sans-serif;
+  --font-heading: var(--font-kalnia), "Kalnia stand-in", "Times New Roman", serif;
+  --font-body: var(--font-anek), "Anek stand-in", "Helvetica Neue", Arial, sans-serif;
   --text-s: 13px;
   --text-m: 16px;
   --text-l: 20px;
@@ -76,6 +83,6 @@
 }
 
 @media (min-width: 1024px) {
-  :root { --wide: 104%; --margin: 48px; --gutter: 24px; --section: 128px; --header: 108px; --bar: 0px; }
+  :root { --wide: 104%; --font-heading: var(--font-kalnia), "Kalnia wide stand-in", "Times New Roman", serif; --margin: 48px; --gutter: 24px; --section: 128px; --header: 108px; --bar: 0px; }
 }
 @media (prefers-reduced-motion: reduce) { :root { --ease: 0ms; } }

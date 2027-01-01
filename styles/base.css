@@ -3,6 +3,10 @@
 html { scroll-padding-top: calc(var(--header) + var(--s2)); -webkit-text-size-adjust: 100%; }
 body:not(:has(.bottom-bar)) { --bar: 0px; }
 body { margin: 0; background: var(--white); color: var(--ink); font: 400 var(--text-m)/24px var(--font-body); padding-bottom: calc(var(--bar) + env(safe-area-inset-bottom)); }
+/* Until the shop's typefaces are there, others stand in at their size, so nothing moves when they arrive */
+@font-face { font-family: "Anek stand-in"; src: local("Arial"), local("Liberation Sans"); size-adjust: 92.1%; ascent-override: 97.7%; descent-override: 21.7%; line-gap-override: 0%; }
+@font-face { font-family: "Kalnia stand-in"; src: local("Times New Roman"), local("Liberation Serif"); size-adjust: 128.4%; ascent-override: 81.4%; descent-override: 23.4%; line-gap-override: 0%; }
+@font-face { font-family: "Kalnia wide stand-in"; src: local("Times New Roman"), local("Liberation Serif"); size-adjust: 143.8%; ascent-override: 72.7%; descent-override: 20.9%; line-gap-override: 0%; }
 h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote, fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 ul, ol { list-style: none; }
 h1, h2 { font-family: var(--font-heading); font-weight: 400; font-stretch: var(--wide); letter-spacing: -0.01em; text-wrap: balance; }
@@ -358,7 +362,7 @@ tbody .note { font-weight: 400; }
 @media (hover: hover) and (pointer: fine) {
   .card-tilt { transition: transform 320ms ease-out; transform: perspective(900px) rotateX(calc(var(--ry, 0) * -4deg)) rotateY(calc(var(--rx, 0) * 5deg)); }
   /* The light moves over it, opposite to the lean */
-  .card-tilt::after { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(circle at calc(50% - var(--rx, 0) * 42%) calc(42% - var(--ry, 0) * 42%), var(--white), transparent 58%); mix-blend-mode: soft-light; opacity: 0; pointer-events: none; transition: opacity 320ms ease-out; }
+  .card-tilt::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--glint) calc(50% + var(--rx, 0) * 42%) calc(58% + var(--ry, 0) * 42%) / 200% 200% no-repeat; mix-blend-mode: soft-light; opacity: 0; pointer-events: none; transition: opacity 320ms ease-out; }
   .card:hover .card-tilt::after { opacity: 0.5; }
   .card:has(.popover) .card-tilt { transform: none; }
   .card-pics .photo img { transition: scale 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }

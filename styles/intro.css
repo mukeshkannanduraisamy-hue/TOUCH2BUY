@@ -4,7 +4,7 @@
 .t2b-loader { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; color: var(--white); overflow: clip; animation: t2b-leave 200ms linear 4.6s forwards; }
 .t2b-loader.is-off { display: none; }
 .t2b-ground { position: absolute; inset: 0; background: var(--rani); overflow: clip; }
-.t2b-sheen { position: absolute; inset: -20% auto -20% -45%; width: 34%; rotate: 16deg; background: linear-gradient(90deg, transparent, var(--rani-bright), transparent); opacity: 0.5; animation: t2b-sheen 900ms cubic-bezier(0.4, 0, 0.3, 1) 1000ms both; }
+.t2b-sheen { position: absolute; inset: -20% auto -20% -45%; width: 34%; rotate: 16deg; background: var(--sheen); opacity: 0.5; animation: t2b-sheen 900ms cubic-bezier(0.4, 0, 0.3, 1) 1000ms both; }
 .t2b-logo { position: relative; width: min(78vw, 640px); overflow: visible; }
 .t2b-name { fill: currentColor; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .t2b-name path { animation: t2b-rise 620ms cubic-bezier(0.16, 1, 0.3, 1) calc(800ms + var(--n) * 45ms) both; }

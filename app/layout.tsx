@@ -7,8 +7,9 @@ import { store } from "@/lib/config";
 import "./globals.css";
 
 /* Both have a width as well as a weight. latin-ext carries the ₹ sign. */
-const anek = Anek_Latin({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-anek" });
-const kalnia = Kalnia({ subsets: ["latin"], axes: ["wdth"], variable: "--font-kalnia" });
+/* What stands in while they load is in styles/base.css, measured against the widths used here */
+const anek = Anek_Latin({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-anek", adjustFontFallback: false });
+const kalnia = Kalnia({ subsets: ["latin"], axes: ["wdth"], variable: "--font-kalnia", adjustFontFallback: false });
 
 export const metadata: Metadata = {
   title: { default: `${store.name}: sarees, kurtas and everyday wear`, template: `%s | ${store.name}` },
