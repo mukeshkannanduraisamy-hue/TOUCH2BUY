@@ -1,6 +1,6 @@
 # Test report
 
-1 January 2027, real photographs, merged with pull request #3, on the finished code, built for production. Chromium only. This version is on the live site.
+1 January 2027, real photographs, merged with pull request #3, on the finished code, built for production. Chromium only. This version was on the live site for a short time on 1 January 2027. The owner then asked for the version before it, which is live again.
 
 ## Results
 
@@ -85,9 +85,9 @@ The office's products test adds a product while the browsing tests count them, s
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**On the live site** this version (`3ed07a7`, release `dpl_3Kfy843JzYFmAr3LSAoedcVpCaNb`) has been running since 1 January 2027. All browsing sets and the search set ran there: 3,040 checks, 0 failed. All 238 photos are there, and Vercel's record shows no errors. Checkout, account and office say that they are not open yet, and nothing can be paid or ordered. The version before it is `6312d6a`, release `dpl_HPgRTRD7Mb4t8mgnaoorUZBmpTKN`. Vercel can go back to it at once.
+**While it was on the live site**, on 1 January 2027, this version (`3ed07a7`, release `dpl_3Kfy843JzYFmAr3LSAoedcVpCaNb`) was tested there. All browsing sets and the search set ran there: 3,040 checks, 0 failed. All 238 photos were there, and Vercel's record showed no errors. Checkout, account and office said that they are not open yet, and nothing could be paid or ordered. Live now is `6312d6a`, release `dpl_HPgRTRD7Mb4t8mgnaoorUZBmpTKN`, without the photographs. Vercel can switch to either of the two without building it again.
 
-Speed of the live site on a slow phone, three runs: the main picture is there after 1.8 to 1.9 s on the home page (1.3 s in the version before), 1.8 to 2.0 s on lists and 1.7 s on a product (1.3 s before). Nothing jumps. The page is blocked for 0.4 to 0.5 s on the home page and 0.2 to 0.3 s elsewhere. That is more than the local numbers above. The blocking of the version before was not noted for the live site, so this cannot be compared.
+Its speed there on a slow phone, three runs: the main picture is there after 1.8 to 1.9 s on the home page (1.3 s in the version before), 1.8 to 2.0 s on lists and 1.7 s on a product (1.3 s before). Nothing jumps. The page is blocked for 0.4 to 0.5 s on the home page and 0.2 to 0.3 s elsewhere. That is more than the local numbers above. The blocking of the version before was not noted for the live site, so this cannot be compared.
 
 In the version before, one check failed there three times: the line under the menu word was late. The page stood still for about 1.5 s, but only in the test's own browser, straight after the tests that take its graphics away on purpose. A fresh browser with the same steps never stood still on the live site. The test now waits for the line for up to 4 s.
 
