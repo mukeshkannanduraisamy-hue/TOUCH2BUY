@@ -57,11 +57,11 @@ export function FilterableList({ title, total, samples, band, crumbs, selection,
       <header className={`band band-${band.tone}`}>
         <div className="wrap band-in">
           {crumbs}
-          <h1 ref={heading} tabIndex={-1} className={title.length > 16 ? "is-long" : title.length > 9 ? "is-mid" : undefined}>{title}</h1>
+          <h1 ref={heading} tabIndex={-1} className={`${title.length > 16 ? "is-long" : title.length > 9 ? "is-mid" : ""}${title.split(" ").some((w) => w.length > 8) ? " has-long" : ""}`.trim() || undefined}>{title}</h1>
           <p className="count" role="status">{plural(total, "item", "items")}{total > 0 && `. ${samples ? "Sample pictures, prices and ratings. " : ""}Prices include all taxes`}.</p>
           {band.links.length > 0 && <ul className="band-links" aria-label="Near this list">{band.links.map((l) => <li key={l.name}><Link href={l.href} aria-current={l.on ? "page" : undefined}>{l.name}</Link></li>)}</ul>}
-          {band.photos.length > 0 && <div key={band.photos[0].src} className={`band-photos has-${band.photos.length}`} aria-hidden="true">{band.photos.map((photo) => <Photo key={photo.src} alt="" photo={photo} sizes="(min-width: 1024px) 260px, 32vw" eager />)}</div>}
-        </div>
+          </div>
+        {band.photo && <div key={band.photo.src} className={`band-photo${band.tall ? " is-tall" : ""}`} aria-hidden="true"><Photo alt="" photo={band.photo} sizes={band.tall ? "(min-width: 1024px) 34vw, 36vw" : "(min-width: 1024px) 50vw, 60vw"} eager /></div>}
       </header>
 
       <div className="list-sheet"><div className="wrap list-body">

@@ -47,6 +47,7 @@ p > button.link { display: inline; min-height: 0; }
 /* The colour is drawn across from the left, and leaves to the right */
 .btn::before { content: ""; position: absolute; inset: -1px; z-index: -1; background: var(--ink); transform: scaleX(0); transform-origin: right; transition: transform 360ms var(--glide); }
 .btn:active:not(:disabled) { scale: 0.98; }
+.btn:has(> .icon:first-child) { gap: var(--s1); }
 @media (hover: hover) { .btn:hover:not(:disabled) { border-color: var(--ink); } .btn:hover:not(:disabled)::before { transform: none; transform-origin: left; } }
 .btn-light { background: var(--white); border-color: var(--white); color: var(--ink); }
 @media (hover: hover) { .btn-light:hover { color: var(--white); } }
@@ -84,10 +85,10 @@ p > button.link { display: inline; min-height: 0; }
 /* Its white ground waits above it on the first screen, over the strip: it must never catch what is meant for the links there */
 .header::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--white); border-bottom: 1px solid var(--line); transition: opacity 240ms ease-out, translate 320ms var(--glide); }
 .header-in { height: var(--header); display: flex; align-items: center; padding-inline: var(--margin); max-width: 1600px; margin-inline: auto; transition: color 320ms ease-out; }
-/* On the first screen of the home page it lies on the cloth, in the colour of the words there */
+/* On the first screen of the home page it lies on the photo, in the colour of the words there */
 html[data-stage]:not([data-solid]) .header { --two: currentColor; }
 html[data-stage]:not([data-solid]) .header::before { opacity: 0; translate: 0 -100%; }
-html[data-stage="Rani"]:not([data-solid]) .header { color: var(--white); }
+html[data-stage]:not([data-solid]) .header { color: var(--white); }
 .logo { flex: none; display: block; color: inherit; }
 .logo svg { display: block; width: clamp(124px, 100vw - 196px, 168px); height: auto; overflow: visible; }
 .logo-two { fill: var(--two, var(--rani)); transition: fill 320ms ease-out; }
@@ -101,7 +102,7 @@ body:has(> .t2b-loader.is-landing:not(.is-done)) .header .logo svg { opacity: 0;
 .header .back { margin-left: -16px; }
 .tap em { position: absolute; top: 3px; right: 0; min-width: 18px; height: 17px; padding-inline: 3px; border-radius: 0 6px 0 0; background: var(--rani); color: var(--white); font-size: var(--text-s); line-height: 18px; font-weight: 600; text-align: center; animation: count 420ms var(--glide); }
 @keyframes count { from { transform: translateY(-8px) scale(0.6); } 60% { transform: scale(1.16); } }
-html[data-stage="Rani"]:not([data-solid]) .header .tap em { background: var(--white); color: var(--ink); }
+html[data-stage]:not([data-solid]) .header .tap em { background: var(--white); color: var(--ink); }
 .search { position: relative; display: block; }
 .search .icon { position: absolute; left: 12px; top: 10px; pointer-events: none; }
 .search input { width: 100%; height: 44px; border: 1px solid var(--ink-secondary); border-radius: var(--turn-s); background: var(--white); color: var(--ink); padding: 0 var(--s2) 0 var(--s6); transition: border-color var(--ease); }
@@ -184,6 +185,9 @@ html[data-stage="Rani"]:not([data-solid]) .header .tap em { background: var(--wh
 .dot-beige { background: var(--dot-beige); } .dot-mustard { background: var(--dot-mustard); } .dot-rust { background: var(--dot-rust); }
 .dot-rose { background: var(--dot-rose); } .dot-maroon { background: var(--dot-maroon); } .dot-olive { background: var(--dot-olive); }
 .dot-sage { background: var(--dot-sage); } .dot-teal { background: var(--dot-teal); } .dot-indigo { background: var(--dot-indigo); }
+.dot-grey { background: var(--dot-grey); } .dot-brown { background: var(--dot-brown); } .dot-orange { background: var(--dot-orange); }
+.dot-red { background: var(--dot-red); } .dot-green { background: var(--dot-green); } .dot-blue { background: var(--dot-blue); }
+.dot-lilac { background: var(--dot-lilac); } .dot-gold { background: var(--dot-gold); } .dot-silver { background: var(--dot-silver); }
 
 /* A small product row: thumbnail, name and price, quick add */
 .row-item { position: relative; display: grid; grid-template-columns: 1fr auto; gap: var(--s2); align-items: center; border-bottom: 1px solid var(--line); padding-block: var(--s2); }
@@ -199,6 +203,8 @@ html[data-stage="Rani"]:not([data-solid]) .header .tap em { background: var(--wh
 .size[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--white); font-weight: 600; }
 .size.is-mine { border-bottom-width: 4px; }
 .size:disabled { border-color: var(--line); color: var(--ink-secondary); text-decoration: line-through; text-decoration-thickness: 1px; }
+.size { white-space: nowrap; }
+.size[data-size^="UK"] { padding: 0; }
 .size[data-size="Free size"], .size[data-size$="years"], .units .size { grid-column: span 2; }
 .units:has(> :nth-child(3)) { grid-template-columns: repeat(6, 1fr); }
 

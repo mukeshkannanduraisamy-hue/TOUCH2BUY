@@ -80,7 +80,7 @@ const { createHmac } = require("crypto");
   await p.goto(BASE + "/account/details"); await p.waitForSelector("#d-name"); await p.fill("#d-name", "Meena"); await p.fill("#d-mobile", "12"); await p.click(".details-form .btn"); await p.waitForSelector(".details-form .error"); await p.fill("#d-name", "Meena"); await p.fill("#d-mobile", phone); await p.click(".details-form .btn"); await p.waitForSelector(".details-form .done"); ok("details saved", true);
 
   /* Checkout uses the account */
-  await bag(p, [line("p02", "Indigo", "L", 2), line("p06", "Rust", "Free size")]); await p.waitForSelector(".address-row"); ok("checkout offers the saved address", (await text(p, ".address-row")).includes("9 Hill Flats"));
+  await bag(p, [line("p02", "Indigo", "L", 2), line("p06", "Green", "Free size")]); await p.waitForSelector(".address-row"); ok("checkout offers the saved address", (await text(p, ".address-row")).includes("9 Hill Flats"));
   await settled(p); await p.goto(BASE + "/bag"); await p.click(".coupon summary"); await p.fill("#coupon", "SAMPLE10"); await p.press("#coupon", "Enter"); await p.waitForSelector(".coupon-on"); await p.goto(BASE + "/checkout"); await p.waitForSelector(".address-row"); await settled(p);
   const paid = await place(p, "online"); let o = await row(paid); ok("order belongs to the account", Boolean(o.customer_id) && o.payment_status === "paid" && o.discount === 289, JSON.stringify([o.payment_status, o.discount]));
 

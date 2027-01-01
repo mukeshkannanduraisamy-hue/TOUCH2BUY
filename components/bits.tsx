@@ -4,11 +4,11 @@ import type { Product, ProductPhoto } from "@/lib/types";
 import { Icon } from "./Icon";
 
 /** The picture when there is one, otherwise a plain labelled placeholder of the same shape. `alt` is empty when the words beside it already say what it shows. */
-export function Photo({ label = "", alt, className = "", photo, sizes = "50vw", eager }: { label?: string; alt: string; className?: string; photo?: ProductPhoto; sizes?: string; eager?: boolean }) {
+export function Photo({ label = "", alt, className = "", photo, sizes = "50vw", eager }: { label?: string; alt: string; className?: string; photo?: ProductPhoto & { /** The part that stays in view, in percent across and down. */ at?: string }; sizes?: string; eager?: boolean }) {
   if (photo) {
     return (
       <div className={`photo ${className}`}>
-        <Image src={photo.src} alt={alt} fill sizes={sizes} preload={eager} />
+        <Image src={photo.src} alt={alt} fill sizes={sizes} preload={eager} {...(photo.at && { style: { objectPosition: photo.at } })} />
       </div>
     );
   }

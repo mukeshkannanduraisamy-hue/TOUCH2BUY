@@ -1,17 +1,22 @@
 /* The home page under the first screen. Each part has its own way of showing things; the ones that stand out have a colour of the brand to themselves. */
 
-/* Categories: panels side by side, like lengths of cloth on a shelf. The one that is pointed at opens, and the others make room.
-   The photo keeps its size, so the panel uncovers it. On a phone they lie in a row that is swiped, and turn in space as they pass. */
+/* Categories: the departments as large photos side by side. The one that is pointed at opens, and the others make room: the photo keeps its size, so its frame uncovers it.
+   Under them the other ways through the shop, as a row of smaller ones. On a phone both are rows that are swiped. */
 #categories { padding-top: calc(var(--section) / 1.5); }
-.panels { display: flex; gap: var(--s1); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 var(--margin); scroll-padding-inline: var(--margin); }
+.panels, .ways { display: flex; gap: var(--s1); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 var(--margin); scroll-padding-inline: var(--margin); }
 .panels li { flex: 0 0 66vw; scroll-snap-align: start; }
 .panels a { position: relative; display: block; height: 88vw; max-height: 520px; overflow: clip; border-radius: var(--turn); background: var(--soft); }
 .panels .photo { position: absolute; inset: 0; aspect-ratio: auto; }
-.panels .photo img { object-position: 50% 15%; transition: scale 900ms var(--glide); }
+.panels .photo img, .ways .photo img { transition: scale 900ms var(--glide); }
 /* The name stands in a corner cut out of the photo */
 .panel-name { position: absolute; left: 0; bottom: 0; background: var(--white); border-radius: 0 20px 0 0; padding: 12px 24px 0 0; display: grid; }
 .panel-name b { font: 400 30px/34px var(--font-heading); letter-spacing: -0.01em; white-space: nowrap; }
 .panel-name > span { font-size: var(--text-s); color: var(--ink-secondary); white-space: nowrap; }
+.ways { margin-top: var(--s3); }
+.ways li { flex: 0 0 42vw; scroll-snap-align: start; }
+.ways a { display: grid; gap: var(--s1); }
+.ways .photo { overflow: clip; aspect-ratio: 4 / 5; }
+.ways b { font: 400 20px/26px var(--font-heading); }
 
 .arrivals-head { padding-inline: var(--margin); }
 .arrivals-head p { margin-top: var(--s1); }
@@ -36,7 +41,7 @@
   to { transform: translateZ(-160px) rotateY(38deg); transform-origin: 100% 50%; }
 }
 
-/* The festival: marigold, with the rail of sarees coming in from the right */
+/* The festival: marigold, with sarees side by side, each a narrow strip of its photo until it is chosen */
 .banner { position: relative; margin-top: calc(var(--section) / 2); background: var(--marigold); overflow: clip; }
 .banner-text { display: grid; gap: var(--s2); justify-items: start; padding: var(--s8) var(--margin) var(--s4); }
 .banner h2 { font-size: clamp(44px, 12.6vw, 72px); line-height: 1; letter-spacing: -0.02em; }
@@ -44,36 +49,20 @@
 .btn-ink { background: var(--ink); border-color: var(--ink); }
 .btn-ink::before { background: var(--rani); }
 @media (hover: hover) { .btn-ink:hover:not(:disabled) { border-color: var(--rani); } }
-/* One picture, and a strip over each saree that leads to it. The picture always hangs from the top and fills the space.
-   On a phone it starts at the first saree and slides sideways. --tall is the picture, which keeps each saree wide enough for a finger. */
-.saree-rail { --tall: 440px; position: relative; height: 380px; margin-left: var(--margin); background: var(--line); border-radius: 0; overflow: hidden; }
-.saree-scroll { height: 100%; overflow: auto hidden; scrollbar-width: none; }
-.saree-photo { position: relative; width: calc(var(--tall) * 2); height: var(--tall); margin-left: calc(var(--tall) * -0.785); }
-.saree-photo img { object-fit: cover; object-position: 0 0; }
-.saree-photo li { position: absolute; inset: 0 auto 0 var(--from); width: var(--wide); }
-.saree-photo a { position: absolute; inset: 0; }
-.saree-photo a:focus-visible { outline-offset: -3px; background: none; }
-/* The mark on a photo: a snippet of cloth */
-.saree-photo i, .spot i { border-radius: 0 9px 0 0; border: 7px solid var(--white); background: var(--rani); outline: 1px solid var(--ink); transition: background-color var(--ease), scale 260ms var(--glide); }
-.saree-photo i { position: absolute; top: var(--dot); left: 50%; width: 24px; height: 24px; margin: -12px; }
-.saree-photo li:has(:focus-visible, .is-picked) { z-index: 3; }
-.swing, .spot span { position: absolute; left: 50%; background: var(--white); color: var(--ink); border-radius: var(--turn-s); padding: 10px 12px; font-size: var(--text-s); line-height: 17px; opacity: 0; visibility: hidden; transition: opacity var(--ease), visibility var(--ease); }
-.swing { top: calc(var(--dot) + 20px); width: 152px; margin-left: -76px; }
-.swing b, .spot span b { display: block; margin-top: 2px; font-size: var(--text-m); line-height: 20px; }
-.saree-photo :is(a:focus-visible, .is-picked) .swing { opacity: 1; visibility: visible; }
-.saree-photo :is(a:focus-visible, .is-picked) i { background: var(--ink); }
-
-/* Kites above the festival's headline. They rise as the page scrolls, each at its own speed, and drift with the mouse. */
-.sky { position: absolute; inset: 0; pointer-events: none; --px: 0; --py: 0; }
-@media (max-width: 1279px) { .sky { display: none; } }
-.kite { position: absolute; translate: calc(var(--px) * var(--near) * -26px) calc(var(--py) * var(--near) * -16px); }
-@media (max-width: 1439.98px) { .kite { scale: 0.8; transform-origin: 50% 0; } }
-.kite svg { display: block; width: 100%; height: auto; overflow: visible; rotate: calc(var(--turn) + var(--px) * var(--near) * 6deg); transform-origin: 50% 25%; }
-.kite :is(.kite-line, .kite-stick) { fill: none; stroke: var(--ink); stroke-width: 0.8; vector-effect: non-scaling-stroke; opacity: 0.55; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) { .kite { animation: kite linear both; animation-timeline: view(); animation-range: cover; } }
-}
-@keyframes kite { from { transform: translateY(calc(var(--near) * 90px)); } to { transform: translateY(calc(var(--near) * -140px)); } }
+.strips { display: flex; height: 420px; overflow: auto hidden; scrollbar-width: none; }
+.strips li { position: relative; flex: 0 0 76px; overflow: clip; border-left: 2px solid var(--marigold); transition: flex-basis 620ms var(--glide); }
+.strips .is-open { flex-basis: 260px; }
+.strips a { position: absolute; inset: 0; }
+.strips a:focus-visible { outline-offset: -4px; }
+.strips .photo { position: absolute; inset: 0 auto 0 50%; width: 315px; aspect-ratio: auto; translate: -50% 0; }
+.strips .photo img { object-position: 50% 20%; }
+.strip-name { position: absolute; left: 0; bottom: 0; width: 200px; padding: 12px 20px 0 12px; background: var(--marigold); color: var(--ink); border-radius: 0 20px 0 0; font-size: var(--text-s); line-height: 18px; opacity: 0; visibility: hidden; transition: opacity 200ms ease-out, visibility 200ms; }
+.strip-name b { display: block; font-size: var(--text-m); line-height: 24px; }
+.strips .is-open .strip-name { opacity: 1; visibility: visible; transition-delay: 260ms; }
+/* The mark on a photo: a snippet of cloth, and what it stands for */
+.spot i { border-radius: 0 9px 0 0; border: 7px solid var(--white); background: var(--rani); outline: 1px solid var(--ink); transition: background-color var(--ease), scale 260ms var(--glide); }
+.spot span { position: absolute; left: 50%; background: var(--white); color: var(--ink); border-radius: var(--turn-s); padding: 10px 12px; font-size: var(--text-s); line-height: 17px; opacity: 0; visibility: hidden; transition: opacity var(--ease), visibility var(--ease); }
+.spot span b { display: block; margin-top: 2px; font-size: var(--text-m); line-height: 20px; }
 
 /* Occasions: names as large as headlines */
 .occ-list { margin-top: var(--s3); }
@@ -84,8 +73,36 @@
 .occ-thumb img { object-position: 50% 12%; }
 .occ-photo { display: none; }
 
+/* A campaign: a photo, a large line, and the lists it leads to. The words are always the page's own, never part of the photo. */
+.campaign { background: var(--ink); color: var(--white); margin-block: calc(var(--section) / 2); overflow: clip; }
+.campaign :focus-visible { outline-color: var(--white); }
+.campaign > .photo { aspect-ratio: 5 / 4; }
+.campaign > .photo img { object-position: 54% 50%; }
+.campaign-text { display: grid; gap: var(--s2); justify-items: start; padding: var(--s4) var(--margin) var(--s8); }
+.campaign h2, .family h2 { font-size: clamp(40px, 11vw, 64px); line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
+.campaign-text > p { max-width: 40ch; }
+.campaign-links { width: 100%; }
+.campaign-links a { display: flex; align-items: center; min-height: 52px; border-bottom: 1px solid currentColor; font: 400 24px/30px var(--font-heading); transition: padding-left 320ms var(--glide); }
+.campaign .btn { margin-top: var(--s1); }
+@media (hover: hover) { .campaign-links a:hover { padding-left: 14px; } }
+
+.family { position: relative; margin-block: calc(var(--section) / 2); background: var(--blush); }
+.family > .only-mobile { aspect-ratio: 1; }
+.family-text { display: grid; gap: var(--s2); padding: var(--s4) var(--margin) var(--s6); }
+
+/* Two seasons: the photos stand at different heights, the words under each */
+.seasons { display: grid; gap: var(--s5) var(--gutter); }
+.season { display: grid; gap: var(--s2); }
+.season .photo { aspect-ratio: 4 / 5; border-radius: var(--turn-l); overflow: clip; }
+.season h3 { font: 400 36px/42px var(--font-heading); letter-spacing: -0.02em; }
+.season-links { display: flex; flex-wrap: wrap; gap: 0 var(--s3); }
+.season-links .link { display: inline-flex; align-items: center; min-height: 44px; }
+
 /* On sale: rani, and the price words in white */
-.offers { --sale: var(--white); --ink-secondary: var(--white); background: var(--rani); color: var(--white); margin-block: calc(var(--section) / 2); padding-block: var(--s8) var(--s6); }
+.offers { --sale: var(--white); --ink-secondary: var(--white); background: var(--rani); color: var(--white); margin-block: calc(var(--section) / 2); padding-block: 0 var(--s6); }
+.offers .arrivals-head > .btn { justify-self: start; }
+.offers-photo { aspect-ratio: 3 / 2; margin-bottom: var(--s4); }
+.offers-photo img { object-position: 50% 40%; }
 .offers :focus-visible { outline-color: var(--white); }
 .offers-most { display: block; font-size: clamp(60px, 17.4vw, 96px); line-height: 0.92; letter-spacing: -0.03em; }
 .offers .arrivals-head p { margin-top: var(--s2); }
@@ -101,11 +118,11 @@
 .featured-photo { position: relative; container-type: size; aspect-ratio: 1; overflow: hidden; border-radius: var(--turn-l); }
 .photo-feature { aspect-ratio: auto; height: 100%; }
 /* Fills its frame and keeps its own shape, so a mark placed in percent stays on its piece however the photo is cropped. */
-.scene { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); }
+.scene { position: absolute; left: 50%; top: 50%; translate: -50% -64%; width: max(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); }
 .spot { position: absolute; margin: -22px; }
 .spot i { width: 30px; height: 30px; border-width: 9px; }
 .spot span { top: 44px; width: 184px; margin-left: -92px; }
-.spot[data-spot="p30"] span { top: auto; bottom: 44px; }
+.spot[data-spot="p38"] span { top: auto; bottom: 44px; }
 .spot:focus-visible { z-index: 2; }
 .spot:focus-visible span { opacity: 1; visibility: visible; }
 .featured .actions { align-items: center; }
@@ -125,14 +142,14 @@
 .cloth-list { display: grid; grid-auto-flow: column; grid-auto-columns: min(78vw, 340px); gap: var(--gutter); margin: var(--s3) calc(-1 * var(--margin)) 0; padding-inline: var(--margin); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--margin); scrollbar-width: none; }
 .cloth-list li { scroll-snap-align: start; display: grid; gap: var(--s1); align-content: start; justify-items: start; }
 .cloth-list li > .only-mobile { width: 100%; }
-.cloth-head > p { display: none; line-height: 22px; max-width: 48ch; margin-top: var(--s1); }
-.cloth:has(.is-live) .cloth-head > p { display: block; }
-/* Once the cloth moves, the piece made of it stands in the corner */
+.cloth-head { display: grid; gap: var(--s2); justify-items: start; }
+.cloth-head > p { line-height: 22px; max-width: 48ch; }
+/* A cloth that someone asked to see move lies over its photo */
 .moving { position: relative; overflow: hidden; }
 .moving canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 500ms ease-out; }
 .is-live canvas { opacity: 1; }
 .cloth-stage.only-mobile { aspect-ratio: 3 / 4; border-radius: var(--turn); }
-.cloth .is-live > .photo { position: absolute; inset: auto auto 0 0; width: 30%; border: solid var(--ink); border-width: var(--s1) var(--s1) 0 0; border-radius: 0 24px 0 0; }
+.cloth .is-live > .photo { opacity: 0; }
 .cloth-list h3 { font: 400 52px/56px var(--font-heading); letter-spacing: -0.02em; margin-top: var(--s1); }
 .cloth-list .btn { margin-top: var(--s1); padding-inline: var(--s3); }
 
@@ -163,20 +180,17 @@
 .trust p { font-size: var(--text-s); line-height: 20px; color: var(--ink-secondary); }
 
 @media (min-width: 600px) { .panels li { flex-basis: 300px; } .panels a { height: 420px; } .rank { padding-left: 110px; } .rank > b { top: 90px; font-size: 260px; } .ranked .rail { grid-auto-columns: 340px; } }
-@media (min-width: 768px) { .rail { grid-auto-columns: 34vw; } .featured-photo { aspect-ratio: 4 / 3; } /* Tall enough for the photo to reach the right edge at every width up to the next layout */ .saree-rail { --tall: 84vw; height: 74vw; } }
+@media (min-width: 768px) { .rail { grid-auto-columns: 34vw; } .featured-photo { aspect-ratio: 4 / 3; } .strips { height: 560px; } .strips .photo { width: 420px; } .strips .is-open { flex-basis: 360px; } .strips li { flex: 1 0 76px; } .ways li { flex-basis: 24vw; } .seasons { grid-template-columns: 1fr 1fr; } .seasons > h2 { grid-column: 1 / -1; } }
 @media (min-width: 1024px) {
-  .panels { overflow: visible; max-width: 1600px; margin-inline: auto; perspective: none; }
+  .panels, .ways { overflow: visible; max-width: 1600px; margin-inline: auto; perspective: none; }
+  .panels { gap: var(--s2); }
   .panels li { flex: 1 1 0; min-width: 0; transition: flex-grow 720ms var(--glide); animation: none; }
-  .panels:not(:has(a:is(:hover, :focus-visible))) li:first-child, .panels li:has(a:is(:hover, :focus-visible)) { flex-grow: 4; }
-  .panels a { height: clamp(460px, 42vw, 640px); max-height: none; }
-  .panels .photo { inset: 0 auto 0 50%; width: max(480px, 34vw); translate: -50% 0; }
-  .panels a:is(:hover, :focus-visible) .photo img { scale: 1.04; }
-  /* Closed, the name stands upright, as on the spine of a book. Opening lays it down. */
-  .panel-name { inset: auto auto 0 0; background: none; padding: 0; }
-  .panel-name b { background: var(--white); font-size: 28px; line-height: 32px; padding: 10px 20px 6px 10px; border-radius: 0 16px 0 0; transform-origin: 0 100%; transform: translate(48px, 0) rotate(-90deg); transition: transform 620ms var(--glide); justify-self: start; }
-  .panel-name > span { position: absolute; left: 0; bottom: 0; padding: 0 20px 4px 10px; opacity: 0; transition: opacity 200ms ease-out; }
-  .panels:not(:has(a:is(:hover, :focus-visible))) li:first-child b, .panels a:is(:hover, :focus-visible) b { transform: translate(0, 0); padding-bottom: 30px; }
-  .panels:not(:has(a:is(:hover, :focus-visible))) li:first-child .panel-name > span, .panels a:is(:hover, :focus-visible) .panel-name > span { opacity: 1; transition-delay: 260ms; }
+  .panels:not(:has(a:is(:hover, :focus-visible))) li:first-child, .panels li:has(a:is(:hover, :focus-visible)) { flex-grow: 2.1; }
+  .panels a { height: clamp(460px, 44vw, 680px); max-height: none; }
+  .panels .photo { inset: 0 auto 0 50%; width: max(480px, 36vw); translate: -50% 0; }
+  .panels a:is(:hover, :focus-visible) .photo img, .ways a:hover .photo img { scale: 1.04; }
+  .ways { margin-top: var(--s4); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s2); }
+  .ways b { font-size: 24px; line-height: 32px; }
 
   .arrivals-head { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: var(--s8); max-width: 1600px; margin-inline: auto; }
   .arrivals-head > :not(.arrows) { grid-column: 1; }
@@ -190,19 +204,20 @@
 
   .banner { display: grid; grid-template-columns: 36fr 64fr; align-items: stretch; }
   .banner-text { position: relative; align-content: end; padding: var(--s10) var(--s4) var(--s6) max(var(--margin), (100vw - 1600px) / 2 + var(--margin)); gap: var(--s3); }
-  .banner h2 { font-size: clamp(48px, 5vw, 92px); }
+  .banner h2 { font-size: clamp(48px, 5vw, 80px); }
   .banner-text p { font-size: var(--text-l); line-height: 30px; }
-  /* The picture is half as wide again as its place, and its empty wall stays outside */
-  .saree-rail { --tall: 48vw; height: 100%; min-height: min(var(--tall), 100dvh - var(--header)); margin: 0; }
-  .saree-scroll { overflow: hidden; }
-  .saree-photo { width: 96vw; margin-left: -32vw; min-height: 100%; }
+  .strips { height: 100%; min-height: clamp(560px, 46vw, 780px); overflow: clip; }
+  .strips li { flex: 1 1 0; min-width: 0; transition: flex-grow 720ms var(--glide); }
+  .strips .is-open { flex: 4.4 1 0; }
+  .strips .photo { width: max(480px, 36vw); }
+  .strip-name { width: min(280px, 100%); font-size: var(--text-m); line-height: 22px; padding: var(--s2) var(--s4) 0 var(--s2); }
+  .strip-name b { font-size: var(--text-l); line-height: 30px; }
 
   .occasions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 34vw); grid-template-rows: auto 1fr; column-gap: var(--s12); max-width: 1600px; }
   .occasions .occ-list { grid-column: 1; display: grid; grid-auto-rows: 1fr; }
   .occ-photo { display: block; grid-column: 2; grid-row: 1 / 3; }
   .occ-photo .photo { aspect-ratio: 4 / 5; border-radius: var(--turn-l); }
   .occ-photo .is-new { animation: uncover 620ms var(--glide); }
-  .occ-photo figcaption { font-size: var(--text-s); color: var(--ink-secondary); margin-top: var(--s1); }
   .occ-thumb { display: none; }
   .occ-list li { display: grid; }
   .occ-list a { grid-template-columns: 1fr auto; padding-block: 0; }
@@ -212,18 +227,33 @@
   .occ-list .is-on b { translate: 14px 0; }
   .occ-list .is-on span { color: var(--rani); }
 
-  /* The words stay, and the pieces pass beside them */
-  .offers { display: grid; grid-template-columns: 42vw minmax(0, 1fr); align-items: center; padding-block: var(--s12); }
-  .offers .arrivals-head { display: grid; grid-template-columns: 1fr; gap: var(--s2); justify-items: start; margin: 0; padding-left: max(var(--margin), (100vw - 1600px) / 2 + var(--margin)); padding-right: var(--s5); }
-  .offers .arrows { grid-column: 1; grid-row: auto; margin-top: var(--s2); }
-  .offers .rail { padding: var(--s1) var(--margin) var(--s1) 4px; scroll-padding-inline: 4px; }
+  .campaign { display: grid; grid-template-columns: 62fr 38fr; align-items: stretch; }
+  .campaign > .photo { aspect-ratio: auto; height: 100%; min-height: clamp(560px, 46vw, 820px); }
+  .campaign-text { align-content: center; gap: var(--s3); padding: var(--s8) max(var(--margin), (100vw - 1600px) / 2 + var(--margin)) var(--s8) clamp(40px, 4.4vw, 80px); }
+  .campaign h2 { font-size: clamp(48px, 4.7vw, 84px); }
+  .campaign-links a { min-height: 60px; font-size: 28px; line-height: 34px; }
+
+  .family { display: grid; grid-template-columns: 36fr 64fr; align-items: stretch; }
+  .family > .only-desktop { grid-area: 1 / 2; aspect-ratio: auto; height: 100%; min-height: clamp(520px, 40vw, 720px); border-radius: var(--turn-l); overflow: clip; }
+  .family-text { grid-area: 1 / 1; align-content: center; gap: var(--s4); padding: var(--s8) var(--s6) var(--s8) max(var(--margin), (100vw - 1600px) / 2 + var(--margin)); }
+  .family h2 { font-size: clamp(44px, 4.4vw, 76px); }
+  .seasons { grid-template-columns: 5fr 4fr 4fr; column-gap: var(--s4); align-items: start; }
+  .seasons > h2 { grid-column: 1; font-size: clamp(56px, 6vw, 104px); line-height: 1; letter-spacing: -0.03em; position: sticky; top: calc(var(--header) + var(--s6)); }
+  .season[data-season="Winter"] { margin-top: var(--s12); }
+
+  /* The photo on the left, the words and the pieces beside it */
+  .offers { display: grid; grid-template-columns: 34vw minmax(0, 1fr); grid-template-rows: auto 1fr; padding-bottom: 0; }
+  .offers-photo { grid-row: 1 / 3; height: 100%; aspect-ratio: auto; margin: 0; min-height: 720px; }
+  .offers > :not(.offers-photo) { grid-column: 2; }
+  .offers .arrivals-head { margin: 0; max-width: none; width: 100%; padding: var(--s8) max(var(--margin), (100vw - 1600px) / 2 + var(--margin)) 0 var(--s8); }
+  .offers .rail { padding: var(--s5) var(--margin) var(--s6) var(--s8); scroll-padding-inline: var(--s8); }
   .offers-most { font-size: clamp(88px, 10.4vw, 176px); }
 
   .featured { display: grid; grid-template-columns: 1fr; max-width: 1600px; margin-inline: auto; }
-  .featured-photo { aspect-ratio: auto; height: clamp(600px, 52vw, 820px); margin-right: 32vw; }
+  .featured-photo { aspect-ratio: auto; height: clamp(600px, 52vw, 820px); width: min(58vw, 930px); }
   .scene { left: 50%; }
   .photo-feature span { left: var(--margin); }
-  .featured-text { position: absolute; right: var(--margin); bottom: 0; width: min(38vw, 540px); margin: 0; border-radius: 0; padding: var(--s5) 0 0 var(--s5); gap: var(--s2); }
+  .featured-text { position: absolute; right: var(--margin); bottom: 0; width: calc(100% - min(58vw, 930px) - var(--margin)); max-width: 620px; margin: 0; border-radius: 0; padding: var(--s5) 0 0 var(--s5); gap: var(--s2); }
 
   .ranked .rail { grid-auto-columns: 372px; }
   .rank { padding-left: 124px; }
@@ -275,12 +305,9 @@
 @keyframes rise-in { from { clip-path: inset(0 -10% 100% -10%); transform: translateY(50%); } to { clip-path: inset(-20% -10% -30% -10%); transform: none; } }
 
 @media (hover: hover) {
-  .saree-photo li:hover { z-index: 3; }
-  .saree-photo a:hover .swing { opacity: 1; visibility: visible; }
-  .saree-photo a:hover i { background: var(--ink); scale: 1.15; }
   .spot:hover { z-index: 2; }
   .spot:hover span { opacity: 1; visibility: visible; }
   /* The list and the photo point at each other. */
-  .featured:has([data-row="p25"]:hover) [data-spot="p25"] i, .featured:has([data-row="p15"]:hover) [data-spot="p15"] i, .featured:has([data-row="p30"]:hover) [data-spot="p30"] i, .spot:hover i { background: var(--ink); scale: 1.15; }
-  .featured:has([data-spot="p25"]:hover) [data-row="p25"] .row-text > span, .featured:has([data-spot="p15"]:hover) [data-row="p15"] .row-text > span, .featured:has([data-spot="p30"]:hover) [data-row="p30"] .row-text > span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .featured:has([data-row="p36"]:hover) [data-spot="p36"] i, .featured:has([data-row="p38"]:hover) [data-spot="p38"] i, .spot:hover i { background: var(--ink); scale: 1.15; }
+  .featured:has([data-spot="p36"]:hover) [data-row="p36"] .row-text > span, .featured:has([data-spot="p38"]:hover) [data-row="p38"] .row-text > span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 }

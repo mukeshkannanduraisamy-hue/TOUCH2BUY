@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { ProductPhoto } from "@/lib/types";
+import type { Scene } from "@/lib/scenes";
 import { Photo } from "./bits";
 
-type Row = { name: string; href: string; summary: string; look: string; photo?: ProductPhoto };
+type Row = { name: string; href: string; summary: string; photo?: Scene };
 
-/** A list that shows one outfit for each occasion. On desktop the large photo follows the pointer or the keyboard. */
+/** A list with one photo for each occasion. On desktop the large photo follows the pointer or the keyboard. */
 export function Occasions({ rows }: { rows: Row[] }) {
   const [on, setOn] = useState(rows[0]);
   const [moved, setMoved] = useState(false);
@@ -18,16 +18,15 @@ export function Occasions({ rows }: { rows: Row[] }) {
         {rows.map((r) => (
           <li key={r.name}>
             <Link href={r.href} data-occ={r.name} className={r.name === on.name ? "is-on" : undefined} onPointerEnter={() => show(r)} onFocus={() => show(r)}>
-              <Photo alt={r.look} photo={r.photo} sizes="72px" className="occ-thumb" />
+              <Photo alt="" photo={r.photo} sizes="72px" className="occ-thumb" />
               <b>{r.name}</b><span>{r.summary}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <figure className="occ-photo" aria-hidden="true">
-        <Photo key={on.name} alt={on.look} photo={on.photo} sizes="33vw" className={moved ? "is-new" : ""} />
-        <figcaption>{on.look}</figcaption>
-      </figure>
+      <div className="occ-photo" aria-hidden="true">
+        <Photo key={on.name} alt="" photo={on.photo} sizes="(min-width: 1024px) 34vw, 1px" className={moved ? "is-new" : ""} />
+      </div>
     </>
   );
 }

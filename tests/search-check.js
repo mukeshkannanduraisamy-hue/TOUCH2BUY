@@ -12,7 +12,7 @@ const meta = (html, name) => un(html.match(new RegExp(`<meta (?:property|name)="
 const canonical = (html) => un(html.match(/<link rel="canonical" href="([^"]*)"/)?.[1]);
 
 (async () => {
-  const SAMPLE = "/product/kanchipuram-silk-saree-with-temple-border";
+  const SAMPLE = "/product/kanchipuram-silk-saree-with-zari-border";
   const home = await get("/"), sample = await get(SAMPLE), list = await get("/shop?category=sarees"), search = await get("/shop?q=silk"), many = await get("/shop?category=sarees&occasion=wedding");
   eq("pages answer", [home, sample, list, search, many].map((r) => r.status), [200, 200, 200, 200, 200]);
 
@@ -33,7 +33,7 @@ const canonical = (html) => un(html.match(/<link rel="canonical" href="([^"]*)"/
   for (const i of m.icons) eq(`icon ${i.sizes}`, (await get(i.src)).head.get("content-type"), "image/png");
 
   /* Pictures in a lighter form for browsers that know it */
-  const src = encodeURIComponent("/sample-photos/p01-rust.webp");
+  const src = encodeURIComponent("/images/products/p01-anarkali-kurta-ivory.webp");
   for (const [accept, type] of [["image/avif,image/webp,*/*", "image/avif"], ["image/webp,*/*", "image/webp"], ["*/*", "image/jpeg"]]) eq(`a picture for ${accept}`, (await get(`/_next/image?url=${src}&w=640&q=75`, accept)).head.get("content-type"), type);
 
   /* Search engines */

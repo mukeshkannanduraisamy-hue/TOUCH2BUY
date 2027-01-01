@@ -66,10 +66,10 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
   const arrive = async (p) => { await p.waitForURL(/\/order\//); await p.waitForSelector(".order-head"); };
 
   if (part("bag")) {
-    let p = await open("/bag", [line("p02", "White", "M", 1), line("p01", "Indigo", "S", 5), line("p03", "Ivory", "XS", 1), line("nope", "Red", "M", 1)]);
+    let p = await open("/bag", [line("p02", "Ivory", "M", 1), line("p01", "Ivory", "S", 5), line("p03", "White", "XS", 1), line("nope", "Red", "M", 1)]);
     await p.waitForSelector(".lines .line"); await settled(p);
     const notes = await text(p, '[role="status"]:has(.error)');
-    ok("says what changed when stock is short", notes.includes("Only 2 left of Block-print") && notes.includes("quantity is now 2") && notes.includes("1 item is no longer sold"), notes);
+    ok("says what changed when stock is short", notes.includes("Only 2 left of Vine-print") && notes.includes("quantity is now 2") && notes.includes("1 item is no longer sold"), notes);
     eq("the bag itself was corrected", await p.evaluate(() => JSON.parse(localStorage.getItem("bag")).map((l) => [l.id, l.qty])), [["p02", 1], ["p01", 2], ["p03", 1]]);
     ok("sold-out item is marked", (await text(p, '[data-line="p03"]')).includes("Sold out"));
     ok("no checkout until sold-out items go", !(await p.isVisible('a[href="/checkout"]')));
@@ -84,10 +84,10 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     ok("coupon applied and capped at ₹500", (await text(p, ".totals")).includes("−₹500") && (await text(p, ".totals .grand")).endsWith("₹5,695"));
     ok("savings are the coupon plus the sale price", (await text(p, ".saving")) === "You save ₹2,100 on this order", await text(p, ".saving"));
     for (const [w, at] of [[1440, "#coupon"], [390, "#coupon-peek"]]) {
-      const c = await open("/checkout", [line("p05", "Maroon", "Free size", 1)], { w, h: 844 }); await c.waitForSelector("#checkout"); await settled(c); if (w < 800) await c.click(".peek summary >> nth=0");
+      const c = await open("/checkout", [line("p05", "Red", "Free size", 1)], { w, h: 844 }); await c.waitForSelector("#checkout"); await settled(c); if (w < 800) await c.click(".peek summary >> nth=0");
       await c.click(".coupon summary >> visible=true"); await c.fill(at, "SAMPLE10"); await c.press(at, "Enter"); await c.waitForSelector(".coupon-on >> visible=true"); await settled(c); ok(`a coupon can be used in checkout at ${w}`, (await c.locator(".totals >> visible=true").innerText()).includes("−₹500")); await done(c);
     }
-    for (const at of ["/bag", "/checkout"]) { const c = await open(at, [line("p05", "Maroon", "Free size", 1)]); await c.waitForSelector(".totals >> visible=true"); await settled(c); ok(`the side column of ${at} stays in view`, await c.evaluate(() => [...document.querySelectorAll("main *")].some((e) => /px/.test(e.style.getPropertyValue("--stick"))))); await done(c); }
+    for (const at of ["/bag", "/checkout"]) { const c = await open(at, [line("p05", "Red", "Free size", 1)]); await c.waitForSelector(".totals >> visible=true"); await settled(c); ok(`the side column of ${at} stays in view`, await c.evaluate(() => [...document.querySelectorAll("main *")].some((e) => /px/.test(e.style.getPropertyValue("--stick"))))); await done(c); }
     now = p; await p.click(".coupon-on button"); await p.waitForSelector(".coupon");
     await p.click('[data-line="p01"] >> text=Move to wishlist'); await settled(p);
     eq("moved to wishlist", [await p.evaluate(() => localStorage.getItem("wishlist")), await p.$$eval(".line", (l) => l.length)], ['["p01"]', 1]);
@@ -100,11 +100,11 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     ok("checkout with an empty bag", (await text(p, ".empty")).includes("Your bag is empty"));
     await done(p);
 
-    p = await open("/bag", [line("p02", "Purple", "M", 1)]); await p.waitForSelector(".empty");
+    p = await open("/bag", [line("p02", "Silver", "M", 1)]); await p.waitForSelector(".empty");
     ok("a bag emptied by us says why", (await text(p, "main")).includes("1 item is no longer sold, so we took it out")); await done(p);
 
     /* The server never believes the browser about prices */
-    p = await open("/bag", [{ ...line("p02", "White", "M", 1), price: 1 }]); await p.waitForSelector(".line");
+    p = await open("/bag", [{ ...line("p02", "Ivory", "M", 1), price: 1 }]); await p.waitForSelector(".line");
     ok("a price added in the browser is ignored", (await text(p, ".totals .grand")).endsWith("₹878"));
     await p.context().route("**/bag", (r) => r.request().method() === "POST" ? r.abort() : r.continue());
     await p.reload(); await p.waitForSelector(".empty");
@@ -117,7 +117,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     eq("newest saved first", await p.$$eval(".card", (c) => c.map((x) => x.dataset.id)), ["p19", "p02"]);
     ok("missing products are explained", (await text(p, ".count")).includes("1 saved item is no longer sold"));
     await p.tap('[data-quick="p02"]'); await p.tap('dialog [data-size="M"]');
-    eq("add to bag from the wishlist", await p.evaluate(() => JSON.parse(localStorage.getItem("bag"))), [line("p02", "White", "M", 1)]);
+    eq("add to bag from the wishlist", await p.evaluate(() => JSON.parse(localStorage.getItem("bag"))), [line("p02", "Ivory", "M", 1)]);
     await p.tap('[data-wish="p02"]'); await p.waitForFunction(() => document.querySelectorAll(".card").length === 1); ok("un-saving removes the card", true);
     eq("tab bar marks the page", await p.textContent('.tabs [aria-current="page"]'), "Wishlist");
     await done(p);
@@ -134,13 +134,13 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await q.press("Escape"); ok("Esc closes suggestions", !(await p.isVisible("#q-desk-list")));
     await q.fill("silk saree"); await q.press("Enter"); await p.waitForURL(/q=silk/); await p.waitForSelector("h1:has-text('silk saree')");
     ok("Enter searches everything", (await p.$$(".product-grid .card")).length >= 2);
-    await suggest("temple"); await p.click("#q-desk-list li a"); await p.waitForURL(/\/product\/kanchipuram/); ok("click opens the product", true);
+    await suggest("kanchipuram"); await p.click("#q-desk-list li a"); await p.waitForURL(/\/product\/kanchipuram/); ok("click opens the product", true);
     await done(p);
   }
 
   if (part("cod")) {
-    const before = await stock("p04", "Sage", "M");
-    let p = await open("/checkout", [line("p04", "Sage", "M", 2)], { w: 390, h: 844 });
+    const before = await stock("p04", "Lilac", "M");
+    let p = await open("/checkout", [line("p04", "Lilac", "M", 2)], { w: 390, h: 844 });
     await p.waitForSelector("#checkout"); await submit(p); await p.waitForSelector("#e-name");
     eq("empty form: every problem shown, first field focused", [await p.$$eval(".field > .error", (e) => e.length), await p.evaluate(() => document.activeElement.name)], [7, "name"]);
     ok("errors are tied to their fields", (await p.getAttribute("#f-mobile", "aria-describedby")).includes("e-mobile") && (await p.getAttribute("#f-mobile", "aria-invalid")) === "true");
@@ -164,7 +164,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     const o = await orderRow(p);
     eq("COD order saved", [o.status, o.payment_method, o.payment_status, o.items_total, o.delivery_fee, o.total, o.city], ["placed", "cod", "due", 1998, 0, 1998, "Chennai"]);
     ok("the internet address is stored only as a code", /^[\w-]{24}$/.test(o.connection) && !JSON.stringify(o).includes("198.51."));
-    eq("double tap made one order", [(await sql("select count(*)::int n from orders where mobile=$1", [o.mobile]))[0].n, await stock("p04", "Sage", "M")], [1, before - 2]);
+    eq("double tap made one order", [(await sql("select count(*)::int n from orders where mobile=$1", [o.mobile]))[0].n, await stock("p04", "Lilac", "M")], [1, before - 2]);
     ok("order page", (await text(p, "h1")) === "Order placed" && (await text(p, "main")).includes("Cash on Delivery: ₹1,998") && (await text(p, "main")).includes(o.number));
     eq("progress shows one step done", [await p.$$eval(".progress .is-done", (x) => x.length), await text(p, '.progress [aria-current="step"] b')], [1, "Order placed"]);
     eq("bag emptied", await p.evaluate(() => localStorage.getItem("bag")), "[]");
@@ -187,24 +187,24 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     for (let i = 0; i < 8; i++) await find(o.number, "9999999999");
     ok("guessing is stopped", (await find(o.number, o.mobile)).includes("too many times"));
     await done(p);
-    p = await open("/shop?q=mulmul"); await p.waitForSelector('[data-id="p04"]'); await p.goto(BASE + "/product/mulmul-a-line-kurta"); await p.waitForSelector(".details");
+    p = await open("/shop?q=flared"); await p.waitForSelector('[data-id="p04"]'); await p.goto(BASE + "/product/flared-a-line-kurta"); await p.waitForSelector(".details");
     await done(p);
 
     /* Coming back to a shop that remembers the address, but only when asked to */
-    p = await open("/checkout", [line("p02", "White", "M", 1)]); await fill(p); await p.check("[name=keep]"); await pays(p, "cod"); await submit(p); await arrive(p);
+    p = await open("/checkout", [line("p02", "Ivory", "M", 1)]); await fill(p); await p.check("[name=keep]"); await pays(p, "cod"); await submit(p); await arrive(p);
     /* Four more pieces in that order: enough for "Trending now" on the home page, which is brought up to date by the next order */
     await sql("insert into order_items select (jsonb_populate_record(i, to_jsonb(i) - 'id' || jsonb_build_object('id', nextval(pg_get_serial_sequence('order_items','id')), 'variant_id', v.id, 'product_id', v.product_id, 'colour', v.colour, 'size', v.size))).* from order_items i, lateral (select distinct on (product_id) * from variants where product_id in ('p05','p09','p14','p20') order by product_id) v where i.order_id = $1", [o.id]);
-    await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line("p02", "White", "M")); await p.goto(BASE + "/checkout"); await p.waitForSelector(".address-row");
+    await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line("p02", "Ivory", "M")); await p.goto(BASE + "/checkout"); await p.waitForSelector(".address-row");
     ok("remembered address is offered", (await text(p, ".address-row")).includes("12 Test House") && !(await p.$("#f-name")));
     await pays(p, "cod"); await submit(p); await arrive(p); ok("second order without typing anything", (await text(p, "h1")) === "Order placed");
     { /* Other tests may be ordering at the same moment, so it may take a second look */
       const wanted = async () => (await sql("select t.id from (select i.product_id id, sum(i.qty) n from order_items i join orders o on o.id = i.order_id where o.status not in ('awaiting_payment','expired','cancelled') and o.created_at > now() - interval '29 days' group by 1 order by n desc, 1 limit 8) t join products p on p.id = t.id where p.active order by t.n desc, t.id")).map((r) => r.id);
       const h = await p.context().newPage(); let shown, real; for (let i = 0; i < 5; i++) { real = await wanted(); await h.goto(BASE + "/"); await h.waitForSelector("#best"); shown = await h.$$eval("#trending .card", (x) => x.map((e) => e.dataset.id)); if (JSON.stringify(shown) === JSON.stringify(real)) break; await h.waitForTimeout(1000); }
       eq("trending on the home page is what was ordered most", shown, real); ok("and it says what it counts", (await text(h, "#trending")).includes("Ordered most in the last 30 days")); await h.close(); }
-    await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line("p02", "White", "M")); await p.goto(BASE + "/checkout"); await p.click("text=Edit this address"); await p.waitForSelector("#f-line1");
+    await p.evaluate((l) => localStorage.setItem("bag", JSON.stringify([l])), line("p02", "Ivory", "M")); await p.goto(BASE + "/checkout"); await p.click("text=Edit this address"); await p.waitForSelector("#f-line1");
     eq("it can be edited", await p.inputValue("#f-line1"), "12 Test House"); await p.uncheck("[name=keep]"); await pays(p);
     eq("and forgotten", await p.evaluate(() => localStorage.getItem("address")), "null"); await done(p);
-    p = await open("/checkout", [line("p02", "White", "L", 1)]); await fill(p); await pays(p, "cod");
+    p = await open("/checkout", [line("p02", "Ivory", "L", 1)]); await fill(p); await pays(p, "cod");
     eq("not remembered unless asked", await p.evaluate(() => JSON.parse(localStorage.getItem("address") ?? "null")), null); await done(p);
 
     /* Someone else buys the last piece while this shopper fills in the form */
@@ -227,7 +227,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await done(p);
 
     /* The connection drops after the server saved the order */
-    p = await open("/checkout", [line("p02", "Black", "M", 1)]); const f = await fill(p); await pays(p, "cod");
+    p = await open("/checkout", [line("p02", "Mustard", "M", 1)]); const f = await fill(p); await pays(p, "cod");
     await p.context().route("**/checkout*", async (r) => { if (r.request().method() !== "POST") return r.continue(); await r.fetch(); await r.abort(); });
     await submit(p); await p.waitForSelector('.checkout-alert'); ok("lost connection explained", (await text(p, '.checkout-alert')).includes("not be charged twice"));
     await p.context().unroute("**/checkout*"); await submit(p); await arrive(p);
@@ -235,7 +235,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await done(p);
 
     /* Calling the server directly with nonsense */
-    p = await open("/checkout", [line("p02", "White", "L", 1)]); await fill(p, { name: "<img src=x onerror=window.hacked=1>" }); await pays(p, "cod"); await submit(p); await arrive(p);
+    p = await open("/checkout", [line("p02", "Ivory", "L", 1)]); await fill(p, { name: "<img src=x onerror=window.hacked=1>" }); await pays(p, "cod"); await submit(p); await arrive(p);
     ok("text typed into the form cannot run", !(await p.evaluate(() => window.hacked)) && (await text(p, ".order-facts")).includes("<img src=x"));
     await done(p);
   }
@@ -330,7 +330,7 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
   }
 
   /* The orders above changed the stock, so every page has to be rebuilt. Ask twice: the first answer can be the old copy. */
-  if (part("cod") || part("pay")) for (const path of ["/", "/shop", "/categories", "/wishlist", "/bag", "/checkout", "/account", "/help", "/product/straight-cotton-kurta-with-side-pockets", "/product/kanchipuram-silk-saree-with-temple-border", "/product/linen-saree-with-silver-selvedge"]) {
+  if (part("cod") || part("pay")) for (const path of ["/", "/shop", "/categories", "/wishlist", "/bag", "/checkout", "/account", "/help", "/product/cotton-kurta-with-three-quarter-sleeves", "/product/kanchipuram-silk-saree-with-zari-border", "/product/printed-linen-saree"]) {
     const codes = []; for (let i = 0; i < 2; i++) codes.push((await fetch(BASE + path)).status);
     eq(`${path} still opens after stock changed`, codes, [200, 200]);
   }

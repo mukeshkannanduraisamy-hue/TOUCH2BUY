@@ -53,9 +53,9 @@ function Guide({ guides, onClose }: { guides: string[]; onClose: () => void }) {
       <table>
         <caption className="sr">{who}: body measurements in {cm ? "centimetres" : "inches"}</caption>
         <thead><tr><th scope="col">Size</th>{guide.parts.map((x) => <th key={x} scope="col">{x}</th>)}</tr></thead>
-        <tbody>{guide.rows.map(([size, ...m]) => <tr key={size} className={answer?.size === size ? "is-mine" : undefined}><th scope="row">{size}{answer?.size === size && <span className="note"> yours</span>}</th>{m.map((n, i) => <td key={i}>{cm ? Math.round(n * 2.54) : n}</td>)}</tr>)}</tbody>
+        <tbody>{guide.rows.map(([size, ...m]) => <tr key={size} className={answer?.size === size ? "is-mine" : undefined}><th scope="row">{size}{answer?.size === size && <span className="note"> yours</span>}</th>{m.map((n, i) => <td key={i}>{!cm || guide.plain?.includes(i) ? n : who === "Footwear" ? (n * 2.54).toFixed(1) : Math.round(n * 2.54)}</td>)}</tr>)}</tbody>
       </table>
-      <p className="note">Sample measurements, of the body and not the garment. {guide.note} Between sizes, take the larger one.</p>
+      <p className="note">Sample measurements, of the body and not of the product. {guide.note} Between sizes, take the larger one.</p>
     </Sheet>
   );
 }

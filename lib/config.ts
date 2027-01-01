@@ -4,8 +4,6 @@ export const store = {
   name: "TOUCH2BUY",
   /** The festival on the home page. Change it when the season changes. */
   season: "Pongal and Sankranti",
-  /** What floats above its headline: "kites", or "" for nothing. Kites are for Sankranti, so change it with the season. */
-  seasonSign: "kites" as "kites" | "",
   /* Business rules below are placeholders until the owner confirms them. */
   freeDeliveryOver: 999,
   deliveryFee: 79,
@@ -53,9 +51,10 @@ export const store = {
    A department or category with nothing in it is never shown to shoppers. `whose` goes in front of "clothing" in titles. */
 export type Department = { name: string; whose?: string; categories: string[] };
 export const DEPARTMENTS: Department[] = [
-  { name: "Women", whose: "Women’s", categories: ["Kurtas", "Sarees", "Lehengas", "Dresses", "Tops", "Trousers", "Co-ord sets", "Dupattas"] },
-  { name: "Men", whose: "Men’s", categories: ["Men’s kurtas", "Men’s shirts", "Men’s T-shirts", "Men’s trousers"] },
+  { name: "Women", whose: "Women’s", categories: ["Kurtas", "Sarees", "Lehengas", "Dresses", "Tops", "Trousers", "Jeans", "Co-ord sets", "Dupattas"] },
+  { name: "Men", whose: "Men’s", categories: ["Men’s kurtas", "Men’s shirts", "Men’s T-shirts", "Men’s trousers", "Men’s jackets"] },
   { name: "Kids", whose: "Children’s", categories: ["Kids’ festive wear", "Kids’ everyday wear"] },
+  { name: "Footwear", categories: ["Women’s footwear", "Men’s footwear"] },
   { name: "Accessories", categories: ["Jewellery", "Bags"] },
 ];
 /** Categories from several departments that shoppers look for together. Each is a link in the menu and a title on its list. */
@@ -65,9 +64,9 @@ export const COLLECTIONS: { name: string; categories: string[] }[] = [
 export const CATEGORIES = DEPARTMENTS.flatMap((d) => d.categories);
 export const OCCASIONS = ["Wedding", "Festive", "Office", "Casual", "Party"];
 export const FREE_SIZE = "Free size";
-const ADULT = ["XS", "S", "M", "L", "XL", "XXL"], AGES = ["2-3 years", "4-5 years", "6-7 years", "8-9 years", "10-11 years"];
-export const SIZES = [...ADULT, ...AGES, FREE_SIZE];
+const ADULT = ["XS", "S", "M", "L", "XL", "XXL"], AGES = ["2-3 years", "4-5 years", "6-7 years", "8-9 years", "10-11 years"], SHOES = ["UK 3", "UK 4", "UK 5", "UK 6", "UK 7", "UK 8", "UK 9", "UK 10", "UK 11"];
+export const SIZES = [...ADULT, ...AGES, ...SHOES, FREE_SIZE];
 /** The sizes that make sense in a department. */
-export const sizesOf = (department?: string) => (department === "Kids" ? [...AGES, FREE_SIZE] : department === "Accessories" ? [FREE_SIZE] : department ? [...ADULT, FREE_SIZE] : SIZES);
-export const COLOURS = ["Black", "White", "Ivory", "Beige", "Mustard", "Rust", "Rose", "Maroon", "Olive", "Sage", "Teal", "Indigo"];
+export const sizesOf = (department?: string) => (department === "Kids" ? [...AGES, FREE_SIZE] : department === "Footwear" ? SHOES : department === "Accessories" ? [FREE_SIZE] : department ? [...ADULT, FREE_SIZE] : SIZES);
+export const COLOURS = ["Black", "Grey", "White", "Ivory", "Beige", "Brown", "Mustard", "Orange", "Rust", "Red", "Rose", "Maroon", "Olive", "Green", "Sage", "Teal", "Blue", "Indigo", "Lilac", "Gold", "Silver"];
 export const STATES = ["Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];

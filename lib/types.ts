@@ -26,8 +26,8 @@ export type Product = {
   rating?: { average: string; total: number; sample: boolean };
   /** Real photos. They always come first. */
   photos?: ProductPhoto[];
-  /** The colours there is a sample drawing of. */
-  drawn?: string[];
+  /** Only on a sample product: the colours that have a stock photo. */
+  sample?: string[];
 };
 
 export type Review = { stars: number; size: string; city: string; date: string; hasPhoto: boolean; text: string };

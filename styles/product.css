@@ -9,7 +9,7 @@
   .shot .photo img { transform-origin: var(--at, 50% 50%); transition: scale 320ms var(--glide); }
   .shot:hover .photo img { scale: 1.6; }
 }
-.drawn { padding: var(--s1) var(--margin) 0; }
+.stock-note { padding: var(--s1) var(--margin) 0; }
 .pos { position: relative; z-index: 1; display: flex; gap: 4px; margin-top: -3px; }
 .pos i { flex: 1; height: 3px; background: var(--white); transition: background-color var(--ease); }
 .pos .is-on { background: var(--rani); }
@@ -66,11 +66,9 @@ a.rate { text-decoration: underline; text-underline-offset: 4px; }
 .fabric-text { display: grid; gap: var(--s2); align-content: center; padding: var(--s4) var(--margin) var(--s6); }
 .fabric h2 { font-size: clamp(56px, 18vw, 88px); line-height: 0.96; letter-spacing: -0.03em; }
 .fabric h2.is-long { font-size: clamp(48px, 14vw, 72px); }
-.fabric-cloth.is-whole { background: var(--soft); }
-.fabric-cloth.is-whole img { object-fit: contain; }
 .fabric p { max-width: 40ch; }
-.fabric-live { display: none; font-size: var(--text-s); color: var(--blush); }
-.fabric-cloth.is-live + .fabric-text .fabric-live { display: block; }
+.fabric-live { font-size: var(--text-s); color: var(--blush); }
+.fabric .btn { justify-self: start; }
 
 /* Nothing to read yet, so it takes little room */
 .revs.is-none { padding-bottom: 0; }
@@ -174,7 +172,7 @@ body:has(.buy) { --bar: 64px; }
   .pdp { --edge: max(var(--margin), (100vw - 1600px) / 2 + var(--margin)); display: grid; grid-template-columns: minmax(0, max(520px, (100svh - 190px) * 1.125 + 8px - var(--edge))) minmax(340px, 1fr); gap: clamp(32px, 4vw, 72px); }
   /* To the left edge of the screen */
   .gallery-box { margin: 0 0 0 calc(-1 * var(--edge)); }
-  .drawn { padding-left: var(--edge); }
+  .stock-note { padding-left: var(--edge); }
   /* One large photo with two stacked beside it to exactly the same height, then a pair. Every photo stays 3:4. The outer corner is turned. */
   .gallery { display: grid; grid-template-columns: calc(50% - 4px) 8px 1fr 8px calc((100% - 14px) / 3); gap: 8px 0; overflow: visible; }
   .gallery > :nth-child(1) { grid-area: 1 / 1 / 3 / 4; align-self: start; }

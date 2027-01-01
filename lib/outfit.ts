@@ -8,7 +8,7 @@ export type Slot = { key: SlotKey; label: string; optional?: boolean; products: 
 /** Where a product goes, or null when it is an outfit already. */
 export function slotOf(p: Pick<Product, "name" | "category">): SlotKey | null {
   if (/ set\b|with (palazzo|dupatta)/i.test(p.name)) return null;
-  return p.category === "Tops" || p.category === "Kurtas" ? "top" : p.category === "Trousers" ? "bottom" : p.category === "Dupattas" ? "dupatta" : null;
+  return p.category === "Tops" || p.category === "Kurtas" ? "top" : p.category === "Trousers" || p.category === "Jeans" ? "bottom" : p.category === "Dupattas" ? "dupatta" : null;
 }
 
 export const slots = (products: Product[]): Slot[] => ([["top", "Top"], ["bottom", "Trousers"], ["dupatta", "Dupatta", true]] as [SlotKey, string, boolean?][])

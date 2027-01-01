@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Photo } from "@/components/bits";
 import { store } from "@/lib/config";
+import { MAKING } from "@/lib/scenes";
 
 export const metadata: Metadata = { title: "Returns and exchanges" };
 
@@ -9,6 +11,7 @@ export default function ReturnsPage() {
     <>
       <h1>Returns and exchanges</h1>
       <p className="lead">You have {store.returnDays} days from delivery to return or exchange anything unworn, with its tags on. We collect it from your address.</p>
+      <Photo alt={MAKING.family.alt} photo={MAKING.family} className="info-photo" sizes="(min-width: 1024px) 720px, 100vw" eager />
       <section><h2>How to send something back</h2>
         <ol className="info-steps">
           <li><b>Tell us.</b> Open the order from <Link className="link" href="/account/orders">your account</Link>, or in the browser you ordered with, and choose “Return or exchange”. You have {store.returnDays} days from delivery. If you cannot open it, <Link className="link" href="/help#contact">contact us</Link> with your order number.</li>

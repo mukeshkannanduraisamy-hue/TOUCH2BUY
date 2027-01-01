@@ -13,15 +13,15 @@ export type MenuPart = MenuItem & { title: string; categories: MenuItem[]; occas
 export type Menu = { parts: MenuPart[]; /** What most people come for, one click away. The ones that are `wide` only where there is room. */ quick: (MenuLink & { wide?: boolean })[]; sale: boolean };
 const QUICK = ["Sarees", "Kurtas", "Dresses"];
 
-/* The piece that stands for each category, chosen so the row shows different colours, and not the saree that opens the home page. Any other product works too. */
+/* The piece that stands for each category, chosen so the row shows different colours. Any other product works too. */
 const FACE: Record<string, [id: string, colour: string]> = {
-  Kurtas: ["p01", "Rust"], Sarees: ["p08", "Indigo"], Lehengas: ["p12", "Ivory"], Dresses: ["p14", "Olive"],
-  Tops: ["p20", "Beige"], Trousers: ["p23", "Mustard"], "Co-ord sets": ["p25", "Indigo"], Dupattas: ["p29", "Rose"],
-  "Men’s kurtas": ["p34", "Maroon"], "Men’s shirts": ["p35", "Indigo"], "Men’s T-shirts": ["p37", "Olive"], "Men’s trousers": ["p38", "Beige"],
-  "Kids’ festive wear": ["p40", "Rose"], "Kids’ everyday wear": ["p42", "Mustard"], Jewellery: ["p43", "Teal"], Bags: ["p44", "Indigo"],
+  Kurtas: ["p28", "Mustard"], Sarees: ["p05", "Green"], Lehengas: ["p12", "Rose"], Dresses: ["p14", "Olive"],
+  Tops: ["p46", "Green"], Trousers: ["p23", "Mustard"], Jeans: ["p47", "Blue"], "Co-ord sets": ["p25", "Green"], Dupattas: ["p30", "Indigo"],
+  "Men’s kurtas": ["p34", "Mustard"], "Men’s shirts": ["p35", "White"], "Men’s T-shirts": ["p37", "Black"], "Men’s trousers": ["p38", "Beige"], "Men’s jackets": ["p49", "Rose"],
+  "Kids’ festive wear": ["p40", "Rose"], "Kids’ everyday wear": ["p41", "Red"], "Women’s footwear": ["p50", "Orange"], "Men’s footwear": ["p52", "Brown"], Jewellery: ["p43", "Gold"], Bags: ["p44", "Maroon"],
 };
 /* The category whose picture stands for the whole department. */
-const LEAD: Record<string, string> = { Women: "Kurtas", Men: "Men’s shirts", Kids: "Kids’ festive wear", Accessories: "Bags" };
+const LEAD: Record<string, string> = { Women: "Kurtas", Men: "Men’s shirts", Kids: "Kids’ festive wear", Footwear: "Women’s footwear", Accessories: "Bags" };
 
 /** Every fabric, the most common first. */
 export const fabricsOf = (products: Product[]) => [...Map.groupBy(products, (p) => p.fabric)].map(([name, { length: count }]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
@@ -61,7 +61,7 @@ export function departmentMenu(products: Product[]): MenuPart[] {
 }
 
 /** Only what has something in it, and only when it is more than one category: otherwise its own link says it better. */
-const collectionsIn = (products: Product[]): MenuLink[] => COLLECTIONS.flatMap(({ name, categories }) => {
+export const collectionsIn = (products: Product[]): MenuLink[] => COLLECTIONS.flatMap(({ name, categories }) => {
   const stocked = CATEGORIES.filter((c) => categories.includes(c) && products.some((p) => p.category === c));
   return stocked.length > 1 ? [{ name, href: `/shop?${stocked.map((c) => `category=${slugify(c)}`).join("&")}` }] : [];
 });

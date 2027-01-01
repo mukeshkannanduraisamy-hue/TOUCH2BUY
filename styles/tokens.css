@@ -10,12 +10,8 @@
 
   /* Rani on jamun, where the deeper one would be lost */
   --rani-bright: #FF3D86;
-  /* The satin of the first screen: what its folds show in the shade and in the light. White words lie on the light ones, so none is so light that the contrast falls under 4.5. */
-  --rani-lit: #E52D77;
-  --rani-deep: #5E0030;
+  /* The edge of a star, which marigold alone would lose on white */
   --marigold-deep: #C07400;
-  --marigold-bright: #FFCB57;
-  --blush-deep: #D98FA9;
 
   /* Tints of jamun */
   --ink-secondary: #6B5467;
@@ -26,6 +22,17 @@
   --line-deep: #D9CBD5;
   --soft: #F8F3F7;
   --scrim: rgb(46 10 42 / 0.6);
+  /* Under white words on a photo */
+  --scrim-deep: rgb(28 8 26 / 0.8);
+  --scrim-none: rgb(28 8 26 / 0);
+  --scrim-head: rgb(28 8 26 / 0.62);
+  --scrim-mid: rgb(28 8 26 / 0.56);
+  /* The shade on the large photos: under the header, and under the words where they stand */
+  --shade-head: linear-gradient(var(--scrim-head) calc(100% - 104px), var(--scrim-none));
+  --shade-foot: linear-gradient(0deg, var(--scrim-deep) 24%, var(--scrim-mid) 66%, var(--scrim-none));
+  --shade-left: linear-gradient(0deg, var(--scrim-deep) 8%, var(--scrim-none) 62%), radial-gradient(76% 104% at 0 72%, var(--scrim-deep), var(--scrim-mid) 54%, var(--scrim-none));
+  --shade-right: linear-gradient(0deg, var(--scrim-deep) 8%, var(--scrim-none) 62%), radial-gradient(64% 104% at 100% 72%, var(--scrim-deep), var(--scrim-mid) 54%, var(--scrim-none));
+  --bar-rest: #826c7f;
   /* The light that crosses the cloth of the introduction */
   --sheen: linear-gradient(90deg, transparent, #FF3D86, transparent);
   /* The light that moves over a leaning card */
@@ -40,17 +47,26 @@
 
   /* Product colour dots (exempt: they show the colour of the garment) */
   --dot-black: #1A1A1A;
+  --dot-grey: #85878A;
   --dot-white: #FFFFFF;
   --dot-ivory: #F1E9D6;
   --dot-beige: #CDB594;
+  --dot-brown: #6B4A33;
   --dot-mustard: #C8912B;
+  --dot-orange: #D9702A;
   --dot-rust: #A8492A;
+  --dot-red: #B3202C;
   --dot-rose: #C97B84;
   --dot-maroon: #6E1F2B;
   --dot-olive: #6B6B3A;
+  --dot-green: #1F6B45;
   --dot-sage: #9BAA8B;
   --dot-teal: #1F6F78;
+  --dot-blue: #7D9DBD;
   --dot-indigo: #33447A;
+  --dot-lilac: #B7A3CC;
+  --dot-gold: #B98E3E;
+  --dot-silver: #BFC3C7;
 
   /* Type */
   --font-heading: var(--font-kalnia), var(--font-rupee), "Kalnia stand-in", "Times New Roman", serif;

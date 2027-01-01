@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, type RefObject } from "react";
 
 /* The first screen lies under the header, and the header takes the colour of the words on it. <html data-stage> says so, and data-solid once the page has scrolled.
-   The page itself sets it while it is being read (see stageScript in lib/hero.ts), so the header is right from the first moment. Without scripts the header stays white, above the first screen. */
+   The page itself sets it while it is being read (see lib/hero.ts), so the header is right from the first moment. Without scripts the header stays white, above the first screen. */
 const before = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function useStage(ref: RefObject<HTMLElement | null>, stage: string) {

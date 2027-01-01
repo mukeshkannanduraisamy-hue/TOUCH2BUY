@@ -3,8 +3,8 @@
 .page { padding-top: var(--s3); display: grid; gap: var(--s2); align-content: start; min-height: calc(100svh - 120px); }
 .page > h1, .info-text > h1 { font-size: clamp(44px, 12.4vw, 64px); line-height: 1; letter-spacing: -0.02em; padding-bottom: var(--s1); }
 .page > [role="status"]:empty { display: none; }
-/* Nothing here yet: a length of satin with what to do next */
-.page > .empty { display: grid; align-content: end; justify-items: start; gap: var(--s2); min-height: min(460px, 62vh); margin-bottom: var(--s8); padding: var(--s4) var(--s3); background: var(--blush) url("/brand/satin-blush.webp") 60% 50% / cover; color: var(--ink); border-radius: var(--turn-l); }
+/* Nothing here yet: one colour of the brand, with what to do next */
+.page > .empty { display: grid; align-content: end; justify-items: start; gap: var(--s2); min-height: min(460px, 62vh); margin-bottom: var(--s8); padding: var(--s4) var(--s3); background: var(--blush); color: var(--ink); border-radius: var(--turn-l); }
 .page > .empty > :is(h1, p:first-child) { font: 400 clamp(32px, 6vw, 64px)/1.06 var(--font-heading); letter-spacing: -0.02em; max-width: 14ch; }
 .page > .empty .link { color: inherit; }
 :is(.account, .account section) > .empty { padding-block: 0 var(--s2); }
@@ -141,7 +141,7 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 
 .order-head { display: grid; gap: var(--s2); max-width: 720px; padding-bottom: var(--s2); }
 /* The moment an order is placed */
-.order-head.is-placed { max-width: none; justify-items: start; align-content: end; min-height: 320px; padding: var(--s4) var(--s3); margin-bottom: var(--s3); background: var(--marigold) url("/brand/satin-marigold.webp") 70% 40% / cover; border-radius: var(--turn-l); }
+.order-head.is-placed { max-width: none; justify-items: start; align-content: end; min-height: 320px; padding: var(--s4) var(--s3); margin-bottom: var(--s3); background: var(--marigold); border-radius: var(--turn-l); }
 .order-head.is-placed :is(.link, .note) { color: inherit; }
 .order-head.is-placed .note { max-width: 62ch; }
 .order-head.is-placed .btn-line { background-color: var(--white); }
@@ -260,6 +260,14 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 .info-steps { display: grid; gap: var(--s2); counter-reset: step; }
 .info-steps li { counter-increment: step; padding-left: var(--s4); position: relative; }
 .info-steps li::before { content: counter(step); position: absolute; left: 0; font: 400 24px/24px var(--font-heading); color: var(--rani); }
+/* A photo that sets the mood of a page of text */
+.info-photo { aspect-ratio: 3 / 2; border-radius: var(--turn-l); overflow: clip; }
+.info-photo img { object-position: 50% 30%; }
+.info-pair { display: grid; gap: var(--s2); }
+.info-pair figure { display: grid; gap: var(--s1); align-content: start; }
+.info-pair .photo { aspect-ratio: 3 / 2; border-radius: var(--turn); overflow: clip; }
+.info-pair figcaption { font-size: var(--text-s); line-height: 20px; color: var(--ink-secondary); }
+@media (min-width: 768px) { .info-pair { grid-template-columns: 3fr 2fr; } .info-pair .photo { aspect-ratio: auto; height: 320px; } }
 .about-parts { display: grid; gap: var(--s2); }
 .about-parts .link { display: inline-flex; align-items: center; min-height: 44px; font: 400 24px/32px var(--font-heading); }
 .about-ways { display: grid; gap: var(--s2); }

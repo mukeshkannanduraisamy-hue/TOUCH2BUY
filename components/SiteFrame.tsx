@@ -17,7 +17,7 @@ async function getMenu(): Promise<{ menu: Menu; samples: boolean; messages: Mess
   try {
     const [products, ordered] = await Promise.all([getProducts(), getTrending()]);
     const { count, most } = offersIn(products), fresh = products.filter((p) => p.newRank).length;
-    return { menu: menuOf(products, ordered.filter((id) => products.some((p) => p.id === id)).length > 3), samples: products.some((p) => p.drawn), messages: [always[0], ...(count ? [{ text: `Up to ${most}% off ${plural(count, "piece", "pieces")}`, href: "/shop?discount=10" }] : []), ...(fresh ? [{ text: `${plural(fresh, "new piece", "new pieces")} to see`, href: "/shop?sort=new" }] : []), always[1]] };
+    return { menu: menuOf(products, ordered.filter((id) => products.some((p) => p.id === id)).length > 3), samples: products.some((p) => p.sample), messages: [always[0], ...(count ? [{ text: `Up to ${most}% off ${plural(count, "piece", "pieces")}`, href: "/shop?discount=10" }] : []), ...(fresh ? [{ text: `${plural(fresh, "new piece", "new pieces")} to see`, href: "/shop?sort=new" }] : []), always[1]] };
   } catch { return { menu: plainMenu, samples: false, messages: always }; }
 }
 

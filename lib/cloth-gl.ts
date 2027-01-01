@@ -1,19 +1,16 @@
 /* Cloth that moves, drawn by the graphics chip. Nothing is downloaded for it: folds, light, weave and pattern are all worked out here.
    Three of them are drawings of silk, cotton or linen in general, never of one product, and the page says so.
-   Three are the plain satin behind the first screen, in the colours of the shop.
-   And there is plain silk, cotton and linen in any colour a product can have, for the page of a product.
+   It is only shown to someone who asks to see how a cloth moves. And there is plain silk, cotton and linen in any colour a product can have, for the page of a product.
    It moves when something stirs it (coming into view, a scroll, a touch) and then comes to rest, and at rest nothing is worked out. */
 
 export const KINDS = ["Silk", "Cotton", "Linen"] as const;
-export const STAGES = ["Rani", "Marigold", "Blush"] as const;
 /** "Linen in olive": plain, in one of the shop's product colours. */
 export type PlainKind = `${(typeof KINDS)[number]} in ${string}`;
-export type Kind = (typeof KINDS)[number] | (typeof STAGES)[number] | PlainKind;
+export type Kind = (typeof KINDS)[number] | PlainKind;
 /** In the shader, 0 to 2 are silk, cotton and linen, 3 is plain satin and 4 is cotton without its print. */
 const number = (k: Kind) => { const i = (KINDS as readonly string[]).indexOf(k); return i >= 0 ? i : k.startsWith("Linen in") ? 2 : k.startsWith("Cotton in") ? 4 : 3; };
 /** Colours come from tokens.css, by name: the cloth, what it shows in the light, and its pattern or its shade. */
 const COLOURS: Record<Exclude<Kind, PlainKind>, [base: string, across: string, motif: string]> = {
-  Rani: ["--rani", "--rani-lit", "--rani-deep"], Marigold: ["--marigold", "--marigold-bright", "--marigold-deep"], Blush: ["--blush", "--white", "--blush-deep"],
   Silk: ["--dot-maroon", "--dot-rust", "--zari"], Cotton: ["--dot-indigo", "--dot-indigo", "--white"], Linen: ["--dot-olive", "--dot-sage", "--dot-ivory"],
 };
 

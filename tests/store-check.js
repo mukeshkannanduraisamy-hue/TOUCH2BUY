@@ -9,7 +9,7 @@ const { products } = require("../lib/sample-data.ts");
 const { sizeFor } = require("../lib/sizes.ts");
 const { DEPARTMENTS } = require("../lib/config.ts");
 const { departmentOf } = require("../lib/departments.ts");
-const { picturesOf, flatPictureOf } = require("../lib/pictures.ts");
+const { picturesOf } = require("../lib/pictures.ts");
 const { listTitle, parseSelection, runFilters } = require("../lib/filters.ts");
 const { searchProducts } = require("../lib/search.ts");
 const { percentOff, totalStock } = require("../lib/format.ts");
@@ -21,7 +21,7 @@ const ROOT = path.join(__dirname, "..");
 const PAGES = { home: "/", list: "/shop", product: `/product/${products[0].slug}` };
 const MORE = { bag: "/bag", wishlist: "/wishlist", checkout: "/checkout" };
 const INFO = { track: "/track", outfit: "/outfit", categories: "/categories", account: "/account", help: "/help", shipping: "/shipping", returns: "/returns", privacy: "/privacy", terms: "/terms", about: "/about" };
-const SAVED = { bag: [{ id: "p02", colour: "White", size: "M", qty: 2 }, { id: "p06", colour: "Rust", size: "Free size", qty: 1 }], wishlist: ["p02", "p05", "p19"] };
+const SAVED = { bag: [{ id: "p02", colour: "Ivory", size: "M", qty: 2 }, { id: "p06", colour: "Green", size: "Free size", qty: 1 }], wishlist: ["p02", "p05", "p19"] };
 const productPath = (id) => `/product/${products.find((x) => x.id === id).slug}`;
 let pass = 0; const fails = [];
 const ok = (name, cond, info = "") => { if (cond) pass++; else { fails.push(name); console.log("FAIL", name, info); } };
@@ -89,7 +89,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         broken: [...document.images].filter((e) => e.complete && !e.naturalWidth && e.checkVisibility()).map((e) => e.src),
         noAlt: [...document.images].filter((e) => !e.hasAttribute("alt")).length + [...document.querySelectorAll("[role=img]")].filter((e) => !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || "").trim() ).length,
         noName: all.filter((e) => e.matches("a,button,input,select") && !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length || e.querySelector("img[alt]")?.alt || e.querySelector("svg[role=img]")?.getAttribute("aria-label"))).map((e) => e.outerHTML.slice(0, 80)),
-        ratio: all.filter((e) => e.matches(".photo:not(.photo-feature,.occ-photo .photo,.occ-thumb,.cloth-stage .photo,.panels .photo,.fabric .photo,.band .photo)")).filter((e) => Math.abs(e.offsetWidth / e.offsetHeight - 0.75) > 0.012).map((e) => `${e.className} in ${e.parentElement.className} ${e.offsetWidth}x${e.offsetHeight}`),
+        ratio: all.filter((e) => e.matches(".photo:not(.occ-photo .photo,.occ-thumb,.cloth-stage .photo,.panels .photo,.fabric .photo,.band .photo,.ways .photo,.strips .photo,.campaign .photo,.offers-photo,.family .photo,.season .photo,.info-photo,.info-pair .photo)")).filter((e) => Math.abs(e.offsetWidth / e.offsetHeight - 0.75) > 0.012).map((e) => `${e.className} in ${e.parentElement.className} ${e.offsetWidth}x${e.offsetHeight}`),
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
         closed: location.pathname === "/checkout" && !document.querySelector("#checkout"),
         h1: document.querySelectorAll("h1").length,
@@ -126,12 +126,12 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     const q = await open(PAGES.home, w);
     const seen = await q.evaluate(() => {
       const box = (e) => e.getBoundingClientRect(), text = document.createRange(); text.selectNodeContents(document.querySelector(".banner h2")); const t = text.getBoundingClientRect();
-      const cloth = [...document.querySelectorAll("[data-saree]")].map(box), rail = box(document.querySelector(".saree-rail")), picture = box(document.querySelector(".saree-photo"));
+      const strips = [...document.querySelectorAll(".strips > li")].map(box), rail = box(document.querySelector(".strips")), open = box(document.querySelector(".strips .is-open")), name = box(document.querySelector(".strips .is-open .strip-name"));
       const panels = [...document.querySelectorAll(".panels > li > a")];
       const big = box(document.querySelector(".card-big"));
-      return { over: cloth.filter((c) => c.left < t.right && c.right > t.left && Math.min(c.bottom, rail.bottom) > t.top + 8 && c.top < t.bottom).length, gap: picture.left > rail.left || picture.right < innerWidth - 1 || picture.top > rail.top || picture.bottom < rail.bottom - 1, rows: new Set(panels.map((e) => `${e.offsetTop} ${e.offsetHeight}`)).size, tall: innerWidth < 1024 && big.height > innerHeight };
+      return { over: strips.filter((c) => c.left < t.right && c.right > t.left && c.bottom > t.top + 8 && c.top < t.bottom).length, gap: strips.at(-1).right < innerWidth - 1 || strips.some((s) => s.top !== rail.top || Math.abs(s.bottom - rail.bottom) > 1), name: name.left >= open.left - 1 && name.right <= open.right + 1, rows: new Set(panels.map((e) => `${e.offsetTop} ${e.offsetHeight}`)).size, tall: innerWidth < 1024 && big.height > innerHeight };
     });
-    eq(`home at ${w}: headline clear of the sarees, the picture fills its space, one even row of categories, best seller not taller than a phone or tablet`, seen, { over: 0, gap: false, rows: 1, tall: false });
+    eq(`home at ${w}: headline clear of the sarees, the strips fill their space, the name fits in the open one, one even row of categories, best seller not taller than a phone or tablet`, seen, { over: 0, gap: false, name: true, rows: 1, tall: false });
     await go(q, PAGES.product);
     eq(`product at ${w}: every button and size on one line`, await q.evaluate(() => [...document.querySelectorAll(".details .btn, .buy .btn")].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height > 52).map((e) => e.textContent).concat(new Set([...document.querySelectorAll(".details .sizes .size")].map((e) => Math.round(e.getBoundingClientRect().top))).size > 1 ? ["sizes"] : [])), []);
     await q.waitForFunction(() => (localStorage.getItem("recent") ?? "[]") !== "[]"); await go(q, "/bag"); await q.waitForSelector(".recent");
@@ -142,15 +142,15 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     await q.context().close();
   }
   /* Trending is there once enough was ordered: tests/shop-check.js compares it with the orders */
-  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["hero", "categories", "arrivals", "banner", "occasions", "offers", "featured", ...(await p.$("#trending") ? ["trending"] : []), "cloth", "best", "reviews", "trust"]);
+  eq("home sections in order", await p.$$eval("main > section", (s) => s.map((x) => x.id)), ["hero", "categories", "arrivals", "banner", "occasions", "wedding", "offers", "featured", ...(await p.$("#trending") ? ["trending"] : []), "family", "cloth", "seasons", "best", "reviews", "trust"]);
   ok("the first button is on the first screen, desktop", await p.$eval(".hero .btn", (e) => e.getBoundingClientRect().bottom <= innerHeight));
   await p.click('[data-move="1"]'); await p.waitForTimeout(600);
   ok("arrivals arrow scrolls", await p.$eval(".rail", (e) => e.scrollLeft > 200));
-  await p.hover('[data-occ="Office"]');
-  ok("occasion photo follows pointer", (await p.textContent(".occ-photo")).includes("Linen shirt dress"));
+  const occ = () => p.$eval(".occ-photo img", (e) => decodeURIComponent(e.currentSrc || e.src)); await p.hover('[data-occ="Wedding"]'); await p.waitForTimeout(200); const occ1 = await occ(); await p.hover('[data-occ="Office"]'); await p.waitForTimeout(200);
+  eq("occasion photo follows pointer", [occ1.includes("occasion-wedding"), (await occ()).includes("occasion-office")], [true, true]);
   /* A menu for each department */
   await p.click("[data-menu]");
-  eq("a menu for each department", await p.$$eval("[data-menu]", (x) => x.map((e) => e.dataset.menu)), ["Women", "Men", "Kids", "Accessories"]);
+  eq("a menu for each department", await p.$$eval("[data-menu]", (x) => x.map((e) => e.dataset.menu)), ["Women", "Men", "Kids", "Footwear", "Accessories"]);
   eq("the women’s menu lists every women’s category", await p.$$eval(".menu-names a", (x) => x.map((e) => e.textContent)), DEPARTMENTS[0].categories);
   await p.keyboard.press("Escape");
   ok("Esc closes the menu and focus returns", !(await p.$("#menu")) && await p.evaluate(() => "menu" in document.activeElement.dataset));
@@ -196,20 +196,20 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await go(p, "/shop?department=women");
   /* The list has caught up when the address and the results agree */
   const settled = async (part) => { await p.waitForURL((u) => part instanceof RegExp ? part.test(u.search) : u.search === part); await p.waitForSelector('.results[aria-busy="false"]'); };
-  await p.check('[name=category][value=kurtas]'); await p.check('[name=category][value=sarees]'); await p.check('[name=colour][value=teal]');
-  await settled("?department=women&category=kurtas&category=sarees&colour=teal");
-  const want = products.filter((x) => ["Kurtas", "Sarees"].includes(x.category) && x.colours.includes("Teal")).map((x) => x.id).sort();
+  await p.check('[name=category][value=kurtas]'); await p.check('[name=category][value=sarees]'); await p.check('[name=colour][value=indigo]');
+  await settled("?department=women&category=kurtas&category=sarees&colour=indigo");
+  const want = products.filter((x) => ["Kurtas", "Sarees"].includes(x.category) && x.colours.includes("Indigo")).map((x) => x.id).sort();
   eq("filters combine correctly", (await p.$$eval(".product-grid .card", (c) => c.map((x) => x.dataset.id))).sort(), want);
-  eq("chips shown", await p.$$eval(".chip", (c) => c.map((x) => x.textContent.trim())), ["Women", "Kurtas", "Sarees", "Teal"]);
+  eq("chips shown", await p.$$eval(".chip", (c) => c.map((x) => x.textContent.trim())), ["Women", "Kurtas", "Sarees", "Indigo"]);
   await p.reload(); await ready(p);
   eq("filters survive reload", await p.$$eval(".chip", (c) => c.length), 4);
   await p.click(".chip >> nth=3"); await settled("?department=women&category=kurtas&category=sarees");
-  ok("removing a chip widens the list", (await p.textContent(".count")).startsWith("13 items"), await p.textContent(".count"));
+  ok("removing a chip widens the list", (await p.textContent(".count")).startsWith(`${products.filter((x) => ["Kurtas", "Sarees"].includes(x.category)).length} items`), await p.textContent(".count"));
   await p.click("[data-clear]"); await settled("");
   await p.selectOption("#sort", "low"); await settled("?sort=low");
   await p.click("[data-more]"); await settled(/show=32/); await p.waitForTimeout(100);
   eq("focus moves to the first new product", await p.evaluate(() => [...document.querySelectorAll(".product-grid .card h3 a")].indexOf(document.activeElement)), 16);
-  await p.click("[data-more]"); await settled(/show=48/);
+  await p.click("[data-more]"); await settled(/show=48/); if (await p.$("[data-more]")) { await p.click("[data-more]"); await settled(/show=64/); }
   eq("show more loads all", await p.$$eval(".product-grid .card", (c) => c.length), products.length);
   const prices = await p.$$eval(".product-grid .card strong", (s) => s.map((x) => +x.textContent.replace(/\D/g, "")));
   ok("price sort, sold out last", prices.slice(0, -1).every((v, i) => !i || prices[i - 1] <= v) && (await p.textContent(".product-grid .card:last-child .flag")) === "Sold out");
@@ -223,7 +223,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await p.keyboard.press("Escape");
   ok("Esc closes and focus returns", !(await p.$(".popover")) && await p.evaluate(() => document.activeElement.dataset.quick === "p01"));
   await p.keyboard.press("Enter"); await p.keyboard.press("Tab"); await p.keyboard.press("Enter");
-  eq("keyboard adds size S", await p.evaluate(() => JSON.parse(localStorage.getItem("bag"))), [{ id: "p01", colour: "Indigo", size: "S", qty: 1 }]);
+  eq("keyboard adds size S", await p.evaluate(() => JSON.parse(localStorage.getItem("bag"))), [{ id: "p01", colour: "Ivory", size: "S", qty: 1 }]);
   ok("still on the list", new URL(p.url()).pathname === "/shop");
   for (let i = 0; i < 2; i++) { await p.click('[data-quick="p01"]'); await p.click('.popover [data-size="S"]'); }
   eq("cannot add more than stock (2)", await p.textContent('[data-count="bag"]'), "2");
@@ -238,7 +238,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await go(p, "/shop?category=nope&category=sarees&category=sarees&sort=zzz&show=-5&price=1&q=" + "a".repeat(500));
   eq("bad address values are dropped", [await p.$$eval(".chip", (c) => c.map((x) => x.textContent.trim())), await p.inputValue("#sort")], [["Sarees"], "best"]);
   await go(p, "/shop?category=tops&stock=in");
-  ok("in stock only hides what is sold out", !(await p.$('.card[data-id="p19"]')) && (await p.$$(".product-grid .card")).length === 3);
+  ok("in stock only hides what is sold out", !(await p.$('.card[data-id="p19"]')) && (await p.$$(".product-grid .card")).length === products.filter((x) => x.category === "Tops" && stock(x) > 0).length);
   /* Back returns to the filtered list, not a fresh one */
   await go(p, "/shop?category=sarees&sort=low");
   await p.click(".product-grid .card h3 a"); await p.waitForURL(/\/product\//); await p.waitForSelector(".details");
@@ -262,8 +262,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   ok("panel title and buttons stay put while filters scroll", await p.evaluate(() => { const d = document.querySelector("dialog.full"); document.querySelector(".full-body").scrollTop = 400; d.scrollTop = 400; return d.scrollTop === 0 && d.querySelector("h2").getBoundingClientRect().top >= 0 && Math.round(d.querySelector(".full-foot").getBoundingClientRect().bottom) === innerHeight; }));
   await p.waitForSelector('[data-show][aria-busy="false"]:has-text("Show 4 items")');
   eq("panel button counts items", await p.textContent("[data-show]"), "Show 4 items");
-  await p.tap("dialog [data-clear]"); await p.waitForSelector('[data-show][aria-busy="false"]:has-text("45")');
-  eq("Clear resets the count", await p.textContent("[data-show]"), "Show 45 items");
+  await p.tap("dialog [data-clear]"); await p.waitForSelector('[data-show][aria-busy="false"]:has-text("53")');
+  eq("Clear resets the count", await p.textContent("[data-show]"), "Show 53 items");
   await p.tap('dialog [name=department][value=women]'); await p.waitForSelector("dialog [name=category]");
   await p.tap('dialog [name=category][value=dresses]'); await p.waitForSelector('[data-show]:has-text("4 items")'); await p.tap("[data-show]");
   eq("panel applies filters", [await p.textContent("h1"), (await p.textContent("[data-open=filter]")).trim()], ["Dresses", "Filter (2)"]);
@@ -285,24 +285,23 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("low stock from data", await p.textContent(".stock"), "Only 2 left in size S");
   eq("low stock is said once", (await p.textContent(".details")).match(/only 2 left/gi).length, 1);
   await p.click('.details [data-size="M"]');
-  await p.click('.swatch:has-text("Sage")');
-  eq("stock follows the colour", [await p.isDisabled('.details [data-size="S"]'), await p.getAttribute('.details [data-size="M"]', "aria-pressed")], [false, "true"]);
-  await p.click('.swatch:has-text("Indigo")');
   eq("no low-stock text at 14", await p.textContent(".stock"), "");
   await p.click("[data-add]");
   eq("add to bag", await p.textContent('[data-count="bag"]'), "1");
   await p.click(".details [data-more-of]"); await p.click("[data-add]");
   eq("quantity is added together", await p.textContent('[data-count="bag"]'), "3");
-  await p.click(".swatch >> nth=1");
-  ok("colour change updates photos", (await p.getAttribute(".gallery .photo img", "alt")).includes("in rust") && /-rust\b/.test(await p.getAttribute(".gallery .photo img", "src")));
+  const r = await open(productPath("p23")); await r.click('.details [data-size="L"]'); await r.click('.swatch:has-text("Sage")');
+  eq("stock follows the colour", [await r.isDisabled('.details [data-size="M"]'), await r.getAttribute('.details [data-size="L"]', "aria-pressed")], [true, "true"]);
+  await r.click(".swatch >> nth=1");
+  ok("colour change updates photos", (await r.getAttribute(".gallery .photo img", "alt")).includes("in rust") && /-rust\b/.test(await r.getAttribute(".gallery .photo img", "src"))); await done(r);
   const pin = async (v) => { await p.fill("#pincode", v); await p.click("#pin button"); await p.waitForFunction(() => !document.querySelector("#pin [aria-busy=true]")); return (await p.textContent("#pin-result")).replace(/\s+/g, " ").trim(); };
   ok("pincode Chennai: date and COD", /^Delivery by (Mon|Tue|Wed|Thu|Fri|Sat), \d{1,2} [A-Z][a-z]{2,3} to Chennai 600001\s?Cash on Delivery available/.test(await pin("600001")), await pin("600001"));
   ok("pincode Guwahati: no COD", /to Guwahati 781001.*not available/.test(await pin("781001")));
   await p.fill("#pincode", "60000"); eq("typing another pincode takes the old date away", (await p.textContent("#pin-result")).trim(), "");
   ok("pincode not served", (await pin("744101")).startsWith("Not delivered here yet"));
   for (const x of ["12345", "012345", ""]) ok(`pincode "${x}" rejected`, (await pin(x)).startsWith("Enter a 6-digit"));
-  /* A piece with more pictures, which reach further down than its details */
-  const q = await open(productPath("p34")); await q.evaluate(() => scrollTo(0, 500)); await q.waitForTimeout(100);
+  /* A piece with more pictures, which reach further down than its details. No sample has that many, so the gallery is made longer. */
+  const q = await open(productPath("p34")); await q.evaluate(() => { document.querySelector(".gallery").style.minHeight = "1700px"; scrollTo(0, 500); }); await q.waitForTimeout(100);
   ok("details stay in view while scrolling", await q.$eval(".details h1", (e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < 200; })); await done(q);
   await p.click(".details [data-guide]");
   await p.click('[data-unit="cm"]');
@@ -372,7 +371,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
       const seen = await p.evaluate(() => ({ crumbs: [...document.querySelectorAll(".crumbs a, .crumbs [aria-current]")].map((e) => e.textContent.trim()), sizes: [...document.querySelectorAll(".details [data-size]")].map((e) => e.dataset.size).join("|") }));
       ok(`${id} at ${w}: the path names its department and category`, seen.crumbs.includes(departmentOf(category).name) && seen.crumbs.includes(category), JSON.stringify(seen.crumbs));
       ok(`${id} at ${w}: only sizes of its own kind`, seen.sizes.split("|").every((s) => sizes.split("|").includes(s)), seen.sizes);
-      ok(`${id} at ${w}: says its pictures are samples`, /Sample drawings?|Sample pictures/.test(await p.textContent("main")));
+      ok(`${id} at ${w}: says its pictures are stock photos`, /Stock photos? from Pexels, standing in for the product/.test(await p.textContent("main")));
       if (guide) { await p.click(".details [data-guide]"); await p.waitForSelector("dialog table"); eq(`${id} at ${w}: opens the ${guide} size guide, without the women’s size finder`, [(await p.textContent("dialog caption")).split(":")[0], await p.$$eval("dialog .finder", (x) => x.length)], [guide, 0]); await p.keyboard.press("Escape"); }
       else eq(`${id} at ${w}: no size guide for earrings`, await p.$$eval(".details [data-guide]", (e) => e.length), 0);
       ok(`${id} at ${w}: nothing untrue about its size`, !/2\.3 m long/.test(await p.textContent(".details")));
@@ -404,15 +403,15 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("then it is still, and the piece is saved", [await p.$eval(`${one} [data-wish] b`, (e) => e.classList.contains("is-beat")), await p.getAttribute(`${one} [data-wish]`, "aria-pressed")], [false, "true"]);
 
   /* Quick view: another colour, a sold-out size, no size chosen, then into the bag */
-  await go(p, "/shop?category=kurtas"); await p.focus('[data-peek="p01"]'); eq("the button can be reached with the keyboard", await p.waitForTimeout(300).then(() => style(p, '[data-peek="p01"]', "opacity")), "1"); await p.keyboard.press("Enter"); await p.waitForSelector(".peek-in");
-  const first = products.find((x) => x.id === "p01");
+  await go(p, "/shop?category=kurtas"); await p.focus('[data-peek="p02"]'); eq("the button can be reached with the keyboard", await p.waitForTimeout(300).then(() => style(p, '[data-peek="p02"]', "opacity")), "1"); await p.keyboard.press("Enter"); await p.waitForSelector(".peek-in");
+  const first = products.find((x) => x.id === "p02");
   eq("quick view shows the same name and price as the shop", [await p.textContent(".peek-text h3"), (await p.textContent(".peek-text .price")).includes(first.price.toLocaleString("en-IN"))], [first.name, true]);
   await p.click(`.peek-text .swatch:has-text("${first.colours[1]}")`); await p.waitForTimeout(300);
   ok("another colour changes its pictures and its link", (await p.getAttribute(".peek-pics img", "src")).includes(first.colours[1].toLowerCase()) && (await p.getAttribute(".peek-text > .link", "href")).includes(`colour=${first.colours[1].toLowerCase()}`));
   eq("sizes that are sold out cannot be chosen", await p.$$eval(".peek-text .size", (x) => x.filter((e) => e.disabled).map((e) => e.dataset.size)), Object.entries(first.stock?.[first.colours[1]] ?? first.sizes).filter(([, n]) => !n).map(([s]) => s));
   await p.click("[data-peek-add]"); eq("it asks for a size first", [(await p.textContent(".peek-text .error")).trim(), (await inBag(p)).length], ["Choose a size first", 0]);
   await p.locator(".peek-text .size:not(:disabled)").first().click(); await p.click("[data-peek-add]"); const flew = await p.waitForSelector(".flyer", { state: "attached", timeout: 1000 }).then(() => true, () => false); ok("the picture flies to the bag", flew);
-  await p.waitForSelector(".flyer", { state: "detached" }); const b1 = await inBag(p); eq("it is in the bag in that colour, once, and the quick view has closed", [b1.length, b1[0].id, b1[0].colour, b1[0].qty, await p.$$eval("dialog[open]", (x) => x.length)], [1, "p01", first.colours[1], 1, 0]);
+  await p.waitForSelector(".flyer", { state: "detached" }); const b1 = await inBag(p); eq("it is in the bag in that colour, once, and the quick view has closed", [b1.length, b1[0].id, b1[0].colour, b1[0].qty, await p.$$eval("dialog[open]", (x) => x.length)], [1, "p02", first.colours[1], 1, 0]);
   eq("the number on the bag follows", await p.textContent('.header [data-count="bag"]'), "1");
   await p.focus('[data-peek="p02"]'); await p.keyboard.press("Enter"); await p.waitForSelector(".peek-in"); await p.keyboard.press("Escape"); await p.waitForTimeout(200); eq("Escape closes it and the focus returns", [await p.$$eval("dialog[open]", (x) => x.length), await p.evaluate(() => document.activeElement.dataset.peek)], [0, "p02"]);
   await done(p);
@@ -467,74 +466,77 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   p = await open("/", 390, 844); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); eq("on a phone the cloths are a row to swipe, with nothing hidden", await p.$eval(".cloth-list", (e) => [e.scrollWidth > e.clientWidth + 100, getComputedStyle(e).scrollSnapType, document.querySelector(".cloth-frame").checkVisibility()]), [true, "x mandatory", false]); await done(p);
   }
 
-  /* The first screen: a wall, the headline, the saree in front of it, and the words */
+  /* The first screen: one photo after another, each with its own words and its own list */
+  const slides = ["main", "womens-fashion", "mens-fashion", "festive-wear", "casual-wear", "evening-wear"];
+  const now = (p) => p.evaluate(() => { const at = document.querySelector(".hero-photo.is-now"), img = at.querySelector("img"); return { photo: at.dataset.photo, drawn: img.complete && img.naturalWidth > 300, src: decodeURIComponent(img.currentSrc), alt: img.alt, title: document.querySelector(".hero-title").textContent, line: document.querySelector(".hero-line").textContent, href: document.querySelector(".hero-go .btn").getAttribute("href"), on: document.querySelector("[data-slide-tab][aria-current]").dataset.slideTab }; });
+  const pick = async (p, id) => { await p.click(`[data-slide-tab="${id}"]`); await p.waitForFunction((id) => { const i = document.querySelector(`.hero-photo.is-now[data-photo="${id}"] img`); return i?.complete && i.naturalWidth > 0; }, id); await p.waitForTimeout(1650); };
   if (part("hero")) {
-  for (const [w, h] of [[360, 740], [375, 667], [390, 844], [430, 932], [768, 1024], [1024, 768], [1100, 800], [1200, 800], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
-    p = await open(PAGES.home, w, h); await p.evaluate(() => Promise.allSettled(document.querySelector(".hero").getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline && Number.isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished))); await p.waitForTimeout(100);
-    const r = await p.evaluate(() => {
-      const box = (e) => e.getBoundingClientRect(), hero = box(document.querySelector(".hero")), fig = box(document.querySelector(".hero-figure"));
-      const words = [...document.querySelectorAll(".hero-word > span")].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
-      /* The saree is cut out, so what counts is where the picture is solid: it may touch a letter, not take it away */
-      const img = document.querySelector(".hero-look.is-now img"), at = box(img), c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight; const pen = c.getContext("2d"); pen.drawImage(img, 0, 0); const dots = pen.getImageData(0, 0, c.width, c.height).data;
-      const k = Math.min(at.width / c.width, at.height / c.height), left = at.left + (at.width - c.width * k) / 2, solid = (x, y) => { const i = Math.round((x - left) / k), j = Math.round((y - at.top) / k); return i >= 0 && j >= 0 && i < c.width && j < c.height && dots[(j * c.width + i) * 4 + 3] > 128; };
-      const hidden = [...document.querySelectorAll(".hero-word > span")].flatMap((e) => [...e.textContent].map((_, i) => { const r = document.createRange(); r.setStart(e.firstChild, i); r.setEnd(e.firstChild, i + 1); const q = r.getBoundingClientRect(); let n = 0, hit = 0; for (let a = 0.1; a < 1; a += 0.1) for (let b = 0.3; b < 0.85; b += 0.05) { n += 1; if (solid(q.left + q.width * a, q.top + q.height * b)) hit += 1; } return hit / n; }));
-      const bar = document.querySelector(".bottom-bar"), low = bar?.checkVisibility() ? box(bar).top : innerHeight, btn = box(document.querySelector(".hero .btn"));
-      const both = [...document.querySelectorAll(".hero-go .btn")], last = words.at(-1), /* "of silk" stands on its line, with nothing below it */ under = (() => { pen.font = getComputedStyle(document.querySelector(".hero-word > span")).font; const m = pen.measureText("k"); return m.fontBoundingBoxDescent / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent); })(), parts = [...[".hero-line", ".hero-piece"].map((s) => box(document.querySelector(s))), ...both.map(box), { left: last.left, right: last.right, top: last.top, bottom: last.bottom - last.height * under }];
-      const lines = Math.max(...both.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }));
-      const cross = parts.some((a, i) => parts.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
-      return { hidden: Math.max(...hidden) < 0.3, inside: words.every((r) => r.left >= 0 && r.right <= innerWidth), button: btn.bottom <= low && btn.height >= 44, lines, cross, floor: fig.bottom >= hero.bottom };
-    });
-    eq(`first screen at ${w} by ${h}: no letter of the headline is lost behind the saree, the button is on it, nothing overlaps`, r, { hidden: true, inside: true, button: true, lines: 1, cross: false, floor: true });
-    await done(p);
-  }
+  await sideBySide([[320, 640], [360, 740], [375, 667], [390, 844], [430, 932], [768, 1024], [1024, 768], [1100, 800], [1200, 800], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]], async (w, h) => {
+    const p = await open(PAGES.home, w, h), wrong = [];
+    for (const id of slides) {
+      await pick(p, id);
+      const r = await p.evaluate(() => {
+        const box = (e) => e.getBoundingClientRect(), words = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, hero = box(document.querySelector(".hero")), photo = box(document.querySelector(".hero-photo.is-now img"));
+        const bar = document.querySelector(".bottom-bar"), low = bar?.checkVisibility() ? box(bar).top : innerHeight, both = [...document.querySelectorAll(".hero-go .btn")], tabs = [...document.querySelectorAll(".hero-tabs button")];
+        const head = [document.querySelector(".header"), document.querySelector(".search-row")].filter((e) => e?.checkVisibility()).map(box), title = words(document.querySelector(".hero-title > span"));
+        const parts = [...head, { left: title.left, right: title.right, top: title.top, bottom: title.bottom - title.height * 0.1 }, box(document.querySelector(".hero-line")), ...both.map(box), box(document.querySelector(".hero-tabs"))];
+        const lines = Math.max(...both.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }));
+        return { inside: title.left >= 0 && parts.every((r) => r.right <= innerWidth + 0.5), button: both.every((e) => box(e).bottom <= low && box(e).height >= 44), lines, cross: parts.some((a, i) => parts.some((b, j) => j > i && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5)), full: photo.left <= hero.left && photo.right >= hero.right && photo.top <= hero.top && photo.bottom >= hero.bottom, small: tabs.filter((e) => e.checkVisibility() && (box(e).width < 43.5 || box(e).height < 43.5)).length };
+      });
+      if (JSON.stringify(r) !== JSON.stringify({ inside: true, button: true, lines: 1, cross: false, full: true, small: 0 })) wrong.push([id, r]);
+    }
+    eq(`first screen at ${w} by ${h}: on every photo the words and buttons are on the screen and on nothing else, and the photo fills it`, wrong, []); await done(p);
+  });
   }
   if (part("reads")) {
   /* Nothing that can be pressed lies under something else */
   await sideBySide([[390, 844], [768, 1024], [1024, 768], [1440, 900]].flatMap((size) => [PAGES.home, PAGES.list, PAGES.product].map((path) => [path, ...size])), async (path, w, h) => {
     const p = await open(path, w, h); await p.waitForTimeout(1500);
     eq(`${path} at ${w}: nothing lies over a link or button`, await p.evaluate(() => [...document.querySelectorAll("a, button, input, select, summary")].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest("[inert]")).map((e) => {
-      const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; if (!q.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null;
+      const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; if (!q.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null; for (let c = e.parentElement; c; c = c.parentElement) if (/auto|scroll/.test(getComputedStyle(c).overflowX)) { const r = c.getBoundingClientRect(); if (x < r.left || x > r.right) return null; /* further along in a row that is swiped */ }
       const at = document.elementFromPoint(x, y); return at && !e.contains(at) && !at.contains(e) && !e.closest("label")?.contains(at) && !at.closest(".bottom-bar") ? `${e.textContent.trim().slice(0, 30) || e.getAttribute("aria-label")} under ${at.className?.baseVal ?? at.className}` : null; }).filter(Boolean)), []); await done(p);
   });
-  /* The words lie on a picture that moves, so their contrast is measured on what is really drawn under them */
+  /* The words lie on photos, so their contrast is measured on what is really drawn under them */
   const blank = await b.newPage(); /* The shop's own pages may not read a picture from text */
-  await sideBySide([[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080], [390, 844, "still"], [1440, 900, "still"]], async (w, h, still) => {
-    const p = still ? await plain({ viewport: { width: w, height: h } }).then((c) => c.newPage()) : await open(PAGES.home, w, h);
-    if (still) { await p.addInitScript(() => localStorage.setItem("t2b-loader", String(Date.now()))); await p.goto(BASE + PAGES.home); } await p.waitForTimeout(3200);
-    for (const colour of await p.$$eval("[data-hero-colour]", (x) => x.map((e) => e.dataset.heroColour))) {
-      await p.$eval(`[data-hero-colour="${colour}"] input`, (e) => e.click()); await p.waitForTimeout(1500);
+  await sideBySide([[320, 640], [360, 740], [390, 844], [768, 1024], [1024, 768], [1280, 720], [1440, 900], [1920, 1080]], async (w, h) => {
+    const p = await open(PAGES.home, w, h); await p.waitForTimeout(600);
+    for (const id of slides) {
+      await pick(p, id);
       const words = await p.evaluate(() => { const list = [], walk = document.createTreeWalker(document.querySelector(".page-top") ?? document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const n = walk.currentNode, e = n.parentElement; if (!n.data.trim() || !e.closest(".hero, .header") || e.closest(".sr, script, svg, [hidden]") || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue; const r = document.createRange(); r.selectNodeContents(n); const s = getComputedStyle(e); for (const b of r.getClientRects()) if (b.width > 2 && b.bottom < innerHeight && b.top > 0) list.push({ t: n.data.trim(), x: b.left, y: b.top, w: b.width, h: b.height, c: s.color, big: parseFloat(s.fontSize) >= 24 }); } return list; });
-      const hide = await p.addStyleTag({ content: ".hero *, .header * { color: transparent !important; }" }); await p.waitForTimeout(250); const shot = (await p.screenshot({ scale: "css" })).toString("base64"); await hide.evaluate((e) => e.remove());
+      const hide = await p.addStyleTag({ content: ".hero *, .header * { color: transparent !important; transition: none !important; }" }); await p.waitForTimeout(150); const shot = (await p.screenshot({ scale: "css" })).toString("base64"); await hide.evaluate((e) => e.remove());
       const faint = await blank.evaluate(async ([shot, words]) => {
         const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob()), c = new OffscreenCanvas(img.width, img.height), x = c.getContext("2d"); x.drawImage(img, 0, 0);
         const lum = (r, g, b) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
         return words.map((w) => { const d = x.getImageData(Math.max(0, Math.round(w.x)), Math.round(w.y), Math.max(1, Math.round(w.w)), Math.max(1, Math.round(w.h))).data, mine = lum(...w.c.match(/[\d.]+/g).map(Number)), all = []; for (let i = 0; i < d.length; i += 12 * 4) { const u = lum(d[i], d[i + 1], d[i + 2]); all.push((Math.max(mine, u) + 0.05) / (Math.min(mine, u) + 0.05)); } all.sort((a, b) => a - b); return [w.t.slice(0, 24), +all[Math.floor(all.length * 0.05)].toFixed(2), w.big ? 3 : 4.5]; }).filter(([, got, want]) => got < want);
       }, [shot, words]).catch((e) => [String(e)]);
-      ok(`first screen at ${w}${still ? ", still picture" : ""} in ${colour.toLowerCase()}: the words can be read on the cloth under them`, words.length > 4 && !faint.length, JSON.stringify(faint));
+      ok(`first screen at ${w}, photo "${id}": the words can be read on what is under them`, words.length > 4 && !faint.length, JSON.stringify(faint));
     }
     await done(p);
   });
-  { const p = await open(PAGES.home); await p.waitForSelector(".hero-cloth.is-live", { timeout: 15000 }); const how = () => p.evaluate(() => [document.querySelectorAll(".hero-cloth.is-live").length, getComputedStyle(document.querySelector(".petal")).animationPlayState, document.querySelector(".petals").checkVisibility({ visibilityProperty: true }), document.querySelector(".hero-stop").getAttribute("aria-label")]);
-    const moving = await how(); await p.click(".hero-stop"); await p.waitForTimeout(600); const stopped = await how(); await p.$eval("[data-hero-colour=\"Maroon\"] input", (e) => e.click()); await p.waitForTimeout(1300); const maroon = await p.$eval(".hero-still.is-now", (e) => e.src.includes("blush")); await p.click(".hero-stop"); await p.waitForTimeout(600);
-    eq("the petals and the silk can be stopped and started, and a colour can be chosen meanwhile", [moving, stopped, maroon, await how()], [[1, "running", true, "Stop the petals and the silk"], [0, "paused", false, "Let the petals and the silk move"], true, [1, "running", true, "Stop the petals and the silk"]]); await done(p); }
-  { const c = await plain({ viewport: { width: 1440, height: 900 } }); await c.addInitScript(() => localStorage.setItem("t2b-loader", String(Date.now()))); const q = await c.newPage(), wrong = []; q.on("pageerror", (e) => wrong.push(e.message)); q.on("console", (m) => m.type() === "error" && wrong.push(m.text())); await q.goto(BASE + "/"); await q.waitForTimeout(3500);
-    ok("without a graphics chip the satin is a still picture, and choosing a colour changes it", (await q.$$eval(".hero .is-live", (x) => x.length)) === 0 && (await q.$eval(".hero-still.is-now", (e) => e.checkVisibility())) && await (async () => { const src = () => q.$eval(".hero-still.is-now", (e) => e.src), before = await src(); await q.$eval("[data-hero-colour=\"Maroon\"] input", (e) => e.click()); await q.waitForTimeout(900); return (await src()) !== before; })() && !wrong.length, JSON.stringify(wrong)); await c.close(); }
   }
   if (part("hero")) {
-  p = await open(PAGES.home); const hero = () => p.evaluate(() => [document.querySelector(".hero-look.is-now").dataset.look, document.querySelector(".hero-link > span:last-child").textContent, new URL(document.querySelector(".hero-link").href).search]);
-  eq("the first screen shows a saree from the shop, with its price", [await p.textContent(".hero-link > span:first-child"), ...await hero()], ["Kanchipuram silk saree with temple border", "Mustard", "₹8,499 in mustard", "?colour=mustard"]);
-  await p.click('[data-hero-colour="Maroon"]'); await p.waitForTimeout(1200); eq("another colour changes the picture, the words and the link", await hero(), ["Maroon", "₹8,499 in maroon", ""]);
-  ok("its picture is there", await p.$eval(".hero-look.is-now img", (i) => i.complete && i.naturalWidth > 0 && i.alt.includes("maroon") && i.alt.includes("made with AI")));
-  await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(300); const back = (await hero())[0]; await p.keyboard.press("ArrowRight"); await p.waitForTimeout(300); eq("the arrow keys work too", [back, (await hero())[0]], ["Mustard", "Maroon"]);
-  { const offered = await p.$$eval("[data-hero-colour]", (x) => x.map((e) => e.dataset.heroColour.toLowerCase())), q = await open(`${PAGES.product.replace(/[^/]+$/, "")}kanchipuram-silk-saree-with-temple-border`), gone = []; for (const colour of offered) { await go(q, `/product/kanchipuram-silk-saree-with-temple-border?colour=${colour}`); if (!(await q.isVisible(".details .btn:has-text('Add to Bag'):not(:disabled)"))) gone.push(colour); } eq("every colour on the first screen can be bought", [offered.length > 0, gone], [true, []]); await done(q); }
-  await p.mouse.move(1300, 700); await p.waitForTimeout(900); const drift = await p.evaluate(() => [".hero-title", ".hero-figure"].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).translate))); ok("the layers move apart with the mouse", drift[0] < -4 && drift[1] > 6, JSON.stringify(drift));
-  await p.evaluate(() => scrollTo(0, 1600)); await p.waitForTimeout(300); const still = await p.evaluate(async () => { const s = document.querySelector(".hero").style, a = s.cssText; await new Promise((f) => setTimeout(f, 200)); return a === s.cssText; }); ok("off the screen it stands still", still);
-  await p.evaluate(() => scrollTo(0, 0)); await p.click(".hero-link"); await p.waitForURL(/\/product\/kanchipuram/); await ready(p); await p.waitForFunction(() => document.querySelector(".pick-label b").textContent === "Maroon"); ok("it opens the saree in that colour", true); await done(p);
-  p = await open(PAGES.home, 1440, 900, { reducedMotion: "reduce" }); await p.mouse.move(1300, 700); await p.waitForTimeout(300);
-  eq("less motion: the first screen is complete at once and nothing moves", await p.evaluate(() => [document.querySelector(".hero").getAnimations({ subtree: true }).length, getComputedStyle(document.querySelector(".hero-figure")).translate, getComputedStyle(document.querySelector(".hero-word > span")).transform]), [0, "0px", "none"]); await done(p);
+  p = await open(PAGES.home); const seen = [];
+  for (const id of slides) { await pick(p, id); seen.push(await now(p)); }
+  eq("each name under the first screen brings its own photo", seen.map((s) => [s.photo, s.on, s.drawn]), slides.map((id) => [id, id, true]));
+  ok("no photo, headline or list is used twice", ["src", "title", "href", "alt"].every((k) => new Set(seen.map((s) => s[k])).size === slides.length));
+  for (const s of seen) { const q = await open(s.href), count = parseInt(await q.textContent(".count"), 10), low = Math.min(...await (async () => { await go(q, `${s.href}&show=1000`); return q.$$eval(".product-grid .card strong", (x) => x.map((e) => +e.textContent.replace(/\D/g, ""))); })()); ok(`the line on "${s.photo}" is counted from the list it opens`, s.line.startsWith(`${count} styles from ₹${low.toLocaleString("en-IN")}`), `${s.line} / ${count} ${low}`); await done(q); }
+  /* By itself: one after the other, until someone stops it or chooses */
+  await go(p, "/"); await p.mouse.move(700, 880); await p.waitForSelector(".hero.is-moving"); eq("it starts with the first photo", (await now(p)).photo, "main");
+  ok("and goes on by itself", await p.waitForFunction(() => document.querySelector(".hero-photo.is-now").dataset.photo === "womens-fashion", null, { timeout: 12000 }).then(() => true, () => false));
+  await p.click(".hero-stop"); const held = (await now(p)).photo; await p.mouse.move(700, 880); eq("the button stops it", [await p.$$eval(".hero.is-moving", (x) => x.length), await p.getAttribute(".hero-stop", "aria-label")], [0, "Let the photos change"]);
+  await p.waitForTimeout(7600); eq("then it stays", (await now(p)).photo, held); await p.click(".hero-stop"); eq("and it can be started again", [await p.$$eval(".hero.is-moving", (x) => x.length), await p.getAttribute(".hero-stop", "aria-label")], [1, "Stop the photos changing"]);
+  await pick(p, "festive-wear"); eq("choosing a photo stops it too", await p.$$eval(".hero.is-moving", (x) => x.length), 0);
+  await p.click(".hero-stop"); await p.evaluate(() => scrollTo(0, 2400)); await p.waitForTimeout(400); eq("off the screen it waits", await p.$eval(".hero-tabs b", (e) => getComputedStyle(e).animationPlayState), "paused"); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
+  const to = (await now(p)).href; await p.click(".hero-go .btn >> nth=0"); await p.waitForURL((u) => u.pathname + u.search === to); ok("its button opens its list", true); await done(p);
+  /* A finger */
+  p = await open(PAGES.home, 390, 844); const swipe = (from, to) => p.$eval(".hero", (e, [from, to]) => { const t = (x) => [new Touch({ identifier: 1, target: e, clientX: x, clientY: 400 })]; e.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: t(from), changedTouches: t(from) })); e.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: t(to) })); }, [from, to]);
+  await swipe(300, 100); await p.waitForTimeout(1700); const next = (await now(p)).photo; await swipe(100, 300); await p.waitForTimeout(1700); const prev = (await now(p)).photo; await swipe(200, 180); await p.waitForTimeout(300); eq("a swipe goes on and back, a small one does nothing", [next, prev, (await now(p)).photo], ["womens-fashion", "main", "main"]);
+  ok("a phone gets the tall crop", (await now(p)).src.includes("/images/mobile/")); await done(p); p = await open(PAGES.home); ok("a computer gets the wide one", (await now(p)).src.includes("/images/homepage/")); await done(p);
+  p = await open(PAGES.home, 1440, 900, { reducedMotion: "reduce" }); await p.waitForTimeout(2500);
+  eq("less motion: one photo, nothing moves, and the others when they are chosen", [await p.evaluate(() => [document.querySelectorAll(".hero-photo").length, document.querySelector(".hero").getAnimations({ subtree: true }).length, document.querySelector(".hero-stop").checkVisibility()]), await (async () => { await p.click('[data-slide-tab="mens-fashion"]'); await p.waitForTimeout(700); return (await now(p)).photo; })()], [[1, 0, false], "mens-fashion"]); await done(p);
   /* Without the intro as well: nothing may move while the page arrives */
   for (const w of [360, 390, 768, 1440]) { const c = await b.newContext({ viewport: { width: w, height: 844 }, isMobile: w < 800, hasTouch: w < 800, storageState: process.env.STORAGE_STATE }); await c.addInitScript(() => { localStorage.setItem("t2b-loader", String(Date.now())); window.moved = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.moved += e.value; })).observe({ type: "layout-shift", buffered: true }); }); p = await c.newPage(); await go(p, "/"); await p.waitForTimeout(1500); const m = await p.evaluate(() => window.moved); ok(`first screen at ${w}: nothing moves while it loads`, m < 0.002, m); await done(p); }
-  { const c = await b.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false, storageState: process.env.STORAGE_STATE }); p = await c.newPage(); await p.goto(BASE + "/"); await p.waitForTimeout(1800); eq("without scripts every part of the home page is there", await p.$$eval("main section[id]", (x) => [x.length > 8, x.filter((e) => !e.checkVisibility() || e.getBoundingClientRect().height < 40).map((e) => e.id)]), [true, []]); eq("without scripts the first screen is there", await p.locator(".hero-figure").evaluate((e) => [getComputedStyle(e.querySelector(".hero-stand")).opacity, e.querySelector("img").naturalWidth > 0]), ["1", true]); await done(p); }
+  { const c = await b.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false, storageState: process.env.STORAGE_STATE }); p = await c.newPage(); await p.goto(BASE + "/"); await p.waitForTimeout(1800); eq("without scripts every part of the home page is there", await p.$$eval("main section[id]", (x) => [x.length > 10, x.filter((e) => !e.checkVisibility() || e.getBoundingClientRect().height < 40).map((e) => e.id)]), [true, []]); eq("without scripts the first photo is there, with its words and no buttons that do nothing", await p.evaluate(() => [document.querySelector(".hero-photo.is-now img").naturalWidth > 0, document.querySelector(".hero-title").textContent, document.querySelector(".hero-tabs").checkVisibility(), document.querySelectorAll("[data-cloth-move]").length]), [true, "Six yards of silk", false, 0]); await done(p); }
   }
 
   /* The parts of the store people play with: the saree rail, shop the photo, colours on cards, and the bag message */
@@ -542,48 +544,48 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   const calm = (p) => p.waitForTimeout(350);
   if (part("play")) {
   p = await open(PAGES.home);
-  eq("seven sarees on the rail, each one a product", await p.$$eval("[data-saree]", (a) => [a.length, a.every((x) => /₹[\d,]+$/.test(x.getAttribute("aria-label")))]), [7, true]);
-  const tag = (k) => p.$eval(`[data-saree="${k}"] .swing`, (e) => [getComputedStyle(e).opacity, e.textContent]);
-  await p.hover('[data-saree="p08-indigo"]', { position: { x: 30, y: 400 } }); await calm(p);
-  eq("pointing anywhere on a saree shows its price", await tag("p08-indigo"), ["1", "Banarasi silk blend₹3,499"]);
-  eq("only that one", (await tag("p05-maroon"))[0], "0");
-  await p.focus('[data-saree="p06-rust"]'); await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Tab"); await calm(p);
-  eq("the rail works from the keyboard", await tag("p06-rust"), ["1", "Chettinad checks₹1,299"]);
+  eq("seven sarees side by side, each one a product", await p.$$eval("[data-saree]", (a) => [a.length, a.every((x) => /₹[\d,]+$/.test(x.getAttribute("aria-label")))]), [7, true]);
+  const tag = (k) => p.$eval(`[data-saree="${k}"] .strip-name`, (e) => [getComputedStyle(e).opacity, e.textContent]), calm2 = () => p.waitForTimeout(900);
+  const wide = (k) => p.$eval(`[data-saree="${k}"]`, (e) => e.parentElement.getBoundingClientRect().width); eq("the first one is open from the start", (await tag("p05-red"))[0], "1");
+  await p.hover('[data-saree="p08-red"]'); await calm2();
+  eq("pointing at a saree opens it and shows its name and price", [await tag("p08-red"), await wide("p08-red") > 3 * await wide("p05-red")], [["1", "Banarasi silk-blend saree₹3,499"], true]);
+  eq("only that one", (await tag("p05-red"))[0], "0");
+  await p.focus('[data-saree="p06-green"]'); await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Tab"); await calm2();
+  eq("the strips work from the keyboard", await tag("p06-green"), ["1", "Handloom cotton saree with silver thread₹1,299"]);
   /* The banner says from which price: it must be the lowest saree price there is */
   ok("the price in the banner is right", (await p.textContent(".banner p")).includes(`₹${Math.min(...products.filter((x) => x.category === "Sarees").map((x) => x.price)).toLocaleString("en-IN")}`));
-  for (const [id, colour] of [["p25", "indigo"], ["p15", "rust"], ["p30", "rust"]]) {
+  for (const [id, colour] of [["p36", "blue"], ["p38", "beige"]]) {
     await p.hover(`[data-spot="${id}"]`); await calm(p);
     eq(`photo spot ${id} shows its name and price`, await p.$eval(`[data-spot="${id}"] span`, (e) => [getComputedStyle(e).opacity, /₹/.test(e.textContent)]), ["1", true]);
     ok(`photo spot ${id} opens that colour`, new URLSearchParams((await p.getAttribute(`[data-spot="${id}"]`, "href")).split("?")[1]).get("colour") === colour || products.find((x) => x.id === id).colours[0].toLowerCase() === colour);
   }
-  await p.click('[data-saree="p05-maroon"]'); await p.waitForURL(/\/product\//); await ready(p);
-  eq("a click opens the saree in that colour", [await p.textContent("h1"), await p.textContent(".pick-label b")], ["Kanchipuram silk saree with temple border", "Maroon"]);
+  await p.hover('[data-saree="p05-red"]'); await calm2(); await p.click('[data-saree="p05-red"]'); await p.waitForURL(/\/product\//); await ready(p);
+  eq("a click opens the saree in that colour", [await p.textContent("h1"), await p.textContent(".pick-label b")], ["Kanchipuram silk saree with zari border", "Red"]);
   await done(p);
 
   p = await open(PAGES.home, 390, 844);
-  await p.tap('[data-saree="p05-mustard"]'); await calm(p);
-  eq("first tap on a phone shows the price", [new URL(p.url()).pathname, await tag("p05-mustard")], ["/", ["1", "Kanchipuram silk₹8,499"]]);
-  await p.tap('[data-saree="p05-mustard"]'); await p.waitForURL(/colour=mustard/); await ready(p);
-  await p.waitForFunction(() => document.querySelector(".pick-label b").textContent === "Mustard");
-  ok("second tap opens it in that colour", (await p.getAttribute(".gallery .photo img", "src")).includes("p05-mustard"));
+  await p.tap('[data-saree="p06-green"]'); await calm2();
+  eq("first tap on a phone opens the strip and shows the price", [new URL(p.url()).pathname, await tag("p06-green")], ["/", ["1", "Handloom cotton saree with silver thread₹1,299"]]);
+  await p.tap('[data-saree="p06-green"]'); await p.waitForURL(/\/product\//); await ready(p);
+  ok("second tap opens that saree, in that colour", /p06-.*-green/.test(decodeURIComponent(await p.getAttribute(".gallery .photo img", "src"))));
   await done(p);
 
-  p = await open("/shop?category=tops");
-  const card = p.locator('.card[data-id="p18"]');
+  p = await open("/shop?category=trousers");
+  const card = p.locator('.card[data-id="p23"]');
   const shown = async () => [await card.locator(".photo img").first().getAttribute("src"), await card.locator("h3 a").getAttribute("href")];
   const [, lead] = await shown();
-  await card.locator('[data-colour="Olive"]').hover();
-  eq("pointing at a colour changes the picture and the link", await shown(), ["/samples/p18-olive-front.svg", `${lead.split("?")[0]}?colour=olive`]);
+  await card.locator('[data-colour="Sage"]').hover(); const over = await shown();
+  eq("pointing at a colour changes the picture and the link", [/p23-printed-palazzo-sage\.webp/.test(decodeURIComponent(over[0])), over[1]], [true, `${lead.split("?")[0]}?colour=sage`]);
   await p.waitForTimeout(250);
   eq("the front stays on show while choosing", await card.locator(".photo-alt").first().evaluate((e) => getComputedStyle(e).opacity), "0");
-  await card.locator('[data-colour="Rose"] input').focus(); await p.keyboard.press("ArrowLeft");
-  ok("arrow keys change the colour", /colour=(olive|ivory)|rib-knit-top$/.test((await shown())[1]));
+  await card.locator('[data-colour="Rust"] input').focus(); await p.keyboard.press("ArrowRight");
+  ok("arrow keys change the colour", /colour=(sage|mustard)|palazzo$/.test((await shown())[1]), (await shown())[1]);
   await card.locator('[data-colour="Black"]').click();
   await card.locator("[data-quick]").click();
   await p.click(".popover [data-size]:not([disabled])");
-  eq("quick add takes the colour on the card", (await bag(p)).map((l) => [l.id, l.colour]), [["p18", "Black"]]);
+  eq("quick add takes the colour on the card", (await bag(p)).map((l) => [l.id, l.colour]), [["p23", "Black"]]);
   await calm(p);
-  ok("the message shows what was added", await p.isVisible(".toast .photo img") && /^Added to bag: Rib-knit top, black, size /.test(await p.textContent(".toast [role=status]")));
+  ok("the message shows what was added", await p.isVisible(".toast .photo img") && /^Added to bag: Printed rayon palazzo, black, size /.test(await p.textContent(".toast [role=status]")));
   await p.hover(".toast"); await p.waitForTimeout(6300);
   ok("the message waits while pointed at", await p.$eval(".toast", (e) => e.classList.contains("is-on")));
   await p.click(".toast a"); await p.waitForURL(/\/bag$/);
@@ -591,10 +593,10 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await done(p);
 
   p = await open(PAGES.list, 390, 844);
-  await p.locator('.card[data-id="p02"] [data-colour="Black"]').tap();
+  await p.locator('.card[data-id="p02"] [data-colour="Mustard"]').tap();
   ok("a tap on a colour stays on the list", new URL(p.url()).pathname === "/shop");
   await p.tap('[data-quick="p02"]'); await p.waitForSelector("dialog .swatches");
-  eq("the sheet opens in that colour", await p.textContent("dialog h2"), "Choose a size in black");
+  eq("the sheet opens in that colour", await p.textContent("dialog h2"), "Choose a size in mustard");
   await p.locator('dialog .swatch:has-text("Indigo")').tap();
   eq("the colour can change in the sheet", await p.textContent("dialog h2"), "Choose a size in indigo");
   await p.tap("dialog [data-size]:not([disabled])");
@@ -636,13 +638,13 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await p.click(".details [data-guide]"); await p.click(".finder-answer .link"); await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   eq("measurements can be forgotten", [await p.$(".mine"), await p.evaluate(() => localStorage.getItem("fit"))], [null, "null"]);
 
-  await p.click('.swatch:has-text("Sage")');
+  await go(p, productPath("p23")); await p.click('.swatch:has-text("Sage")');
   eq("the address follows the colour", new URL(p.url()).search, "?colour=sage");
   await p.reload(); await ready(p); await p.waitForFunction(() => document.querySelector(".pick-label b").textContent === "Sage");
-  await go(p, PAGES.product + "?colour=%3Cscript%3E");
-  eq("an unknown colour is ignored", await p.textContent(".pick-label b"), "Indigo");
+  await go(p, productPath("p23") + "?colour=%3Cscript%3E");
+  eq("an unknown colour is ignored", await p.textContent(".pick-label b"), "Mustard");
   await go(p, productPath("p17")); await p.waitForSelector(".recent");
-  eq("recently viewed shows the other product only", await p.$$eval(".recent li a", (a) => a.map((x) => x.getAttribute("href"))), [productPath("p01")]);
+  eq("recently viewed shows the other products only, newest first", await p.$$eval(".recent li a", (a) => a.map((x) => x.getAttribute("href"))), [productPath("p23"), productPath("p01")]);
   await done(p);
 
   for (const [w, h] of [[1440, 900], [390, 844]]) {
@@ -674,8 +676,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     eq(`the address keeps the outfit at ${w}`, await names(), mixed);
     await done(p);
   }
-  p = await open("/outfit?top=rib-knit-top.black&bottom=nope.black&dupatta=<b>");
-  eq("outfit ignores what it does not know", [await p.$eval(".outfit-side h2", (e) => e.textContent), await p.$$eval(".outfit-side li", (x) => x.length), await p.locator('.outfit-side [data-colour="Black"] input').first().isChecked()], ["Rib-knit top", 2, true]);
+  p = await open("/outfit?top=cotton-kurta-with-three-quarter-sleeves.indigo&bottom=nope.black&dupatta=<b>");
+  eq("outfit ignores what it does not know", [await p.$eval(".outfit-side h2", (e) => e.textContent), await p.$$eval(".outfit-side li", (x) => x.length), await p.locator('.outfit-side [data-colour="Indigo"] input').first().isChecked()], ["Cotton kurta with three-quarter sleeves", 2, true]);
   await done(p);
   }
 
@@ -690,11 +692,17 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   /* Links to a part of a page land on something */
   for (const l of new Set(hrefs.map(([h]) => h).filter((h) => /^\/.*#/.test(h)))) { await go(p, l); ok(`link ${l} has a target`, await p.$(`[id="${l.split("#")[1]}"]`)); }
   /* Every sample product has all its pictures in every colour, and they say what they are */
-  const pictures = products.flatMap((x) => x.colours.flatMap((c) => picturesOf({ ...x, drawn: x.colours }, c).concat(flatPictureOf({ ...x, drawn: x.colours }, c))));
-  ok("every colour has at least three pictures", products.every((x) => x.colours.every((c) => picturesOf({ ...x, drawn: x.colours }, c).length >= 3)));
-  eq("every sample picture says that it is one", pictures.filter((x) => !(x.src.includes("sample-photos") ? /Sample picture made with AI$/ : /Sample drawing$/).test(x.alt)).map((x) => x.src), []);
-  const drawings = [...new Set(pictures.map((x) => x.src))];
-  eq("every picture exists", await p.evaluate(async (all) => { const bad = []; for (let i = 0; i < all.length; i += 20) await Promise.all(all.slice(i, i + 20).map(async (u) => { const r = await fetch(u, { method: "HEAD" }); if (!r.ok || !r.headers.get("content-type").includes(u.endsWith("svg") ? "svg" : "webp")) bad.push(u); })); return bad; }, drawings), []);
+  const pictures = products.flatMap((x) => x.colours.flatMap((c) => picturesOf({ ...x, sample: x.colours }, c)));
+  ok("every colour has its own photo", products.every((x) => x.colours.every((c) => picturesOf({ ...x, sample: x.colours }, c).length >= 1)));
+  eq("every stock photo says that it is one", pictures.filter((x) => !/ in [a-z ]+.*\. Stock photo$/.test(x.alt)).map((x) => x.src), []);
+  eq("no photo stands for two colours or two products", pictures.length - new Set(pictures.map((x) => x.src)).size, 0);
+  /* Nothing in the folder that the library does not account for, and nothing in the library that is not there */
+  const files = fs.readdirSync(path.join(ROOT, "public/images"), { recursive: true }).map(String).filter((f) => fs.statSync(path.join(ROOT, "public/images", f)).isFile()).sort(), library = fs.readFileSync(path.join(ROOT, "docs/IMAGE_LIBRARY.md"), "utf8"), listed = [...new Set([...library.matchAll(/^\| `([\w/-]+\.webp)`/gm)].map((m) => m[1]))].sort();
+  eq("every photo is in docs/IMAGE_LIBRARY.md, and nothing else is", [files.filter((f) => !listed.includes(f)), listed.filter((f) => !files.includes(f))], [[], []]);
+  const code = ["app", "components", "lib"].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true }).map((f) => path.join(ROOT, d, String(f)))).filter((f) => /\.tsx?$/.test(f)).map((f) => fs.readFileSync(f, "utf8")).join("\n"), used = new Set(pictures.map((x) => x.src.replace("/images/", "")));
+  eq("every photo in the folder is used somewhere", files.filter((f) => !used.has(f) && !code.includes(f.replace(/\.webp$/, "")) && !/^(homepage|mobile)\/homepage-/.test(f)), []);
+  const drawings = [...new Set(pictures.map((x) => x.src).concat(files.map((f) => `/images/${f}`)))];
+  eq("every picture exists", await p.evaluate(async (all) => { const bad = []; for (let i = 0; i < all.length; i += 20) await Promise.all(all.slice(i, i + 20).map(async (u) => { const r = await fetch(u, { method: "HEAD" }); if (!r.ok || !r.headers.get("content-type").includes("webp")) bad.push(u); })); return bad; }, drawings), []);
   await done(p);
 
   }
@@ -791,15 +799,16 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     p = await open("/", 390, 844); eq("on a phone it stays", [await line(p), await p.locator(".strip button").isVisible()], [[wanted[0]], false]); await p.locator(".bottom-bar a").nth(1).tap(); await p.waitForURL(/categories/); await p.waitForTimeout(600); eq("and the next page brings the next one", await line(p), [wanted[1]]); await done(p);
 
     /* Hero: two buttons, and one that leans */
-    p = await open("/"); const go2 = p.locator(".hero-go .btn"); eq("two ways on from the first screen", await go2.evaluateAll((x) => x.map((e) => [e.textContent, e.getAttribute("href")])), [["Shop now", "/shop"], ["Explore the sarees", "/shop?category=sarees"]]);
+    p = await open("/"); const go2 = p.locator(".hero-go .btn"); eq("two ways on from the first screen", await go2.evaluateAll((x) => x.map((e) => [e.textContent, e.getAttribute("href")])), [["Shop sarees", "/shop?category=sarees"], ["See everything", "/shop"]]);
     const box = await go2.first().boundingBox(), shift = () => p.$eval(".magnet", (e) => [e.style.getPropertyValue("--mx"), e.style.getPropertyValue("--my")].map(parseFloat));
     await p.mouse.move(box.x + box.width + 10, box.y + box.height + 12, { steps: 3 }); const near = await shift(); ok("the first button leans towards the mouse, a little", near[0] > 2 && near[0] <= 7 && near[1] > 2 && near[1] <= 7, near);
     await p.mouse.move(box.x + 700, 40); ok("and goes back", (await shift()).every(Number.isNaN)); await done(p);
     p = await open("/", 1440, 900, { reducedMotion: "reduce" }); await p.mouse.move(box.x + box.width + 10, box.y + 10, { steps: 3 }); ok("not for someone who wants less motion", (await shift()).every(Number.isNaN));
 
     /* Without motion the cloth is the pictures */
-    await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.waitForTimeout(700); eq("less motion: the pictures of the cloth stay", [await p.$$eval("canvas", (x) => x.length), await p.locator(".cloth-head > p").isVisible()], [0, false]); await done(p);
-    p = await open("/"); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.waitForSelector(".cloth-frame .is-live", { timeout: 8000 });
+    await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.waitForTimeout(700); eq("less motion: the pictures of the cloth stay", [await p.$$eval("canvas", (x) => x.length), await p.$$eval("[data-cloth-move]", (x) => x.length)], [0, 0]); await done(p);
+    p = await open("/"); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.waitForTimeout(900); eq("the cloth is a photo until someone asks to see it move", [await p.$$eval("canvas", (x) => x.length), await p.getAttribute("[data-cloth-move]", "aria-pressed")], [0, "false"]);
+    await p.click("[data-cloth-move]"); await p.waitForSelector(".cloth-frame .is-live", { timeout: 8000 }); ok("then it says that it is a drawing", (await p.textContent(".cloth-head")).includes("This is a drawing of the cloth"));
     const kind = () => p.$eval(".cloth-stage", (e) => e.dataset.cloth), shown = []; for (const i of [0, 1, 2]) { await p.$$eval(".cloth-list li", (x, i) => x[i].scrollIntoView({ block: "center", behavior: "instant" }), i); await p.waitForTimeout(250); shown.push(await kind()); } eq("the cloth changes with the words", shown, ["Silk", "Cotton", "Linen"]);
     const look = (p) => p.$eval(".is-live canvas", (e) => new Promise((r) => requestAnimationFrame(() => { const c = document.createElement("canvas"); c.width = 40; c.height = 50; const x = c.getContext("2d"); x.drawImage(e, 0, 0, 40, 50); r([...x.getImageData(0, 0, 40, 50).data].join()); })));
     ok("it is drawn, not empty", new Set((await p.locator(".cloth-frame canvas").screenshot()).toString("latin1").match(/[^]{64}/g)).size > 200);
@@ -810,13 +819,13 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     /* Next keeps this page, hidden, while someone is on another */
     await p.locator(".cloth-list a").first().click(); await p.waitForURL(/fabric=/); await p.waitForTimeout(500); await p.goBack(); await p.waitForTimeout(500); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.waitForSelector(".cloth-frame .is-live", { timeout: 8000 }); await p.waitForTimeout(700);
     eq("after Back the cloth is drawn again", await p.evaluate(() => { const c = [...document.querySelectorAll(".cloth-frame canvas")]; return [c.length, c[0].getContext("webgl2").isContextLost()]; }), [1, false]); ok("and is not empty", new Set((await p.locator(".cloth-frame canvas").screenshot()).toString("latin1").match(/[^]{64}/g)).size > 200); await done(p);
-    p = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: process.env.STORAGE_STATE }).then((c) => c.newPage()); await p.addInitScript(() => { localStorage.setItem("t2b-loader", String(Date.now())); const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === "webgl2" ? null : get.call(this, k, ...a); }; }); await go(p, "/"); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.waitForTimeout(1200);
+    p = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: process.env.STORAGE_STATE }).then((c) => c.newPage()); await p.addInitScript(() => { localStorage.setItem("t2b-loader", String(Date.now())); const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === "webgl2" ? null : get.call(this, k, ...a); }; }); await go(p, "/"); await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); await p.tap("[data-cloth-move]"); await p.waitForTimeout(1200); ok("a device that cannot draw it says so", (await p.textContent(".cloth-head")).includes("cannot draw moving cloth"));
     eq("a device that cannot draw it shows the pictures", await p.$$eval(".cloth-list li", (x) => x.map((e) => [e.querySelector(".is-live"), Math.round(e.querySelector(".photo").getBoundingClientRect().width / e.querySelector(".cloth-stage").getBoundingClientRect().width)])), [[null, 1], [null, 1], [null, 1]]); await done(p);
 
-    /* Offers and kites */
+    /* On sale */
     p = await open("/"); const sale = await p.$$eval("#offers .card", (x) => x.map((e) => [e.querySelector("a").getAttribute("href"), +(/(\d+)% off/.exec(e.textContent)?.[1] ?? 0)]));
     const left = live.filter((x) => percentOff(x) >= 10 && !x.newRank); eq("on sale: real old prices, the biggest drop first, and nothing from the row above", [sale.map((x) => x[1]), sale.every(([href]) => left.some((x) => href.startsWith(`/product/${x.slug}`)))], [left.map(percentOff).sort((a, b) => b - a).slice(0, 8), true]);
-    for (const w of [1024, 1280, 1440, 1920]) { await p.setViewportSize({ width: w, height: 900 }); for (const block of ["end", "center", "start"]) { await p.$eval("#banner", (e, block) => e.scrollIntoView({ block, behavior: "instant" }), block); await p.waitForTimeout(150); eq(`kites at ${w}, ${block}: over no words`, await p.evaluate(() => { const r = (e) => { const x = document.createRange(); x.selectNodeContents(e); return x.getBoundingClientRect(); }, words = [...document.querySelectorAll(".banner h2, .banner p")].map(r); return [...document.querySelectorAll(".kite svg")].filter((k) => { const b = k.getBoundingClientRect(); return words.some((t) => b.left < t.right && b.right > t.left && b.top < t.bottom && b.bottom > t.top); }).length; }), 0); } }
+    await p.$eval("#cloth", (e) => e.scrollIntoView({ behavior: "instant" })); ok("the button brings the photo back", await p.click("[data-cloth-move]").then(() => p.waitForSelector(".cloth-frame .is-live", { timeout: 8000 })).then(() => p.click("[data-cloth-move]")).then(() => p.$$eval(".cloth-frame canvas", (x) => x.length)) === 0);
     /* This browser has just had its graphics taken away on purpose, and can stand still for a second or two. A fresh one does not. So the line is waited for. */
     eq("the word under the mouse gets its line, and sarees are in the menu where there is room", [await p.$$eval(".nav-wide", (x) => x.length > 0 && x.every((e) => e.checkVisibility())), await (async () => { await p.evaluate(() => scrollTo(0, 0)); await p.locator(".nav-row > a").first().hover(); return p.waitForFunction(() => { const a = document.querySelector(".nav-row > a").getBoundingClientRect(), m = document.querySelector(".nav-mark").getBoundingClientRect(); return Math.abs(a.left - m.left) < 2 && Math.abs(a.width - m.width) < 2; }, null, { timeout: 4000 }).then(() => true, () => false); })()], [true, true]);
     await p.setViewportSize({ width: 1024, height: 900 }); ok("but not where there is none", await p.$$eval(".nav-wide", (x) => x.every((e) => !e.checkVisibility()))); await done(p);
@@ -826,7 +835,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     const by = (id) => products.find((x) => x.id === id), same = (x, y) => departmentOf(x.category).name === departmentOf(y.category).name;
     const slugs = (p, s) => p.$$eval(`${s} .card`, (x) => x.map((e) => e.querySelector("a").getAttribute("href").split("?")[0].split("/").pop())), find = (s) => products.find((x) => x.slug === s);
     /* Search while the field is empty */
-    p = await open("/"); await p.click("#q-desk"); const list = () => p.$$eval(".search-desk .suggest li", (x) => x.filter((e) => e.checkVisibility()).map((e) => (e.querySelector("span") ?? e).textContent)); const starts = await list(); eq("an empty search offers the categories", starts, ["Kurtas", "Sarees", "Lehengas", "Men", "Kids", "Accessories"]);
+    p = await open("/"); await p.click("#q-desk"); const list = () => p.$$eval(".search-desk .suggest li", (x) => x.filter((e) => e.checkVisibility()).map((e) => (e.querySelector("span") ?? e).textContent)); const starts = await list(); eq("an empty search offers the categories", starts, ["Kurtas", "Sarees", "Lehengas", "Men", "Kids", "Footwear", "Accessories"]);
     await p.fill("#q-desk", "white  kurta"); await p.press("#q-desk", "Enter"); await p.waitForURL(/q=white/); await p.fill("#q-desk", "silk"); await p.press("#q-desk", "Enter"); await p.waitForURL(/q=silk/); await p.fill("#q-desk", "Silk"); await p.press("#q-desk", "Enter"); await p.waitForURL(/q=Silk/);
     await p.fill("#q-desk", ""); await p.click("#q-desk"); await p.waitForSelector(".search-desk .suggest button"); eq("and what was searched for before, newest first and each once", (await list()).slice(0, 3), ["Silk", "white kurta", "Forget these searches"]);
     await p.press("#q-desk", "ArrowDown"); await p.press("#q-desk", "ArrowDown"); eq("the keyboard reaches them", await p.$eval("#q-desk", (e) => document.getElementById(e.getAttribute("aria-activedescendant"))?.querySelector("span").textContent), "white kurta"); await p.press("#q-desk", "Enter"); await p.waitForURL(/q=white/);
