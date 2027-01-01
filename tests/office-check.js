@@ -313,7 +313,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
 
       /* A review, from the order page to the shop */
       const shopper = await open("/account"), mail = `buyer.${stamp}@example.com`; await signIn(shopper, mail); await shopper.waitForSelector(".account");
-      const two = await order({ product: "p01", size: "L" }), [{ id: who }] = await sql("select id from customers where email=$1", [mail]), slug = (await sql("select slug from products where id='p01'"))[0].slug;
+      const two = await order({ product: "p01", colour: "Ivory", size: "L" }), [{ id: who }] = await sql("select id from customers where email=$1", [mail]), slug = (await sql("select slug from products where id='p01'"))[0].slug;
       await sql("update orders set customer_id=$1 where id=$2", [who, two.id]); await go(shopper, `/order/${two.number}`); ok("no review before delivery", !(await shopper.$("#review")));
       await sql("update orders set status='delivered', payment_status='paid' where id=$1", [two.id]); await sql("insert into order_events (order_id, status) values ($1, 'delivered')", [two.id]); await go(shopper, `/order/${two.number}`);
       const words = `Soft, and the collar sits flat. ${stamp}\n<b>Second line</b>`;

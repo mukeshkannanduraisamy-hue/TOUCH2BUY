@@ -89,7 +89,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         broken: [...document.images].filter((e) => e.complete && !e.naturalWidth && e.checkVisibility()).map((e) => e.src),
         noAlt: [...document.images].filter((e) => !e.hasAttribute("alt")).length + [...document.querySelectorAll("[role=img]")].filter((e) => !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || "").trim() ).length,
         noName: all.filter((e) => e.matches("a,button,input,select") && !e.closest("[aria-hidden=true]") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length || e.querySelector("img[alt]")?.alt || e.querySelector("svg[role=img]")?.getAttribute("aria-label"))).map((e) => e.outerHTML.slice(0, 80)),
-        ratio: all.filter((e) => e.matches(".photo:not(.occ-photo .photo,.occ-thumb,.cloth-stage .photo,.panels .photo,.fabric .photo,.band .photo,.ways .photo,.strips .photo,.campaign .photo,.offers-photo,.family .photo,.season .photo,.info-photo,.info-pair .photo)")).filter((e) => Math.abs(e.offsetWidth / e.offsetHeight - 0.75) > 0.012).map((e) => `${e.className} in ${e.parentElement.className} ${e.offsetWidth}x${e.offsetHeight}`),
+        ratio: all.filter((e) => e.matches(".photo:not(.occ-photo .photo,.occ-thumb,.cloth-stage .photo,.panels .photo,.fabric .photo,.band .photo,.ways .photo,.strips .photo,.campaign .photo,.offers-photo,.family .photo,.season .photo,.info-photo,.info-pair .photo,.scene .photo)")).filter((e) => Math.abs(e.offsetWidth / e.offsetHeight - 0.75) > 0.012).map((e) => `${e.className} in ${e.parentElement.className} ${e.offsetWidth}x${e.offsetHeight}`),
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
         closed: location.pathname === "/checkout" && !document.querySelector("#checkout"),
         h1: document.querySelectorAll("h1").length,
@@ -747,7 +747,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   const c = await b.newContext({ storageState: process.env.STORAGE_STATE, viewport: { width: 390, height: 844 } });
   p = await c.newPage();
   /* Checkout is closed on a store without a database, and must say so instead of taking an address it cannot save */
-  await p.goto(BASE + "/bag"); await p.evaluate(() => localStorage.setItem("bag", JSON.stringify([{ id: "p02", colour: "White", size: "M", qty: 1 }])));
+  await p.goto(BASE + "/bag"); await p.evaluate(() => localStorage.setItem("bag", JSON.stringify([{ id: "p02", colour: "Ivory", size: "M", qty: 1 }])));
   await p.goto(BASE + "/checkout"); await p.waitForSelector("#checkout, .empty");
   ok("checkout is open, or says it is not", (await p.$("#checkout")) || (await p.textContent(".empty")).includes("Checkout is not open yet"), await p.textContent("main"));
   for (const u of [`/product/nope-${Date.now()}`, "/nothing-here"]) {

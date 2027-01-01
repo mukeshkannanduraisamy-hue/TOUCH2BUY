@@ -33,7 +33,7 @@ html[data-stage] .search-row { position: relative; z-index: 2; }
 .hero-go { display: flex; gap: var(--s1); }
 .hero-go .btn { white-space: nowrap; padding-inline: var(--s3); }
 @media (max-width: 359.98px) { .hero-go .btn { padding-inline: 12px; } }
-@media (max-width: 374.98px) { .hero-tabs.hero-tabs { gap: 0; margin-inline: calc(-1 * var(--s1)); } .hero-tabs i { margin-inline: 3px; } .hero-stop.hero-stop { margin-right: calc(-1 * var(--s1)); } }
+@media (max-width: 389.98px) { .hero-tabs.hero-tabs { gap: 0; margin-inline: calc(-1 * var(--s1)); } .hero-tabs i { margin-inline: 3px; } .hero-stop.hero-stop { margin-right: calc(-1 * var(--s1)); } }
 
 /* A bar for each photo. The one on show fills up, and when it is full the next one comes. */
 .hero-tabs { display: flex; align-items: center; gap: var(--s1); }

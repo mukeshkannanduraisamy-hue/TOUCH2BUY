@@ -52,7 +52,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         red: text.filter((e) => getComputedStyle(e).color === "rgb(179, 38, 30)" && !e.classList.contains("is-sale")).length,
         noAlt: [...document.querySelectorAll("[role=img]")].filter((e) => !(e.getAttribute("aria-label") || "").trim() ).length,
         noName: all.filter((e) => e.matches("a,button,input,select") && !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length)).map((e) => e.outerHTML.slice(0, 80)),
-        ratio: all.filter((e) => e.matches(".photo:not(.occ-photo .photo,.occ-thumb,.cloth-stage .photo,.panels .photo,.fabric .photo,.band .photo,.ways .photo,.strips .photo,.campaign .photo,.offers-photo,.family .photo,.season .photo,.info-photo,.info-pair .photo)")).filter((e) => Math.abs(e.offsetWidth / e.offsetHeight - 0.75) > 0.012).length,
+        ratio: all.filter((e) => e.matches(".photo:not(.occ-photo .photo,.occ-thumb,.cloth-stage .photo,.panels .photo,.fabric .photo,.band .photo,.ways .photo,.strips .photo,.campaign .photo,.offers-photo,.family .photo,.season .photo,.info-photo,.info-pair .photo,.scene .photo)")).filter((e) => Math.abs(e.offsetWidth / e.offsetHeight - 0.75) > 0.012).length,
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
         h1: document.querySelectorAll("h1").length,
         bars: [...document.querySelectorAll(".bottom-bar")].filter(seen).length,

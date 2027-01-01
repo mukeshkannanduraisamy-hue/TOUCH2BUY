@@ -73,6 +73,8 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
     setFound(undefined); setMessage(null); setForm(null); setAddress(a); setPin(a.pincode);
     typedAddress.set(a);
     if (keep !== undefined) addressStore.set(keep ? a : null);
+    /* After a reload of the payment step the address is asked for again, and the step is already in the address bar. */
+    if (new URLSearchParams(window.location.search).get("step") === "payment") return;
     pushed.current = true;
     window.history.pushState(null, "", "/checkout?step=payment");
   }
@@ -159,7 +161,7 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
             </div>
           )}
 
-          {paying && (
+          {paying && <>
             <form id="checkout" className="stage" onSubmit={(e) => { e.preventDefault(); order(); }}>
               <h2 ref={top} tabIndex={-1}>Check and pay</h2>
               {message && <p ref={alert} className="error checkout-alert" role="alert"><Icon name="circle-alert" /><span>{message}{earlier && <> <Link className="link" href={`/order/${earlier}`}>Open order {earlier}</Link></>}</span></p>}
@@ -173,10 +175,11 @@ export function CheckoutView({ account: mine, email = "", canSignIn }: { account
                 <label className="pay-row"><input type="radio" name="method" value="cod" checked={method === "cod"} disabled={Boolean(q.codBlocked)} onChange={() => setWanted("cod")} /><span><b>Cash on Delivery</b><small>{q.codBlocked ?? `Pay ${inr(q.total)} when it arrives`}</small></span></label>
               </fieldset>}
               {!canPay && <p className="error"><Icon name="circle-alert" />Cash on Delivery is not available for this order, and online payment is not open yet.</p>}
-              <section className="only-mobile stage" aria-label="Your order"><div className="head-row m-0"><h2>Your order</h2><Link className="link" href="/bag">Edit bag</Link></div>{review}<CouponBox id="coupon-pay" quote={q} code={code} pending={pending} /></section>
-              <p className="note">You can return or exchange within {store.returnDays} days of delivery.</p>
             </form>
-          )}
+            {/* Outside the form above: the coupon has a form of its own, and sending that one must never send the order */}
+            <section className="only-mobile stage" aria-label="Your order"><div className="head-row m-0"><h2>Your order</h2><Link className="link" href="/bag">Edit bag</Link></div>{review}<CouponBox id="coupon-pay" quote={q} code={code} pending={pending} /></section>
+            <p className="note">You can return or exchange within {store.returnDays} days of delivery.</p>
+          </>}
         </div>
 
         <div className="only-desktop"><div ref={stickyColumn} className="side">

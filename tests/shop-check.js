@@ -167,8 +167,14 @@ const sign = (text, secret) => createHmac("sha256", secret).update(text).digest(
     await p.fill("#f-pincode", "781001"); await settled(p); await pays(p);
     ok("no COD where it is not offered", await p.isDisabled("[value=cod]") && (await text(p, "#checkout")).includes("Not offered in Guwahati 781001"));
     await p.click("main >> text=Change"); await p.waitForSelector("#f-pincode"); await p.fill("#f-pincode", "600001"); await settled(p); await pays(p, "cod");
-    ok("everything to check is on the payment stage", (await text(p, "#checkout")).includes("12 Test House") && /Delivery by \w{3}, \d+ \w+/.test(await text(p, "#checkout")) && (await text(p, "#checkout")).includes("Flared A-line kurta"));
+    ok("everything to check is on the payment stage", (await text(p, "#checkout")).includes("12 Test House") && /Delivery by \w{3}, \d+ \w+/.test(await text(p, "#checkout")) && (await text(p, ".checkout")).includes("Flared A-line kurta"));
     eq("button says what it does", await p.locator('button[form="checkout"] >> visible=true').textContent(), "Place order");
+    /* A coupon on the payment stage, on a phone: it may change the price, and must never send the order */
+    const cp = await open("/checkout", [line("p04", "White", "M", 2)], { w: 390, h: 844 }); await fill(cp); const whose = await cp.inputValue("#f-mobile"); await pays(cp, "cod");
+    await cp.click(".coupon summary >> visible=true"); await cp.fill("#coupon-pay", "nonsense"); await cp.click("text=Apply >> visible=true"); await cp.waitForSelector("#coupon-pay-error .error");
+    await cp.fill("#coupon-pay", "SAMPLE10"); await cp.press("#coupon-pay", "Enter"); await cp.waitForSelector(".coupon-on >> visible=true"); await settled(cp); await cp.waitForTimeout(500);
+    eq("a coupon on the payment stage lowers the price and sends no order", [/step=payment/.test(cp.url()), (await text(cp, ".bottom-bar")).includes("₹1,799"), (await sql("select count(*)::int n from orders where mobile=$1", [whose]))[0].n], [true, true, 0]);
+    await cp.reload(); await fill(cp); await pays(cp, "cod"); await cp.click("main >> text=Change"); await cp.waitForSelector("#f-pincode", { timeout: 5000 }).catch(() => {}); ok("after a reload, one tap on Change leads back to the address", await cp.isVisible("#f-pincode") && !cp.url().includes("step"), cp.url()); await done(cp);
     const seen = p.locator('button[form="checkout"] >> visible=true'); await seen.dblclick(); await arrive(p);
     const o = await orderRow(p);
     eq("COD order saved", [o.status, o.payment_method, o.payment_status, o.items_total, o.delivery_fee, o.total, o.city], ["placed", "cod", "due", 1998, 0, 1998, "Chennai"]);
