@@ -2,6 +2,8 @@
 
 ## 1 January 2027: ready for production
 
+On the live site since 1 January 2027, together with the new brand below.
+
 - **Lighter pictures:** AVIF for browsers that know it, fewer widths, kept for 31 days. The first screen of the home page downloads 38% less picture, a product page 45% less.
 - **Sharing:** a link in WhatsApp and similar apps shows a picture, a title and the price. Photos added in the office are kept as JPEG from now on, because not every app can open WebP in a shared link. Shoppers still get the lighter form. A sample shares the shop's own picture and says that it is a sample.
 - **Search engines:** a map of the shop, a file with what is private, one address for each page, and price, stock and stars for Google. One setting opens it, `SEARCH_ENGINES`. Until then, and for samples always, every page asks to be left out.
@@ -11,7 +13,7 @@
 
 ## 1 January 2027: a new brand
 
-On the branch, not on the live site yet. `IMPLEMENTATION_STATUS.md` goes through the brief, `BRAND_IDENTITY.md` and `LOGO_DESIGN.md` explain the choices.
+On the live site since 1 January 2027. `IMPLEMENTATION_STATUS.md` goes through the brief, `BRAND_IDENTITY.md` and `LOGO_DESIGN.md` explain the choices.
 
 - **Logo:** a square of cloth folded into a 2. New files for every use, new icons, and an introduction in which the cloth really folds.
 - **Colours and letters:** rani, jamun and marigold instead of emerald and black. Kalnia and Anek Latin instead of Marcellus and Figtree. One turned corner on everything.

@@ -1,6 +1,6 @@
 # Test report
 
-1 January 2027, the new brand, on the finished code, built for production. Chromium only. This version is not on the live site yet.
+1 January 2027, the new brand, on the finished code, built for production. Chromium only. This version is on the live site.
 
 ## Results
 
@@ -67,7 +67,11 @@ The office's products test adds a product while the browsing tests count them, s
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**On the live site** the version before this one (`6dcf1b1`) has been running since 1 January 2027. All browsing sets ran there: 2,893 checks, 2,892 passed. The one that failed is the photo that glides from a card into the product page. Clicked a moment after the page opened, it glided in 7 of 8 tries. Clicked at once, before the page's scripts are ready, it never does. The product page opened every time. Checkout, accounts and the office say that they are not open yet.
+**On the live site** this version (`6312d6a`) has been running since 1 January 2027. All browsing sets and the search set ran there: 2,975 checks, 0 failed, 80 visits at eight widths without a problem, and no errors in Vercel's record. Checkout, account and office say that they are not open yet. On a slow phone the main picture or title is there after 1.3 s (home and product) and 1.8 s (lists).
+
+One check failed there three times before that: the line under the menu word was late. The page stood still for about 1.5 s, but only in the test's own browser, straight after the tests that take its graphics away on purpose. A fresh browser with the same steps never stood still on the live site. The test now waits for the line for up to 4 s.
+
+The photo that glides from a card into the product page was measured on the version before (`6dcf1b1`): clicked a moment after the page opened, it glided in 7 of 8 tries. Clicked at once, before the page's scripts are ready, it never does, and the product page opens as usual.
 
 **Office changes reaching the shop.** Under full load, an edited product can keep its old page for a moment after the office says "Saved". With all processors kept busy it happened in 1 of 50 changes, and the page was right again within a second. The office now waits longer when the shop is busy: afterwards it happened in none of 54. If it ever does, the page corrects itself within three seconds.
 
