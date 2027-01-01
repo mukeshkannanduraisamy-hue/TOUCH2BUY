@@ -2,7 +2,7 @@
 
 ## 1 January 2027: real photographs
 
-Not on the live site yet. `IMAGE_LIBRARY.md` lists every photo with its page, photographer, licence and use.
+On the live site since 1 January 2027. `IMAGE_LIBRARY.md` lists every photo with its page, photographer, licence and use.
 
 - **No drawing, no picture made with AI.** 238 files cut from 144 free stock photos from Pexels: first screen, categories, occasions, campaigns, list headings, About, Returns and all samples. Each was looked at for brand names, hands and faces.
 - **First screen:** six large photos, each with its own words and its own list. They change by themselves, and can be stopped, swiped or chosen. Phones get their own crop.

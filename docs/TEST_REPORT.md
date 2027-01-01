@@ -1,6 +1,6 @@
 # Test report
 
-1 January 2027, real photographs, merged with pull request #3, on the finished code, built for production. Chromium only. This version is not on the live site yet.
+1 January 2027, real photographs, merged with pull request #3, on the finished code, built for production. Chromium only. This version is on the live site.
 
 ## Results
 
@@ -85,9 +85,11 @@ The office's products test adds a product while the browsing tests count them, s
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**On the live site** this version (`6312d6a`) has been running since 1 January 2027. All browsing sets and the search set ran there: 2,975 checks, 0 failed, 80 visits at eight widths without a problem, and no errors in Vercel's record. Checkout, account and office say that they are not open yet. On a slow phone the main picture or title is there after 1.3 s (home and product) and 1.8 s (lists).
+**On the live site** this version (`3ed07a7`, release `dpl_3Kfy843JzYFmAr3LSAoedcVpCaNb`) has been running since 1 January 2027. All browsing sets and the search set ran there: 3,040 checks, 0 failed. All 238 photos are there, and Vercel's record shows no errors. Checkout, account and office say that they are not open yet, and nothing can be paid or ordered. The version before it is `6312d6a`, release `dpl_HPgRTRD7Mb4t8mgnaoorUZBmpTKN`. Vercel can go back to it at once.
 
-One check failed there three times before that: the line under the menu word was late. The page stood still for about 1.5 s, but only in the test's own browser, straight after the tests that take its graphics away on purpose. A fresh browser with the same steps never stood still on the live site. The test now waits for the line for up to 4 s.
+Speed of the live site on a slow phone, three runs: the main picture is there after 1.8 to 1.9 s on the home page (1.3 s in the version before), 1.8 to 2.0 s on lists and 1.7 s on a product (1.3 s before). Nothing jumps. The page is blocked for 0.4 to 0.5 s on the home page and 0.2 to 0.3 s elsewhere. That is more than the local numbers above. The blocking of the version before was not noted for the live site, so this cannot be compared.
+
+In the version before, one check failed there three times: the line under the menu word was late. The page stood still for about 1.5 s, but only in the test's own browser, straight after the tests that take its graphics away on purpose. A fresh browser with the same steps never stood still on the live site. The test now waits for the line for up to 4 s.
 
 The photo that glides from a card into the product page was measured on the version before (`6dcf1b1`): clicked a moment after the page opened, it glided in 7 of 8 tries. Clicked at once, before the page's scripts are ready, it never does, and the product page opens as usual.
 
