@@ -1,4 +1,47 @@
-# Status of the complete transformation
+# Status
+
+Three briefs so far, the newest first. Marks: DONE built, tested and looked at in the browser. PART works, but something is missing, and it says what. NOT BUILT with the reason.
+
+# The new brand and the complete new look, January 2027
+
+On the branch `ccr-52ab18d8-12ggc3`. **Not on the live site yet:** that waits for the owner.
+
+| Section of the brief | Mark | What is there |
+|---|---|---|
+| 1 Protect the project | DONE | Same framework, database, payment and sign-in. The code for orders, stock, payment, accounts and rights is untouched. In the payment window only the colour changed. No new packages |
+| 2 Logo | DONE | `LOGO_DESIGN.md`. Three ideas, one chosen, 13 SVG files with PNG copies, app and browser icon, introduction |
+| 3 Brand system | DONE | `BRAND_IDENTITY.md`, `DESIGN_SYSTEM.md` |
+| 4 First screen | DONE | Silk drawn live that can be touched, in the colour of each saree, with five layers |
+| 5 Depth and 3D | PART | Live cloth, leaning cards, turning rows, layers. No 3D model of a garment: there is no such file. `3D_IMPLEMENTATION.md` |
+| 6 Navigation | DONE | Logo in the middle, panels with pictures, a full drawer on phones, bottom bar |
+| 7 Product cards | DONE | Lean with light, second picture, colours, quick view, heart, add |
+| 8 Product page | PART | Everything asked except a video: there are none |
+| 9 Home page | DONE | 11 sections, each from the shop's own data. Two more, what is ordered most and picks for this shopper, appear when there are enough orders and something was looked at |
+| 10 Lists | DONE | A band in the department's colour, filters, sorting, links to what is near |
+| 11 Movement | DONE | `MOTION_DESIGN_SYSTEM.md` |
+| 12 Shopping | DONE | Not changed. Every check ran again |
+| 13 Office | DONE | New colours, letters and logo. Same functions |
+| 14 Pictures | PART | `ASSET_GUIDE.md`. 27 of 45 samples are drawings, and no product has real photos |
+| 15 Widths | DONE | 360, 375, 390, 430, 768, 1024, 1280, 1440, and also 320 and 1920 |
+| 16 Speed, accessibility | DONE | Numbers in `TEST_REPORT.md`. Not tried with a real screen reader |
+| 17 Own review | DONE | Thirteen faults found in the new work, all repaired: `PROJECT_AUDIT.md` |
+| 18 Tests | DONE | 4,473 checks, 0 failed |
+| 19 Git | DONE | Own branch, a commit for each part, `main` untouched |
+| 20 Documents | DONE | All nine |
+
+| Before and after | |
+|---|---|
+| Home and sarees on a computer | ![Before and after](screens/rebrand-computer-1.jpg) |
+| Product and bag on a computer | ![Before and after](screens/rebrand-computer-2.jpg) |
+| Phone | ![Before and after](screens/rebrand-phone.jpg) |
+
+**Known**
+
+- Very rarely, and only when the computer is overloaded, an office page reports a difference between what the server drew and what the browser expected (React error 418). It repairs itself at once. Seen three times in the whole test period, never in about 1,600 opens made to provoke it. The cause is not known.
+- The photo that glides from a card into its page does so only when the page is ready. Otherwise the page simply opens.
+- From the list of what is open at the end of this page, everything still holds.
+
+# The complete transformation, December 2026
 
 31 December 2026, live since 1 January 2027. Branch `ccr-52ab18d8-12ggc3`. Marks: DONE built, tested and looked at in the browser. PART works, but something is missing, and it says what. NOT BUILT with the reason. Both briefs are in here. The second one arrived cut off in its last section, the acceptance criteria, after point 10.
 

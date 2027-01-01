@@ -1,8 +1,8 @@
 # Design system
 
-What the shop looks like, and where each rule lives. How it moves is in `MOTION_DESIGN_SYSTEM.md`, the logo in `brand/README.md`.
+What the shop looks like, and where each rule lives. The thinking behind it is in `BRAND_IDENTITY.md`, how it moves in `MOTION_DESIGN_SYSTEM.md`, the logo in `LOGO_DESIGN.md`.
 
-**The idea.** Indian cloth, seen close. The cloth is the loud part: one large picture and one large word at a time. Everything around it is white, quiet and quick to use.
+**The idea.** A square of cloth with one turned corner. One large word, one large piece of cloth, one flat colour at a time. Everything around it is white and quick to use.
 
 ## Colours
 
@@ -10,53 +10,67 @@ All colours are in `styles/tokens.css`. A check fails if a colour, gradient or s
 
 | Name | Value | Use |
 |---|---|---|
-| `--white` | #FFFFFF | Pages, cards, the light button |
-| `--ink` | #1A1A1A | Text, the top strip |
-| `--ink-secondary` | #6B6B6B | Smaller facts |
-| `--line` | #E5E5E5 | Dividers |
-| `--soft` | #F7F7F7 | Quiet areas |
-| `--emerald` | #0F5B4A | Buttons, links, what is chosen |
-| `--deep` | #0B3A30 | The first screen's wall and the cloth section. Nowhere else |
+| `--white` | #FFFFFF | Pages, the light button, words on rani and jamun |
+| `--ink` | #2E0A2A | Jamun. All text, the top strip, the cloth section, the footer, the office's side |
+| `--rani` | #C4004F | The main button, links, what is chosen, the sale |
+| `--marigold` | #F2A516 | The festival section, the band above sarees, an order that was placed |
+| `--blush` | #F4BFD0 | Reviews, signing in, empty pages |
+| `--rani-bright` | #FF3D86 | Rani on jamun, where the deeper one would be lost |
+| `--rani-lit`, `--rani-deep`, `--marigold-bright`, `--marigold-deep`, `--blush-deep` | | Light and shade of the satin. Nowhere else |
+| `--ink-secondary` | #6B5467 | Smaller facts |
+| `--line`, `--line-deep` | #E6DBE3, #D9CBD5 | Dividers, on white and on the soft ground |
+| `--soft` | #F8F3F7 | Quiet areas |
 | `--zari` | #C9A24B | The gold thread in the moving silk. Nowhere else |
-| `--sale` | #B3261E | A lowered price. Nothing else, ever |
-| `--dot-…` | 12 colours | The colour of a garment, shown as a dot |
+| `--dot-…` | 12 colours | The colour of a garment, shown as a small piece of cloth |
 
-Text has a contrast of at least 4.5 to 1. This is checked on every page at ten widths.
+**Which goes on which** (contrast, at least 4.5 to 1 for text)
+
+| | On white | On jamun | On rani | On marigold | On blush |
+|---|---|---|---|---|---|
+| White | | 17.6 | 6.1 | no | no |
+| Jamun | 17.6 | | no | 8.5 | 10.5 |
+| Rani | 6.1 | no, use the bright one (5.3) | | no | no |
+
+On the satin there is no single ground to count with. There the words are measured against what is really drawn under them, in each colour, at six sizes.
 
 ## Type
 
-| Use | Font | Size |
+| Use | Typeface | Size |
 |---|---|---|
-| The word on the first screen | Marcellus | Counted from the width of the screen, one line |
-| Names of cloths | Marcellus | 40px on phones, up to 120px |
-| Page and section headings | Marcellus | 32 and 28px on phones, 48 and 40px from 1024px |
-| Everything else | Figtree | 16px, 20px for introductions, 13px for small facts and never less |
+| The headline of the first screen | Kalnia | Counted from the place beside the saree, so no letter is lost |
+| Names of cloths, large words | Kalnia | About 50 to 70px on phones, up to about 190px |
+| Page and section headings | Kalnia, a little wider from 1024px | 34px on phones, 52px on wide screens |
+| Everything else | Anek Latin | 16px, 20px for introductions, 13px for small facts and never less |
+| Prices, sums, codes | Anek Latin, also inside headings (`.code-in`) | |
 
-No labels in capitals above headings, and no single word in another colour or style.
+- Together 75 KB. The sign for rupees is a file of its own (2 KB), because it would otherwise bring 36 KB with it.
+- Until they arrive, typefaces of the device stand in, set to the same width, so nothing moves when they come (`styles/base.css`).
+- No labels in capitals above headings, and no single word in another colour or style.
 
 ## Space and shape
 
-- Steps of 8px, `--s1` to `--s12`.
-- Side margin 16px, 48px from 1024px. Between sections 64px, then 96px.
-- Corners 4px everywhere. No pills.
-- No shadows and no glass. What lies on top has a line around it, or a dark sheet behind it.
+- Steps of 8px, `--s1` to `--s12`. Side margin 16px, 48px from 1024px. Between sections 80px, then 128px.
+- **One turned corner, at the top right:** `--turn-s` for small things, `--turn` for photos, `--turn-l` for large panels and sections. All other corners are square. No pills. Only what is round everywhere, like a choice where one of several counts, stays round.
+- No shadows, no glass, no glow. What lies on top has a line around it, or a dark sheet behind it.
 
 ## Parts
 
 | Part | Rule | File |
 |---|---|---|
-| Button | One filled green button for each decision. White on dark green areas. Says what it does: "Add to Bag", then "Added to bag" | `styles/base.css` `.btn` |
+| Button | One filled rani button for each decision, with the turned corner. Jamun or white on coloured ground | `styles/base.css` `.btn` |
 | Touch size | At least 44 by 44px, also when the drawing inside is smaller | `.tap` |
-| Product card | Picture 3:4, name, price, colours. On the picture: heart, quick view, add | `components/ProductCard.tsx` |
-| Quick view | A sheet from below on phones, in the middle on wide screens. The button stays in view | `components/QuickView.tsx` |
-| Menu | Bar with panels from 1024px. Below that, a drawer from the right on every page | `MainNav.tsx`, `MenuDrawer.tsx` |
-| Sheets | One component. It keeps the focus inside, closes with Escape or a tap beside it, and gives the focus back | `components/Sheet.tsx` |
-| Row to swipe | Stops at each piece, and has arrows for the mouse | `components/Rail.tsx` |
+| Header | Search, logo in the middle, menu below it. On the first screen it lies on the satin, after that on white | `components/Header.tsx`, `lib/stage.ts` |
+| Product card | Picture 3:4, name, price, colours. On the picture: quick view and add | `components/ProductCard.tsx` |
+| Band above a list | The department's colour, the name very large, up to three photos, links to what is near | `lib/band.ts`, `styles/list.css` |
+| Product page | The first photo whole on the first screen, then the facts in three parts, then the cloth across the page | `components/ProductView.tsx`, `FabricBand.tsx` |
+| Quick view, sheets | One component. It keeps the focus inside, closes with Escape or a tap beside it, and gives the focus back | `components/Sheet.tsx` |
+| Empty page | Blush satin, one large line, one way on | `styles/shop.css` |
+| Office | Jamun side, white pages, marigold for where you are | `styles/office.css` |
 | Icons | One set of thin lines, 24px. No emojis | `components/icons.ts` |
 
 ## Widths
 
-Drawn for 360 to 1920px. The layout changes at 768 and 1024. The categories on the home page already change at 600, and the kites and the extra menu link need 1280 and 1440.
+Drawn for 360 to 1920px. The layout changes at 768 and 1024. Two more links in the menu, and the kites, need 1280.
 
 | | Phone | Tablet | From 1024 |
 |---|---|---|---|
@@ -64,7 +78,7 @@ Drawn for 360 to 1920px. The layout changes at 768 and 1024. The categories on t
 | Menu | Bottom bar and drawer | Bottom bar and drawer | Bar with panels |
 | Filters | Sheet | Sheet | Column |
 | Second picture on a card | Swipe | Swipe | Point at it |
-| Cloth section | Cards in a row | Cards in a row | The picture stays, the words pass |
+| Categories | Row to swipe | Row to swipe | Panels that open |
 
 ## Pictures
 

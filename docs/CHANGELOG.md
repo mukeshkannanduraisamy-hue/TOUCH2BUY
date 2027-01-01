@@ -1,5 +1,22 @@
 # Changes
 
+## 1 January 2027: a new brand
+
+On the branch, not on the live site yet. `IMPLEMENTATION_STATUS.md` goes through the brief, `BRAND_IDENTITY.md` and `LOGO_DESIGN.md` explain the choices.
+
+- **Logo:** a square of cloth folded into a 2. New files for every use, new icons, and an introduction in which the cloth really folds.
+- **Colours and letters:** rani, jamun and marigold instead of emerald and black. Kalnia and Anek Latin instead of Marcellus and Figtree. One turned corner on everything.
+- **First screen:** silk drawn live, which can be touched. Each colour of the saree brings its own satin. Petals, with a button that stops them.
+- **Header:** logo in the middle, menu below it. It lies on the silk of the first screen.
+- **Home page:** categories as panels that open, rows that turn like cloth on a rail, large occasions, the sale on rani.
+- **Lists:** open with a band in the department's colour, with photos and links to what is near.
+- **Product page:** the photo comes closer where the mouse is, and the piece's own cloth fills the width of the page.
+- **Bag, checkout, account, wishlist, tracking, empty pages, error pages and the office** in the new look. What they do has not changed.
+- **Lighter:** typefaces 75 KB. The live silk waits until the page has settled, and is left out on devices without a graphics chip.
+- New checks: nothing lies over a link or button, words on the silk can be read in every colour, what moves can be stopped.
+- Taken out: the old logo, its loading screen and their files (`brand/logo`, `brand/loader`, `brand/react`).
+- No new packages and no database step. Orders, stock, payment and sign-in work as before. In the payment window only the colour changed.
+
 ## 31 December 2026: the complete transformation
 
 On the live site since 1 January 2027.

@@ -28,6 +28,17 @@ Most of it asks for what the first round had already built, so this plan is the 
 | 8 | No guide for pictures | `ASSET_GUIDE.md` | `docs` |
 | 9 | Review of my own work | Look at every width, go Back, take a slow phone, read the code again | `TEST_REPORT.md` |
 
+## Third brief: a new brand
+
+| Step | What | Files |
+|---|---|---|
+| 1 | Pictures of every page as it was. Three ideas for the logo, one chosen, every file made from one drawing | `brand/`, `public/brand/` |
+| 2 | Colours, letters and the turned corner, in one file | `styles/tokens.css`, `styles/base.css` |
+| 3 | The introduction, the first screen of live silk, the header that lies on it | `Intro.tsx`, `Hero.tsx`, `Petals.tsx`, `lib/stage.ts`, `lib/cloth-gl.ts` |
+| 4 | Home page, cards, menu | `app/(tabs)/page.tsx`, `styles/home.css`, `MainNav.tsx` |
+| 5 | Lists, product page, bag, checkout, account, office | `lib/band.ts`, `FabricBand.tsx`, `styles/list.css`, `product.css`, `shop.css`, `office.css` |
+| 6 | All checks, new ones for what is new, review, documents | `tests`, `docs` |
+
 ## Choices made
 
 - **No new packages.** GSAP, Motion, Three.js and React Three Fiber were considered. Nearly everything needs only moving, scaling and fading, which the browser does without a library, and React 19 already has page transitions. The moving cloth is one flat drawing made by the graphics chip: 5 KB, against roughly 150 KB for Three.js.

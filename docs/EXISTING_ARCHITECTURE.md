@@ -18,7 +18,7 @@ A Next.js 16 app (App Router, React 19, TypeScript, Cache Components). Pages are
 | `components` | Parts of the pages. `components/office` is only for the office |
 | `lib` | Rules and data: prices, stock, orders, payments, reports, rights. `lib/db` has the tables and their changes |
 | `styles` | `tokens.css` (the only place with colours), `base.css` (shared), one file for each kind of page |
-| `brand` | The logo, the intro, and their sources |
+| `brand` | The drawing of the logo, the program that makes its files, and the typefaces |
 | `tests` | Browser checks and database checks |
 
 ## Data

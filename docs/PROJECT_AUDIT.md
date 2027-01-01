@@ -72,3 +72,37 @@ Version `28ec9f0`. All 4,155 checks passed on it, so this looked at what the sec
 | From 1024 to 1280 wide the buttons of the first screen broke onto two lines | Watching the film of the page |
 
 One older fault came up as well: on a phone the total of an order with "Refund to send" was off the screen in the office. Repaired.
+
+# Third audit: before the new brand, 1 January 2027
+
+Version `6dcf1b1`, the one on the live site. All 4,376 checks passed on it, so the question was not what was broken but why it did not stay in the mind.
+
+| # | Finding | Weight | Now |
+|---|---|---|---|
+| 1 | Emerald, white and a thin serif: correct, and like many other shops | High | Rani, jamun and marigold, one shape of its own |
+| 2 | The logo was a thin line. Gone at 16 px, and with no link to the rest of the page | High | A solid 2 made of folded cloth. Its turned corner is everywhere |
+| 3 | The first screen was a saree before a flat wall. The moving cloth, the best thing in the shop, came far below | High | The silk is the first screen, and it can be touched |
+| 4 | Every row on the home page had the same form | Medium | Panels that open, a row that turns, words that rise, flat colours between |
+| 5 | Lists opened with a small heading on white | Medium | A band in the department's colour, with photos and links to what is near |
+| 6 | On the product page the cloth was one line in a table | Medium | Its own section, as wide as the page |
+| 7 | Bag, account and empty pages were bare | Medium | Large headings, soft panels, blush satin |
+
+Kept as it was: every rule about money, stock, orders, accounts and rights, the database, and the code behind them.
+
+**Found in the new work while reviewing it, and repaired**
+
+| Fault | How it was found |
+|---|---|
+| On the home page nothing in the top strip could be pressed, "Track order" and "Help" included. The header's white ground, waiting out of sight, lay over it | Test |
+| The live silk started during the introduction and stopped it for over a second | Tracing the introduction frame by frame |
+| On a device without a graphics chip the home page was blocked for 1.5 s | Measuring a slow phone |
+| The typefaces weighed 230 KB | Measuring a slow phone |
+| White words on the lightest folds of the satin had a contrast of 3.8 | A new test that measures what is really drawn |
+| The saree hid most of the last letter of the headline at 1024 and 1920 px | Measuring how much of each letter is covered |
+| Text moved a little when the typefaces arrived | Slow connection |
+| Struck-out prices were too faint on the sale's rani | Test |
+| The main product photo was taller than the screen | Test |
+| On tablets the picture of the sarees left a grey strip | Test |
+| The cord of a kite touched the headline of the festival at 1280 px | Test |
+| Petals crossed the logo, and could not be stopped | Looking at it, and writing down the rules for movement |
+| The foot of the page said "© 2026" on the first day of 2027 | Looking at it. The year is gone |

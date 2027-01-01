@@ -11,7 +11,9 @@ A product photo must show the real piece. Its colour, pattern, border and stitch
 | Sample drawings, 27 pieces | `public/samples/*.svg` | Drawn by `scripts/draw-samples.ts` | "Sample drawing" |
 | Mood pictures | `hero-…`, `banner.webp`, `block-print.webp` in `public/sample-photos` | Made with AI, or cut out of a sample picture | In the description of the picture |
 | Moving cloth | `lib/cloth-gl.ts` | A drawing the browser makes. No file | "It is a drawing" |
-| Logo | `brand/logo`, `app/icon.png` | Drawn for this shop | |
+| Satin of the first screen and of empty pages | `public/brand/satin-….webp` | The same drawing as the moving cloth, as a still picture | |
+| Logo | `public/brand`, `app/icon.png`, made from `brand/drawing.ts` | Drawn for this shop | |
+| Typefaces | `brand/fonts` and Google Fonts | Kalnia and Anek Latin, SIL Open Font License | |
 
 No picture comes from another shop, a marketplace or a search engine. None may be added from there.
 
