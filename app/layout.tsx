@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Anek_Latin, Kalnia } from "next/font/google";
+import { Anek_Latin } from "next/font/google";
+import localFont from "next/font/local";
 import { LogoShapes } from "@/components/Brand";
 import { Intro } from "@/components/Intro";
 import { StoreProvider } from "@/components/StoreProvider";
@@ -8,8 +9,10 @@ import "./globals.css";
 
 /* Both have a width as well as a weight. latin-ext carries the ₹ sign. */
 /* What stands in while they load is in styles/base.css, measured against the widths used here */
-const anek = Anek_Latin({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-anek", adjustFontFallback: false });
-const kalnia = Kalnia({ subsets: ["latin"], axes: ["wdth"], variable: "--font-kalnia", adjustFontFallback: false });
+const anek = Anek_Latin({ subsets: ["latin"], variable: "--font-anek", adjustFontFallback: false });
+/* Only what is used: the headings' typeface in its one weight, and the sign for rupees, which would otherwise bring a whole second file */
+const rupee = localFont({ src: "../brand/fonts/anek-rupee.woff2", weight: "400 600", variable: "--font-rupee", adjustFontFallback: false, declarations: [{ prop: "unicode-range", value: "U+20B9" }] });
+const kalnia = localFont({ src: "../brand/fonts/kalnia-400.woff2", weight: "400", variable: "--font-kalnia", adjustFontFallback: false, declarations: [{ prop: "font-stretch", value: "100% 125%" }] });
 
 export const metadata: Metadata = {
   title: { default: `${store.name}: sarees, kurtas and everyday wear`, template: `%s | ${store.name}` },
@@ -21,7 +24,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${anek.variable} ${kalnia.variable}`} suppressHydrationWarning>
+    <html lang="en-IN" className={`${anek.variable} ${rupee.variable} ${kalnia.variable}`} suppressHydrationWarning>
       <body>
         <LogoShapes />
         <Intro />

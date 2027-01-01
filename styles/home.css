@@ -67,6 +67,7 @@
 .sky { position: absolute; inset: 0; pointer-events: none; --px: 0; --py: 0; }
 @media (max-width: 1279px) { .sky { display: none; } }
 .kite { position: absolute; translate: calc(var(--px) * var(--near) * -26px) calc(var(--py) * var(--near) * -16px); }
+@media (max-width: 1439.98px) { .kite { scale: 0.8; transform-origin: 50% 0; } }
 .kite svg { display: block; width: 100%; height: auto; overflow: visible; rotate: calc(var(--turn) + var(--px) * var(--near) * 6deg); transform-origin: 50% 25%; }
 .kite :is(.kite-line, .kite-stick) { fill: none; stroke: var(--ink); stroke-width: 0.8; vector-effect: non-scaling-stroke; opacity: 0.55; }
 @supports (animation-timeline: view()) {

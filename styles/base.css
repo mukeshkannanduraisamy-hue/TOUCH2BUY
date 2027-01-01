@@ -81,7 +81,8 @@ p > button.link { display: inline; min-height: 0; }
 
 .header { position: sticky; top: 0; z-index: 20; color: var(--ink); }
 /* Its ground is a layer of its own, so it can come down over the first screen without anything moving */
-.header::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--white); border-bottom: 1px solid var(--line); transition: opacity 240ms ease-out, translate 320ms var(--glide); }
+/* Its white ground waits above it on the first screen, over the strip: it must never catch what is meant for the links there */
+.header::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--white); border-bottom: 1px solid var(--line); transition: opacity 240ms ease-out, translate 320ms var(--glide); }
 .header-in { height: var(--header); display: flex; align-items: center; padding-inline: var(--margin); max-width: 1600px; margin-inline: auto; transition: color 320ms ease-out; }
 /* On the first screen of the home page it lies on the cloth, in the colour of the words there */
 html[data-stage]:not([data-solid]) .header { --two: currentColor; }

@@ -190,8 +190,11 @@ export type ClothView = { /** Uncovers another cloth. Satin spreads from a place
 
 /** Draws on this canvas. Gives null when the browser cannot, so that whatever lies under it stays visible. `onStop` is called if it has to give up later. */
 export async function weave(canvas: HTMLCanvasElement, first: Kind, onStop: () => void): Promise<ClothView | null> {
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+  const gl = canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: true, alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
   if (!gl) return null;
+  /* Without a graphics chip the main processor would have to draw it, and the page would halt: then the picture stays. Not every browser refuses by itself. */
+  const about = gl.getExtension("WEBGL_debug_renderer_info"), chip = String(gl.getParameter(about ? about.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip)) { gl.getExtension("WEBGL_lose_context")?.loseContext(); return null; }
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) { const s = gl.createShader(type)!; gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(program, s); if (process.env.NODE_ENV !== "production" && !gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); }
   gl.linkProgram(program);

@@ -53,8 +53,8 @@
   --dot-indigo: #33447A;
 
   /* Type */
-  --font-heading: var(--font-kalnia), "Kalnia stand-in", "Times New Roman", serif;
-  --font-body: var(--font-anek), "Anek stand-in", "Helvetica Neue", Arial, sans-serif;
+  --font-heading: var(--font-kalnia), var(--font-rupee), "Kalnia stand-in", "Times New Roman", serif;
+  --font-body: var(--font-rupee), var(--font-anek), "Anek stand-in", "Helvetica Neue", Arial, sans-serif;
   --text-s: 13px;
   --text-m: 16px;
   --text-l: 20px;
@@ -83,6 +83,6 @@
 }
 
 @media (min-width: 1024px) {
-  :root { --wide: 104%; --font-heading: var(--font-kalnia), "Kalnia wide stand-in", "Times New Roman", serif; --margin: 48px; --gutter: 24px; --section: 128px; --header: 108px; --bar: 0px; }
+  :root { --wide: 104%; --font-heading: var(--font-kalnia), var(--font-rupee), "Kalnia wide stand-in", "Times New Roman", serif; --margin: 48px; --gutter: 24px; --section: 128px; --header: 108px; --bar: 0px; }
 }
 @media (prefers-reduced-motion: reduce) { :root { --ease: 0ms; } }

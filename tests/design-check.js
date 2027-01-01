@@ -56,7 +56,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         ids: [...document.querySelectorAll("[id]")].map((e) => e.id).filter((x, i, a) => a.indexOf(x) !== i),
         h1: document.querySelectorAll("h1").length,
         bars: [...document.querySelectorAll(".bottom-bar")].filter(seen).length,
-        fonts: [getComputedStyle(document.querySelector("h1")).fontFamily.includes("Kalnia"), document.fonts.check("16px \"Anek Latin\""), document.fonts.check("16px Kalnia")],
+        fonts: ["kalnia", "Anek Latin", "rupee"].map((n) => [...document.fonts].some((f) => f.status === "loaded" && f.family.replace(/"/g, "") === n)),
         /* A target may be the element itself or its ::after (card links cover the whole card). Links inside sentences are exempt, as in WCAG 2.5.8. */
         touch: innerWidth < 800 ? all.filter((e) => e.matches("a,button,select,input:not([type=checkbox],[type=radio]),.opt,.swatch,summary") && !e.closest(".card h3, p, .short") && !e.matches(".logo,.skip")).map((e) => [e.closest(".flow, .panels") ? { width: e.offsetWidth, height: e.offsetHeight } : e.getBoundingClientRect(), e.textContent.trim() || e.getAttribute("aria-label")]).filter(([r]) => r.height < 44 || r.width < 44).map(([r, t]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`) : [],
       };

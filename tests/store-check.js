@@ -42,6 +42,11 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   ok("no colours, gradients or shadows outside tokens.css", !bad.length, JSON.stringify(bad));
 
   const b = await chromium.launch();
+  /* This browser draws WebGL without a graphics chip. The shop shows a still picture there, so the tests ask for the moving cloth, and "plain" is a visitor as they come. */
+  const plain = b.newContext.bind(b), soft = () => { const get = HTMLCanvasElement.prototype.getContext, ask = WebGL2RenderingContext.prototype.getParameter; HTMLCanvasElement.prototype.getContext = function (k, o) { return get.call(this, k, k === "webgl2" && o ? { ...o, failIfMajorPerformanceCaveat: false } : o); }; WebGL2RenderingContext.prototype.getParameter = function (k) { return k === 37446 ? "A chip for tests" : ask.call(this, k); }; };
+  b.newContext = async (o) => { const c = await plain(o); await c.addInitScript(soft); return c; };
+  /** Three pages side by side: each of the jobs on a page of its own. */
+  const sideBySide = async (jobs, job) => { const left = [...jobs]; await Promise.all([1, 2, 3].map(async () => { while (left.length) await job(...left.shift()); })); };
   /* Ready = the browser has taken over the server's HTML, so clicks work */
   const ready = (p) => p.waitForFunction(() => ["main", ".product-grid", ".details"].every((s) => { const e = document.querySelector(s); return !e || Object.keys(e).some((k) => k.startsWith("__react")); }) && !document.querySelector("main .bone"));
   const go = async (p, to) => { const r = await p.goto(BASE + to); await ready(p); return r; };
@@ -88,7 +93,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         closed: location.pathname === "/checkout" && !document.querySelector("#checkout"),
         h1: document.querySelectorAll("h1").length,
         bars: [...document.querySelectorAll(".bottom-bar")].filter(seen).length,
-        fonts: [getComputedStyle(document.querySelector("h1")).fontFamily.includes("Kalnia"), document.fonts.check("16px \"Anek Latin\""), document.fonts.check("16px Kalnia")],
+        fonts: ["kalnia", "Anek Latin", "rupee"].map((n) => [...document.fonts].some((f) => f.status === "loaded" && f.family.replace(/"/g, "") === n)),
         /* A target may be the element itself or its ::after (card links cover the whole card). Links inside sentences are exempt, as in WCAG 2.5.8. */
         touch: innerWidth < 800 ? all.filter((e) => e.matches("a,button,select,input:not([type=checkbox],[type=radio]),.opt,.swatch,.dots label,summary") && !e.closest(".card h3, p, .short, .info-steps") && !e.matches(".logo,.skip")).map((e) => [e.closest(".flow, .panels") ? { width: e.offsetWidth, height: e.offsetHeight } : e.getBoundingClientRect(), e.textContent.trim() || e.getAttribute("aria-label")]).filter(([r]) => r.height < 44 || r.width < 44).map(([r, t]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`) : [],
       };
@@ -481,10 +486,19 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     eq(`first screen at ${w} by ${h}: no letter of the headline is lost behind the saree, the button is on it, nothing overlaps`, r, { hidden: true, inside: true, button: true, lines: 1, cross: false, floor: true });
     await done(p);
   }
+  }
+  if (part("reads")) {
+  /* Nothing that can be pressed lies under something else */
+  await sideBySide([[390, 844], [768, 1024], [1024, 768], [1440, 900]].flatMap((size) => [PAGES.home, PAGES.list, PAGES.product].map((path) => [path, ...size])), async (path, w, h) => {
+    const p = await open(path, w, h); await p.waitForTimeout(1500);
+    eq(`${path} at ${w}: nothing lies over a link or button`, await p.evaluate(() => [...document.querySelectorAll("a, button, input, select, summary")].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest("[inert]")).map((e) => {
+      const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; if (!q.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null;
+      const at = document.elementFromPoint(x, y); return at && !e.contains(at) && !at.contains(e) && !e.closest("label")?.contains(at) && !at.closest(".bottom-bar") ? `${e.textContent.trim().slice(0, 30) || e.getAttribute("aria-label")} under ${at.className?.baseVal ?? at.className}` : null; }).filter(Boolean)), []); await done(p);
+  });
   /* The words lie on a picture that moves, so their contrast is measured on what is really drawn under them */
   const blank = await b.newPage(); /* The shop's own pages may not read a picture from text */
-  for (const [w, h] of [[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) {
-    p = await open(PAGES.home, w, h); await p.waitForTimeout(3200);
+  await sideBySide([[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]], async (w, h) => {
+    const p = await open(PAGES.home, w, h); await p.waitForTimeout(3200);
     for (const colour of await p.$$eval("[data-hero-colour]", (x) => x.map((e) => e.dataset.heroColour))) {
       await p.$eval(`[data-hero-colour="${colour}"] input`, (e) => e.click()); await p.waitForTimeout(1500);
       const words = await p.evaluate(() => { const list = [], walk = document.createTreeWalker(document.querySelector(".page-top") ?? document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const n = walk.currentNode, e = n.parentElement; if (!n.data.trim() || !e.closest(".hero, .header") || e.closest(".sr, script, svg, [hidden]") || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue; const r = document.createRange(); r.selectNodeContents(n); const s = getComputedStyle(e); for (const b of r.getClientRects()) if (b.width > 2 && b.bottom < innerHeight && b.top > 0) list.push({ t: n.data.trim(), x: b.left, y: b.top, w: b.width, h: b.height, c: s.color, big: parseFloat(s.fontSize) >= 24 }); } return list; });
@@ -497,7 +511,11 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
       ok(`first screen at ${w} in ${colour.toLowerCase()}: the words can be read on the cloth under them`, words.length > 4 && !faint.length, JSON.stringify(faint));
     }
     await done(p);
+  });
+  { const c = await plain({ viewport: { width: 1440, height: 900 } }); await c.addInitScript(() => localStorage.setItem("t2b-loader", String(Date.now()))); const q = await c.newPage(), wrong = []; q.on("pageerror", (e) => wrong.push(e.message)); q.on("console", (m) => m.type() === "error" && wrong.push(m.text())); await q.goto(BASE + "/"); await q.waitForTimeout(3500);
+    ok("without a graphics chip the satin is a still picture, and choosing a colour changes it", (await q.$$eval(".hero .is-live", (x) => x.length)) === 0 && (await q.$eval(".hero-still.is-now", (e) => e.checkVisibility())) && await (async () => { const src = () => q.$eval(".hero-still.is-now", (e) => e.src), before = await src(); await q.$eval("[data-hero-colour=\"Maroon\"] input", (e) => e.click()); await q.waitForTimeout(900); return (await src()) !== before; })() && !wrong.length, JSON.stringify(wrong)); await c.close(); }
   }
+  if (part("hero")) {
   p = await open(PAGES.home); const hero = () => p.evaluate(() => [document.querySelector(".hero-look.is-now").dataset.look, document.querySelector(".hero-link > span:last-child").textContent, new URL(document.querySelector(".hero-link").href).search]);
   eq("the first screen shows a saree from the shop, with its price", [await p.textContent(".hero-link > span:first-child"), ...await hero()], ["Kanchipuram silk saree with temple border", "Mustard", "₹8,499 in mustard", "?colour=mustard"]);
   await p.click('[data-hero-colour="Maroon"]'); await p.waitForTimeout(1200); eq("another colour changes the picture, the words and the link", await hero(), ["Maroon", "₹8,499 in maroon", ""]);
@@ -541,7 +559,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await p.tap('[data-saree="p05-mustard"]'); await calm(p);
   eq("first tap on a phone shows the price", [new URL(p.url()).pathname, await tag("p05-mustard")], ["/", ["1", "Kanchipuram silk₹8,499"]]);
   await p.tap('[data-saree="p05-mustard"]'); await p.waitForURL(/colour=mustard/); await ready(p);
-  await p.waitForFunction(() => document.querySelector(".pick-label b").textContent === "Teal");
+  await p.waitForFunction(() => document.querySelector(".pick-label b").textContent === "Mustard");
   ok("second tap opens it in that colour", (await p.getAttribute(".gallery .photo img", "src")).includes("p05-mustard"));
   await done(p);
 
@@ -794,8 +812,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     p = await open("/"); const sale = await p.$$eval("#offers .card", (x) => x.map((e) => [e.querySelector("a").getAttribute("href"), +(/(\d+)% off/.exec(e.textContent)?.[1] ?? 0)]));
     const left = live.filter((x) => percentOff(x) >= 10 && !x.newRank); eq("on sale: real old prices, the biggest drop first, and nothing from the row above", [sale.map((x) => x[1]), sale.every(([href]) => left.some((x) => href.startsWith(`/product/${x.slug}`)))], [left.map(percentOff).sort((a, b) => b - a).slice(0, 8), true]);
     for (const w of [1024, 1280, 1440, 1920]) { await p.setViewportSize({ width: w, height: 900 }); for (const block of ["end", "center", "start"]) { await p.$eval("#banner", (e, block) => e.scrollIntoView({ block, behavior: "instant" }), block); await p.waitForTimeout(150); eq(`kites at ${w}, ${block}: over no words`, await p.evaluate(() => { const r = (e) => { const x = document.createRange(); x.selectNodeContents(e); return x.getBoundingClientRect(); }, words = [...document.querySelectorAll(".banner h2, .banner p")].map(r); return [...document.querySelectorAll(".kite svg")].filter((k) => { const b = k.getBoundingClientRect(); return words.some((t) => b.left < t.right && b.right > t.left && b.top < t.bottom && b.bottom > t.top); }).length; }), 0); } }
-    eq("the word under the mouse gets its line, and sarees are in the menu where there is room", [await p.locator(".nav-wide").isVisible(), await (async () => { await p.evaluate(() => scrollTo(0, 0)); await p.locator(".nav-row > a").first().hover(); await p.waitForTimeout(600); return p.evaluate(() => { const a = document.querySelector(".nav-row > a").getBoundingClientRect(), m = document.querySelector(".nav-mark").getBoundingClientRect(); return Math.abs(a.left - m.left) < 2 && Math.abs(a.width - m.width) < 2; }); })()], [true, true]);
-    await p.setViewportSize({ width: 1024, height: 900 }); ok("but not where there is none", !(await p.locator(".nav-wide").isVisible())); await done(p);
+    eq("the word under the mouse gets its line, and sarees are in the menu where there is room", [await p.$$eval(".nav-wide", (x) => x.length > 0 && x.every((e) => e.checkVisibility())), await (async () => { await p.evaluate(() => scrollTo(0, 0)); await p.locator(".nav-row > a").first().hover(); await p.waitForTimeout(600); return p.evaluate(() => { const a = document.querySelector(".nav-row > a").getBoundingClientRect(), m = document.querySelector(".nav-mark").getBoundingClientRect(); return Math.abs(a.left - m.left) < 2 && Math.abs(a.width - m.width) < 2; }); })()], [true, true]);
+    await p.setViewportSize({ width: 1024, height: 900 }); ok("but not where there is none", await p.$$eval(".nav-wide", (x) => x.every((e) => !e.checkVisibility()))); await done(p);
   }
 
   if (part("finds")) {
