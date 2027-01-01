@@ -1,15 +1,14 @@
 import { totalStock } from "./format.ts";
-import { pictureOf } from "./pictures.ts";
 import { siteUrl } from "./site.ts";
 import type { Product, ReviewSummary } from "./types.ts";
 
-/** A picture as a file that every app can open: the picture service answers with a JPEG to those that do not ask for anything newer. */
+/** A photo from the office in a size for sharing. Those are JPEGs, and the picture service leaves them one for an app that does not ask for anything newer. */
 const plainPicture = (src: string) => `${siteUrl}/_next/image?url=${encodeURIComponent(src)}&w=828&q=75`;
 
-/** The picture for when a product is shared. A drawing is left out, and the shop's own picture takes its place. */
+/** The photo for when a product is shared. A sample has none, and the shop's own picture takes its place. */
 export function sharedPicture(p: Product) {
-  const photo = pictureOf(p, p.colours[0]);
-  return photo && !photo.src.endsWith(".svg") ? { url: plainPicture(photo.src), alt: photo.alt } : undefined;
+  const photo = p.photos?.find((x) => !x.colour || x.colour === p.colours[0]) ?? p.photos?.[0];
+  return photo && { url: plainPicture(photo.src), alt: photo.alt };
 }
 
 /** What a search engine may show beside the link: price, stock and stars, the same as on the page. Only for real products, and only stars that customers gave. */

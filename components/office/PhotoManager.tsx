@@ -19,12 +19,14 @@ async function prepare(file: File): Promise<Blob> {
   if (w < 600) throw new Error(`${file.name} is too small. Use a photo at least 600 pixels wide after cutting it to 3:4.`);
   const canvas = document.createElement("canvas");
   canvas.width = Math.min(WIDE, Math.round(w)); canvas.height = Math.min(TALL, Math.round(h));
-  canvas.getContext("2d")!.drawImage(picture, (picture.width - w) / 2, (picture.height - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
+  const pen = canvas.getContext("2d")!;
+  /* A JPEG has no see-through parts. They would turn black. */
+  pen.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--white").trim();
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(picture, (picture.width - w) / 2, (picture.height - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
   picture.close();
-  const save = (type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.86));
-  /* Safari cannot write WebP and gives a large PNG instead. */
-  const webp = await save("image/webp");
-  const out = webp?.type === "image/webp" ? webp : await save("image/jpeg");
+  /* Every app that shows a shared link can open a JPEG. Shoppers get something lighter from the picture service. */
+  const out = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.86));
   if (!out) throw new Error(`We could not read ${file.name}.`);
   return out;
 }

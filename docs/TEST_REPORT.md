@@ -28,14 +28,14 @@
 | orders (no browser) | 86 | 0 | Two people buying the last piece, late payments, many orders ending while others buy, GST rates, sizes the office may save, what counts as trending |
 | team (no browser) | 84 | 0 | Who may do what, coupons, reviews that change while they are read, GST by HSN code against the report, the customer list, the wishlist of an account |
 | payments (no browser) | 19 | 0 | Money taken once, money sent back once, refunds the bank turns down, a server that stops halfway |
-| empty shop | 182 | 0 | From no products at all to the first order and the first own photo, and every office page with nothing in it |
+| empty shop | 183 | 0 | From no products at all to the first order and the first own photo, and every office page with nothing in it |
 | office: orders | 48 | 0 | Who may enter, orders, returns, refunds |
 | office: customers, settings | 20 | 0 | Counts against the database, search, who may see them, no key on the page |
 | office: goods | 34 | 0 | Products, photos, stock |
 | office: money | 777 | 0 | Reports against the database, files, every office page at seven widths, with the longest words and a large total on phones |
 | office: phone | 19 | 0 | A day's work with a finger, at 390 and 768 |
 | office: team | 68 | 0 | Someone with one permission: menu, closed pages, files, the owner's actions sent by hand. Coupons in the bag. A review from the order page to the shop |
-| **Total** | **4,500** | **0** | |
+| **Total** | **4,501** | **0** | |
 
 Every set ran on one and the same version, after the last change to the code.
 

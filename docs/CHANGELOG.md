@@ -3,7 +3,7 @@
 ## 1 January 2027: ready for production
 
 - **Lighter pictures:** AVIF for browsers that know it, fewer widths, kept for 31 days. The first screen of the home page downloads 38% less picture, a product page 45% less.
-- **Sharing:** a link in WhatsApp and similar apps shows a picture, a title and the price. A sample says that it is one.
+- **Sharing:** a link in WhatsApp and similar apps shows a picture, a title and the price. Photos added in the office are kept as JPEG from now on, because not every app can open WebP in a shared link. Shoppers still get the lighter form. A sample shares the shop's own picture and says that it is a sample.
 - **Search engines:** a map of the shop, a file with what is private, one address for each page, and price, stock and stars for Google. One setting opens it, `SEARCH_ENGINES`. Until then, and for samples always, every page asks to be left out.
 - **On the phone:** the browser's bar in the shop's colour, and name and icon when the shop is put on the home screen.
 - **Settings that are only filled with a word** such as "test" count as empty, so sign-in says that it is not open yet instead of failing. A wrong database address stops the release with a clear message, and the running shop stays as it is.
