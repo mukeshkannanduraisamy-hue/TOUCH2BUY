@@ -40,7 +40,7 @@
 Every set with a browser ran on one and the same version, after the last change to the code of the shop. The three without a browser ran before the last two repairs, which touched only the checkout page and one style, nothing these sets use. Two things to know about that run:
 
 - "list" failed once in it: the office test had its own kurta on sale for a moment, and the list rightly showed it. On its own it passes. The test now counts only the samples.
-- Every set of `store-check.js` also checks that every file in `public/images` is listed in `IMAGE_LIBRARY.md` and is used, and that no photo stands for two products or two colours.
+- The set `home` also checks that every file in `public/images` is listed in `IMAGE_LIBRARY.md` and is used, and that no photo stands for two products or two colours.
 
 ## Found in this version, and repaired
 
