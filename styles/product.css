@@ -42,6 +42,8 @@ a.rate { text-decoration: underline; text-underline-offset: 4px; }
 .swatch-photo > span { border-radius: 0 20px 0 0; }
 .swatch :checked + span { border-color: var(--ink); outline: 1px solid var(--ink); font-weight: 600; }
 .swatch :focus-visible + span { outline: 2px solid var(--rani); outline-offset: 2px; }
+.swatch.is-out > span { border-style: dashed; opacity: 0.6; }
+.swatch.is-out b { text-decoration: line-through; text-decoration-thickness: 1px; }
 .btn-full { width: 100%; }
 .pin { border-top: 1px solid var(--line); padding-top: var(--s2); }
 .pin label { font-weight: 600; }

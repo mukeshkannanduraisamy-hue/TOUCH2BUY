@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState, useTransition } from "react";
+import { checkDelivery } from "@/app/actions/delivery";
 import { store } from "@/lib/config";
+import type { DeliveryResult } from "@/lib/delivery";
 import { orderStore, pinStore, sameLine, setQty, useDeviceStore, wishStore } from "@/lib/device-store";
 import { wishesChanged } from "@/lib/wish-sync";
 import { inr, plural, sizeText } from "@/lib/format";
@@ -49,6 +51,7 @@ export function BagView() {
           <Saved lines={shown} quote={q} />
           <FreeDeliveryHint quote={q} />
           <CouponBox quote={q} code={code} pending={pending} />
+          <BagPinCheck pincode={pincode} slug={shown[0]?.slug} />
           <div className="only-desktop">{action}</div>
           <ul className="short">
             {q.delivery?.status === "ok" && <li><Icon name="truck" /><span>Delivery by {q.delivery.by} to {q.delivery.to}</span></li>}
@@ -96,6 +99,36 @@ function Line({ line: l, asked, after }: { line: QuoteLine; asked: number; after
 function Saved({ lines, quote: q }: { lines: QuoteLine[]; quote: { coupon: { discount: number } | null } }) {
   const saved = lines.reduce((a, l) => a + ((l.mrp ?? l.price) - l.price) * l.qty, 0) + (q.coupon?.discount ?? 0);
   return saved > 0 ? <p className="saving">You save {inr(saved)} on this order</p> : null;
+}
+
+function BagPinCheck({ pincode, slug }: { pincode: string; slug?: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [result, setResult] = useState<DeliveryResult | { status: "failed" } | null>(null);
+  const [pending, start] = useTransition();
+  const asked = useRef(0);
+  const run = (pin: string) => start(async () => {
+    if (!slug) return;
+    const mine = ++asked.current;
+    const r = await checkDelivery(pin, slug).catch(() => ({ status: "failed" }) as const);
+    if (mine !== asked.current) return;
+    if (r.status !== "invalid" && r.status !== "failed") pinStore.set(pin);
+    start(() => setResult(r));
+  });
+  return (
+    <form className="pin-bag" noValidate onSubmit={(e) => { e.preventDefault(); run(input.current?.value ?? ""); }}>
+      <label htmlFor="bag-pincode">Check delivery date</label>
+      <div className="pin-row">
+        <input key={pincode} ref={input} id="bag-pincode" name="pincode" defaultValue={pincode} inputMode="numeric" autoComplete="postal-code" maxLength={6} placeholder="6-digit pincode" aria-describedby="bag-pin-result" aria-invalid={result?.status === "invalid"} onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, ""); asked.current++; setResult(null); }} />
+        <button className="btn btn-line" type="submit" aria-busy={pending}>Check</button>
+      </div>
+      <div id="bag-pin-result" role="status" aria-busy={pending}>
+        {result?.status === "invalid" && <p className="error"><Icon name="circle-alert" />Enter a 6-digit pincode, such as 600001</p>}
+        {result?.status === "failed" && <p className="error"><Icon name="circle-alert" />Could not check right now. Try again.</p>}
+        {result?.status === "not-served" && <p className="error"><Icon name="circle-alert" />We do not deliver to {result.to} yet.</p>}
+        {result?.status === "ok" && <p className="note">Delivery by <b>{result.by}</b> to {result.to}. {result.cod ? "COD available." : "Prepaid only."}</p>}
+      </div>
+    </form>
+  );
 }
 
 function BagSkeleton() {

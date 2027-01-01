@@ -6,7 +6,7 @@ import { useDrift } from "@/lib/motion";
 
 /* Paper kites, the way they fly on Sankranti: two papers, a spine, a bent bow and a small tail. The colours are those of the cloth on the rail. */
 const KITES: [paper: string, half: string, left: number, top: number, size: number, turn: number, far: number][] = [
-  ["mustard", "maroon", 5, 7, 64, -14, 1], ["teal", "ivory", 18, 5, 36, 11, 0.5], ["rust", "mustard", 28, 9, 50, -6, 0.75],
+  ["mustard", "maroon", 5, 14, 64, -14, 1], ["teal", "ivory", 18, 12, 36, 11, 0.5], ["rust", "mustard", 28, 17, 50, -6, 0.75],
 ];
 
 /** Something small that belongs to the festival in `store.season`. It moves only with the scroll and the mouse. */

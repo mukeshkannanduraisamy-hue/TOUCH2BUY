@@ -5,7 +5,7 @@ import { useId, useRef, useState } from "react";
 import { departmentOf } from "@/lib/departments";
 import { useMySize } from "@/lib/device-store";
 import { inStockIn, isFreeSize, LOW_STOCK, productHref, reviewCount, sizeText, totalStock } from "@/lib/format";
-import { isDrawing, isMade, picturesOf } from "@/lib/pictures";
+import { isDrawing, isMade, isStock, picturesOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { Photo, Price } from "./bits";
 import { Icon } from "./Icon";
@@ -57,7 +57,7 @@ export function QuickView({ product: p, colour: first, onClose }: { product: Pro
           </div>
           {inStockIn(p, colour) ? <p className="peek-buy"><button className="btn" type="button" data-peek-add onClick={add}>Add to Bag</button></p> : <p className="note">Sold out in {totalStock(p) ? `${shade}. Choose another colour.` : "every size. Tap the heart to save it for later."}</p>}
           <Link className="link" href={productHref(p, colour)} onClick={onClose}>See all details</Link>
-          {isMade(photos[0]) ? <p className="note">Sample pictures made with AI.</p> : isDrawing(photos[0]) && <p className="note">Sample drawings.</p>}
+          {isStock(photos[0]) ? <p className="note">Sample stock photo (representative only).</p> : isMade(photos[0]) ? <p className="note">Sample pictures made with AI.</p> : isDrawing(photos[0]) && <p className="note">Sample drawings.</p>}
         </div>
       </div>
     </Sheet>
