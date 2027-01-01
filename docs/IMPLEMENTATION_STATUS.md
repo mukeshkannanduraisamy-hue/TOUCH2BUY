@@ -1,6 +1,6 @@
 # Status of the complete transformation
 
-31 December 2026. Branch `ccr-52ab18d8-12ggc3`. Marks: DONE built, tested and looked at in the browser. PART works, but something is missing, and it says what. NOT BUILT with the reason. Both briefs are in here. The second one arrived cut off in its last section, the acceptance criteria, after point 10.
+31 December 2026, live since 1 January 2027. Branch `ccr-52ab18d8-12ggc3`. Marks: DONE built, tested and looked at in the browser. PART works, but something is missing, and it says what. NOT BUILT with the reason. Both briefs are in here. The second one arrived cut off in its last section, the acceptance criteria, after point 10.
 
 | Section of the brief | Mark | What is there |
 |---|---|---|

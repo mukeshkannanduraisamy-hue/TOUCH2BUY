@@ -1,6 +1,6 @@
 # Test report
 
-31 December 2026, on the finished code, built for production. Chromium only.
+31 December 2026, on the finished code, built for production. On the live site on 1 January 2027. Chromium only.
 
 ## Results
 
@@ -46,6 +46,7 @@ Ten pages were also opened at 360, 375, 390, 430, 768, 1024, 1280 and 1440: 80 v
 | Without scripts, seven parts of the home page were invisible | A real fault, made the same day while trying to save time on slow phones. Taken out, and now checked |
 | On a phone the total of an order with "Refund to send" was off the screen, on the dashboard and in the list | A real fault, older than this work. It needed such an order among the newest. Repaired, and now checked with the widest possible row |
 | The moving cloth did not answer a touch | Only when several tests share a computer without a graphics chip. The cloth gives up on purpose there and stands still. It is now tested by itself |
+| The photo did not glide from the card to the product page in about 1 of 8 to 10 tries | Known, and only for the eye: the page then simply opens. Not repaired |
 | Stock differed by one, and the number of customers too | Other tests ordered at the same moment. The stock history showed that the shop was right, to the thousandth of a second. The tests now read their own records |
 
 **Found by looking, not by a test**
@@ -60,7 +61,7 @@ The office's products test adds a product while the browsing tests count them, s
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**On the live site**, the version before this redesign (`bcd2071`) is still running. Its browsing sets passed there: 1,688 checks, none failed. The redesign has not been tested there. The office is closed there, and its files refuse to open.
+**On the live site** this version (`6dcf1b1`) has been running since 1 January 2027. All browsing sets ran there: 2,893 checks, 2,892 passed. The one that failed is the photo that glides from a card into the product page. Clicked a moment after the page opened, it glided in 7 of 8 tries. Clicked at once, before the page's scripts are ready, it never does. The product page opened every time. Checkout, accounts and the office say that they are not open yet.
 
 **Office changes reaching the shop.** Under full load, an edited product can keep its old page for a moment after the office says "Saved". With all processors kept busy it happened in 1 of 50 changes, and the page was right again within a second. The office now waits longer when the shop is busy: afterwards it happened in none of 54. If it ever does, the page corrects itself within three seconds.
 

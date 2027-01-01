@@ -2,6 +2,8 @@
 
 ## 31 December 2026: the complete transformation
 
+On the live site since 1 January 2027.
+
 - **Cloth that moves:** silk, cotton and linen are drawn live in "Choose by cloth". They wave when you scroll, give way under the mouse or a finger, and come to rest. The page says it is a drawing.
 - **Loading screen:** it hurries as soon as the page is ready.
 - **First screen:** two buttons, "Shop sarees" and "Explore silk".
