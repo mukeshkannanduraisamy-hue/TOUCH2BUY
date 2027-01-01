@@ -66,7 +66,7 @@ function Footer({ menu: { parts, sale } }: { menu: Menu }) {
           <p><b className="block">Grievance officer</b>{b.grievance.map((line) => <span key={line} className="block">{line}</span>)}</p>
         </div>
       </div>
-      <div className="wrap foot-end"><p>© 2026 {store.name}. Text in [brackets] is a placeholder.</p><p>UPI, cards, net banking and Cash on Delivery</p></div>
+      <div className="wrap foot-end"><p>© {store.name}. Text in [brackets] is a placeholder.</p><p>UPI, cards, net banking and Cash on Delivery</p></div>
       <p className="logo foot-logo"><Brand /></p>
     </footer>
   );

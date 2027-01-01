@@ -497,8 +497,9 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   });
   /* The words lie on a picture that moves, so their contrast is measured on what is really drawn under them */
   const blank = await b.newPage(); /* The shop's own pages may not read a picture from text */
-  await sideBySide([[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]], async (w, h) => {
-    const p = await open(PAGES.home, w, h); await p.waitForTimeout(3200);
+  await sideBySide([[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080], [390, 844, "still"], [1440, 900, "still"]], async (w, h, still) => {
+    const p = still ? await plain({ viewport: { width: w, height: h } }).then((c) => c.newPage()) : await open(PAGES.home, w, h);
+    if (still) { await p.addInitScript(() => localStorage.setItem("t2b-loader", String(Date.now()))); await p.goto(BASE + PAGES.home); } await p.waitForTimeout(3200);
     for (const colour of await p.$$eval("[data-hero-colour]", (x) => x.map((e) => e.dataset.heroColour))) {
       await p.$eval(`[data-hero-colour="${colour}"] input`, (e) => e.click()); await p.waitForTimeout(1500);
       const words = await p.evaluate(() => { const list = [], walk = document.createTreeWalker(document.querySelector(".page-top") ?? document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const n = walk.currentNode, e = n.parentElement; if (!n.data.trim() || !e.closest(".hero, .header") || e.closest(".sr, script, svg, [hidden]") || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue; const r = document.createRange(); r.selectNodeContents(n); const s = getComputedStyle(e); for (const b of r.getClientRects()) if (b.width > 2 && b.bottom < innerHeight && b.top > 0) list.push({ t: n.data.trim(), x: b.left, y: b.top, w: b.width, h: b.height, c: s.color, big: parseFloat(s.fontSize) >= 24 }); } return list; });
@@ -508,10 +509,13 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
         const lum = (r, g, b) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
         return words.map((w) => { const d = x.getImageData(Math.max(0, Math.round(w.x)), Math.round(w.y), Math.max(1, Math.round(w.w)), Math.max(1, Math.round(w.h))).data, mine = lum(...w.c.match(/[\d.]+/g).map(Number)), all = []; for (let i = 0; i < d.length; i += 12 * 4) { const u = lum(d[i], d[i + 1], d[i + 2]); all.push((Math.max(mine, u) + 0.05) / (Math.min(mine, u) + 0.05)); } all.sort((a, b) => a - b); return [w.t.slice(0, 24), +all[Math.floor(all.length * 0.05)].toFixed(2), w.big ? 3 : 4.5]; }).filter(([, got, want]) => got < want);
       }, [shot, words]).catch((e) => [String(e)]);
-      ok(`first screen at ${w} in ${colour.toLowerCase()}: the words can be read on the cloth under them`, words.length > 4 && !faint.length, JSON.stringify(faint));
+      ok(`first screen at ${w}${still ? ", still picture" : ""} in ${colour.toLowerCase()}: the words can be read on the cloth under them`, words.length > 4 && !faint.length, JSON.stringify(faint));
     }
     await done(p);
   });
+  { const p = await open(PAGES.home); await p.waitForSelector(".hero-cloth.is-live", { timeout: 15000 }); const how = () => p.evaluate(() => [document.querySelectorAll(".hero-cloth.is-live").length, getComputedStyle(document.querySelector(".petal")).animationPlayState, document.querySelector(".petals").checkVisibility({ visibilityProperty: true }), document.querySelector(".hero-stop").getAttribute("aria-label")]);
+    const moving = await how(); await p.click(".hero-stop"); await p.waitForTimeout(600); const stopped = await how(); await p.$eval("[data-hero-colour=\"Maroon\"] input", (e) => e.click()); await p.waitForTimeout(1300); const maroon = await p.$eval(".hero-still.is-now", (e) => e.src.includes("blush")); await p.click(".hero-stop"); await p.waitForTimeout(600);
+    eq("the petals and the silk can be stopped and started, and a colour can be chosen meanwhile", [moving, stopped, maroon, await how()], [[1, "running", true, "Stop the petals and the silk"], [0, "paused", false, "Let the petals and the silk move"], true, [1, "running", true, "Stop the petals and the silk"]]); await done(p); }
   { const c = await plain({ viewport: { width: 1440, height: 900 } }); await c.addInitScript(() => localStorage.setItem("t2b-loader", String(Date.now()))); const q = await c.newPage(), wrong = []; q.on("pageerror", (e) => wrong.push(e.message)); q.on("console", (m) => m.type() === "error" && wrong.push(m.text())); await q.goto(BASE + "/"); await q.waitForTimeout(3500);
     ok("without a graphics chip the satin is a still picture, and choosing a colour changes it", (await q.$$eval(".hero .is-live", (x) => x.length)) === 0 && (await q.$eval(".hero-still.is-now", (e) => e.checkVisibility())) && await (async () => { const src = () => q.$eval(".hero-still.is-now", (e) => e.src), before = await src(); await q.$eval("[data-hero-colour=\"Maroon\"] input", (e) => e.click()); await q.waitForTimeout(900); return (await src()) !== before; })() && !wrong.length, JSON.stringify(wrong)); await c.close(); }
   }

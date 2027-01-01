@@ -13,7 +13,7 @@ const FAKE = "http://localhost:4191", MAIL = "http://localhost:4193", OWNER = { 
 const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 3 });
 const sql = async (q, v) => (await pool.query(q, v)).rows;
 let pass = 0, now, visitor = 0; const fails = [];
-const ok = (name, cond, info = "") => { if (cond) pass++; else { fails.push(name); console.log("FAIL", name, info); } };
+let last = "the start"; const ok = (name, cond, info = "") => { if (cond) { pass++; last = name; } else { fails.push(name); console.log("FAIL", name, info); } };
 const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `got ${JSON.stringify(a)}, wanted ${JSON.stringify(b)}`);
 /* A different visitor address each run, so runs close together do not use up the sign-in limit. */
 const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 250)}`;
@@ -25,7 +25,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
     await c.addInitScript(() => { try { localStorage.setItem("t2b-loader", String(Date.now())); } catch { /* an empty page keeps nothing */ } }); // the loading screen has its own test
     const p = await c.newPage(); p.setDefaultTimeout(8000); now = p;
     p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) ok(`no console error at ${p.url()}`, false, m.text().slice(0, 300)); });
-    p.on("pageerror", (e) => ok(`no script error at ${p.url()}`, false, e.message));
+    p.on("pageerror", (e) => ok(`no script error at ${p.url()}, after “${last}”`, false, e.message));
     await p.goto(BASE + at); return p;
   };
   const text = async (p, s) => (await p.textContent(s)).replace(/\s+/g, " ").trim();

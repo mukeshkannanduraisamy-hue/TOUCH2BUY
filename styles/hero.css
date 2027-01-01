@@ -37,19 +37,22 @@ html[data-stage] .search-row { position: relative; z-index: 2; }
 
 .petals { position: absolute; inset: 0; z-index: -2; pointer-events: none; perspective: 900px; color: var(--marigold); }
 .hero[data-look="Marigold"] .petals { color: var(--rani); }
-.petal { position: absolute; top: -60px; animation: petal-fall var(--t) linear var(--at) infinite; translate: calc(var(--px) * var(--near) * 46px) 0; }
+.petal { position: absolute; top: calc(var(--over) - 30px); animation: petal-fall var(--t) linear var(--at) infinite; translate: calc(var(--px) * var(--near) * 46px) 0; }
 .petals-near { z-index: -1; }
 .petals-near .petal { filter: blur(1.5px); }
 .petal svg { display: block; width: 100%; height: auto; animation: petal-turn calc(var(--t) * 0.52) linear var(--at) infinite; }
 .petal path { fill: currentColor; } .petal .petal-fold { fill: var(--ink); opacity: 0.16; }
-.hero.is-away :is(.petal, .petal svg) { animation-play-state: paused; }
-@keyframes petal-fall { to { transform: translate3d(7vw, calc(var(--tall) + 200px), 0); } }
+.petals { transition: opacity 400ms ease-out, visibility 400ms; }
+.hero.is-still .petals { opacity: 0; visibility: hidden; }
+.hero:is(.is-away, .is-still) :is(.petal, .petal svg) { animation-play-state: paused; }
+/* They appear below the header, so none crosses the logo */
+@keyframes petal-fall { from { opacity: 0; } 9%, 100% { opacity: 1; } to { transform: translate3d(7vw, calc(var(--tall) + 200px), 0); } }
 @keyframes petal-turn { from { transform: rotateX(20deg) rotateY(0) rotateZ(0); } 50% { transform: rotateX(200deg) rotateY(150deg) rotateZ(70deg); } to { transform: rotateX(380deg) rotateY(360deg) rotateZ(0); } }
 
 .hero-words { position: absolute; inset: auto var(--margin) calc(clamp(32px, 6vw, 88px) + var(--s2)); display: grid; gap: var(--s2); justify-items: start; }
 .hero-line, .hero-go, .hero-piece { animation: fade 600ms ease-out calc(var(--wait) + 520ms) backwards; }
 .hero-piece { animation-delay: calc(var(--wait) + 640ms); }
-.hero-line { width: 43vw; max-width: 300px; line-height: 22px; order: -2; }
+.hero-line { width: 40vw; max-width: 300px; line-height: 22px; order: -2; }
 .hero-piece { order: -1; width: 40vw; display: grid; gap: var(--s1); justify-items: start; }
 .hero-go { display: flex; gap: var(--s1); }
 .hero-go .btn { white-space: nowrap; padding-inline: var(--s3); }
@@ -58,7 +61,12 @@ html[data-stage] .search-row { position: relative; z-index: 2; }
 @media (max-width: 767.98px) and (max-height: 700px) { .hero-line { display: none; } }
 /* On a phone it stands on the saree, so it is a full one */
 @media (max-width: 1023.98px) { .hero-go .btn-clear { background: var(--ink); border-color: var(--ink); color: var(--white); } }
-.hero-colours { display: flex; margin-left: -6px; }
+.hero-row { display: flex; align-items: center; margin-left: -6px; }
+.hero-colours { display: flex; }
+/* What moves by itself can be stopped. Where nothing does, there is no button. */
+.hero-stop .icon { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .hero-stop { display: none; } }
+@media (scripting: none) { .hero-stop { display: none; } }
 .hero-colours label { position: relative; width: 44px; height: 52px; display: grid; place-items: center; cursor: pointer; }
 .hero-colours input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 /* Snippets of the three cloths */
