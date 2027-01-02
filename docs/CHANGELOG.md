@@ -1,8 +1,15 @@
 # Changes
 
+## 2 January 2027: the look before the photographs, with the 3D cards
+
+**This is what the live site shows now.** Asked for by the owner. It is commit `ac560ca`: the look of `6312d6a`, with the satin first screen, and with the 3D cards below. Nothing else was changed in it.
+
+- It is kept in the history of the branch and was joined without changing a file here. The files on the branch are still the version with the real photographs, which is ready to go live again.
+- It does not have what came after `6312d6a`: the photographs, and the fixes made together with them, such as crossed-out colours that are sold out and the pincode check in the bag. Before the shop takes orders, those have to come with it.
+
 ## 2 January 2027: product cards in 3D
 
-On the live site since 2 January 2027, together with the real photographs below. Asked for by the owner. Everywhere a product card stands: home page, lists, product page, wishlist.
+Asked for by the owner. Live on 2 January 2027, first with the real photographs, then with the look before them. Everywhere a product card stands: home page, lists, product page, wishlist.
 
 - **Each card is a box in space,** also when nobody touches it: it stands at an angle, has depth and a shadow, and its side has the colour of the garment. Another colour changes the side too. The label and the buttons stand in front of the photo.
 - **With a mouse** the box turns to the pointer, up to 15 degrees (5 before), and the front turns on to the second picture like the side of a cube. It waits a moment, so that nothing spins when the mouse only passes.
@@ -13,7 +20,7 @@ On the live site since 2 January 2027, together with the real photographs below.
 
 ## 1 January 2027: real photographs
 
-On the live site since 2 January 2027, with the 3D cards. It was there for a short time on 1 January 2027 too, then the owner asked for the version before it. `IMAGE_LIBRARY.md` lists every photo with its page, photographer, licence and use.
+Finished and tested, but not on the live site: it was there for a short time on 1 and 2 January 2027, then the owner asked for the look before it. `IMAGE_LIBRARY.md` lists every photo with its page, photographer, licence and use.
 
 - **No drawing, no picture made with AI.** 238 files cut from 144 free stock photos from Pexels: first screen, categories, occasions, campaigns, list headings, About, Returns and all samples. Each was looked at for brand names, hands and faces.
 - **First screen:** six large photos, each with its own words and its own list. They change by themselves, and can be stopped, swiped or chosen. Phones get their own crop.

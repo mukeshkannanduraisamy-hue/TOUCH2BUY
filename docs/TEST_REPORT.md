@@ -1,6 +1,6 @@
 # Test report
 
-2 January 2027, product cards in 3D on top of the real photographs, built for production. Chromium only. This version is on the live site since 2 January 2027.
+2 January 2027, product cards in 3D on top of the real photographs, built for production. Chromium only. This version was live for a short time on 2 January 2027. The one that is live now has its own part below.
 
 ## Results
 
@@ -96,7 +96,13 @@ The office's products test adds a product while the browsing tests count them, s
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**On the live site**, 2 January 2027: version `66997ed`, release `dpl_9TSPzS2Pp6K9SXyQHnT4RG6y66Eu`. All browsing sets and the search set ran there: 3,056 checks, 0 failed. Vercel's record showed no errors. Checkout, account and office say that they are not open yet, and nothing can be paid or ordered. Its speed there on a slow phone, the middle of five runs: the main picture is there after 1.8 s on the home page, 1.9 s on the list and 1.7 s on a product. The page is blocked for 0.37, 0.16 and 0.21 s. That is no slower than the photographs without 3D.
+**What is live now**, since 2 January 2027: version `ac560ca`, release `dpl_229aoUb4FFHRn1QJqBHS4dq34sBv`, the look before the photographs with the 3D cards. All sets ran on it locally: 4,544 checks. On the live site all browsing sets and the search set ran: 2,991 checks. All pass, after this:
+
+- Three checks failed once each while several sets ran at the same moment. "Ticked: back on sale": another test had cancelled an order for the same size half a second before. The record of the stock shows both steps, and both are right. "The picture flies to the bag": only a picture that has arrived can fly, and it had not. The piece was in the bag all the same. Both checks are precise now. "The photo of the card travels to its page": alone it did in 3 of 3 runs of the set and in 8 of 8 tries. When it does not, the product page simply opens.
+- The line under the menu word was late once on the live site, as in the version before. With the test that waits for it, which is newer than this version, it passed twice.
+- Its speed there on a slow phone, the middle of five runs: the main picture is there after 1.5 s on the home page, 1.9 s on the list and 1.3 s on a product. Checkout, account and office are closed. Vercel's record showed no errors.
+
+**The photographs with the 3D cards on the live site**, 2 January 2027: version `66997ed`, release `dpl_9TSPzS2Pp6K9SXyQHnT4RG6y66Eu`. All browsing sets and the search set ran there: 3,056 checks, 0 failed. Vercel's record showed no errors. Checkout, account and office say that they are not open yet, and nothing can be paid or ordered. Its speed there on a slow phone, the middle of five runs: the main picture is there after 1.8 s on the home page, 1.9 s on the list and 1.7 s on a product. The page is blocked for 0.37, 0.16 and 0.21 s. That is no slower than the photographs without 3D.
 
 **The photographs without the 3D cards**, live for a short time on 1 January 2027 (`3ed07a7`, release `dpl_3Kfy843JzYFmAr3LSAoedcVpCaNb`) was tested there. All browsing sets and the search set ran there: 3,040 checks, 0 failed. All 238 photos were there, and Vercel's record showed no errors. Checkout, account and office said that they are not open yet, and nothing could be paid or ordered. The version before the photographs is `6312d6a`, release `dpl_HPgRTRD7Mb4t8mgnaoorUZBmpTKN`. Vercel can switch back to either of the two without building it again. After a switch back, a new release does not take over the web address by itself: it has to be promoted.
 

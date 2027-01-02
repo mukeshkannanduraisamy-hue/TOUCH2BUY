@@ -4,7 +4,7 @@ Three briefs so far, the newest first. Marks: DONE built, tested and looked at i
 
 # The new brand and the complete new look, January 2027
 
-On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, with the real photographs and the 3D cards since 2 January 2027.
+On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, with the 3D cards since 2 January 2027. The live site shows commit `ac560ca`: the look before the real photographs. The photographs are finished on the branch, but not live: the owner asked for the look before them.
 
 | Section of the brief | Mark | What is there |
 |---|---|---|
@@ -31,6 +31,7 @@ On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, 
 
 | Before and after | |
 |---|---|
+| The live site, on a computer and on a phone | ![Live, computer](screens/cards-3d-live-computer.jpg) ![Live, phone](screens/cards-3d-live-phone.jpg) |
 | Product cards in 3D, on a computer: at rest, turning, turned | ![3D cards](screens/cards-3d-computer.jpg) |
 | Product cards in 3D, on a phone: scrolling and swiping | ![3D cards](screens/cards-3d-phone.jpg) |
 | Real photographs, on a computer | ![Before and after](screens/photos-computer.jpg) |
