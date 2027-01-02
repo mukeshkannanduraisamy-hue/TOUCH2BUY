@@ -123,7 +123,7 @@ const net = `${18 + Math.floor(Math.random() * 2)}.${Math.floor(Math.random() * 
       await press(p, "Send the refund"); await p.click("dialog .btn"); await said(p, "Refund sent"); eq("Razorpay refund for the piece only", [(await ret(r2)).status, (await refunds(`return-${r2}`)).map((r) => r.amount)], ["done", [card.price * 100]]);
       const swap = await order(), [xl] = await sql("select id, stock from variants where product_id='p02' and colour='Indigo' and size='XL'"), r3 = await ask(swap, "exchange", { newVariant: xl.id });
       await sql("with s as (update variants set stock=stock-1 where id=$1 returning stock) insert into stock_moves (variant_id, change, stock_after, reason) select $1, -1, stock, 'exchange' from s", [xl.id]);
-      await go(p, `/admin/returns/${r3}`); await press(p, "Turn down"); await p.fill("#answer", "The piece has been worn."); await p.click("dialog .btn"); await said(p, "Turned down"); eq("turned down: the kept size goes back", [(await ret(r3)).answer, await stock(xl.id)], ["The piece has been worn.", xl.stock]);
+      await go(p, `/admin/returns/${r3}`); await press(p, "Turn down"); await p.fill("#answer", "The piece has been worn."); await p.click("dialog .btn"); await said(p, "Turned down"); /* By its own movement: another test may buy the same size at this moment */ eq("turned down: the kept size goes back", [(await ret(r3)).answer, await sql("select change, reason from stock_moves where order_id=$1 and variant_id=$2", [swap.id, xl.id])], ["The piece has been worn.", [{ change: 1, reason: "exchange" }]]);
     },
 
     async goods() {

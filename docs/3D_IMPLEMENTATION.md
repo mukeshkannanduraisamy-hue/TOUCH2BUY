@@ -5,7 +5,7 @@
 Depth made from cloth, light and flat pictures. **None of it is a 3D model of a garment, and the shop never says it is.**
 
 - **Silk, cotton and linen** on the home page, and **the cloth of a piece** on its page, are worked out live for every point: folds that bend, with light from one side, and the weave. They give way under a finger. The page says "It is a drawing".
-- **Cards** lean in perspective, with a light that follows the mouse. **Rows** turn each card as it comes in from the side.
+- **Product cards** are boxes in space (`styles/card.css`). The browser works out the perspective from real positions in depth: photo in front, back 26 to 56 px behind it, two side walls in the colour of the garment, label and buttons 24 and 30 px before the photo. The pictures turn like the sides of a cube. It is the photo that turns, not the garment: the second picture is another photo, and nothing pretends to show a side that was not photographed. **Rows** turn each card as it comes in from the side.
 
 The first screen was live satin with a saree cut out of its picture. Since the change to real photographs it is six photos, without WebGL.
 

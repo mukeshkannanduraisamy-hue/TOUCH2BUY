@@ -1,5 +1,16 @@
 # Changes
 
+## 2 January 2027: product cards in 3D
+
+Not on the live site yet. Asked for by the owner. Everywhere a product card stands: home page, lists, product page, wishlist.
+
+- **Each card is a box in space,** also when nobody touches it: it stands at an angle, has depth and a shadow, and its side has the colour of the garment. Another colour changes the side too. The label and the buttons stand in front of the photo.
+- **With a mouse** the box turns to the pointer, up to 15 degrees (5 before), and the front turns on to the second picture like the side of a cube. It waits a moment, so that nothing spins when the mouse only passes.
+- **With a finger,** which had no depth at all before: the boxes lean with the page as it scrolls, and a swipe on the photo turns it from picture to picture. The buttons are 48 px to touch.
+- **Opening a product:** the box stands flat at once, and its photo grows into the product page.
+- **Less motion:** the cards are flat and still, as before.
+- New file `styles/card.css`. No new package, no WebGL, no change to the database, to buying or to the office.
+
 ## 1 January 2027: real photographs
 
 Finished and tested, but not on the live site: it was there for a short time on 1 January 2027, then the owner asked for the version before it. `IMAGE_LIBRARY.md` lists every photo with its page, photographer, licence and use.

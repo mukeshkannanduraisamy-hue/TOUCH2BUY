@@ -12,9 +12,9 @@ On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027. 
 | 2 Logo | DONE | `LOGO_DESIGN.md`. Three ideas, one chosen, 13 SVG files with PNG copies, app and browser icon, introduction |
 | 3 Brand system | DONE | `BRAND_IDENTITY.md`, `DESIGN_SYSTEM.md` |
 | 4 First screen | DONE | Six large photos with words that lead to a list. It was live silk until the change to real photographs |
-| 5 Depth and 3D | PART | Live cloth, leaning cards, turning rows, layers. No 3D model of a garment: there is no such file. `3D_IMPLEMENTATION.md` |
+| 5 Depth and 3D | PART | Live cloth, product cards as boxes with depth, turning rows, layers. No 3D model of a garment: there is no such file. `3D_IMPLEMENTATION.md` |
 | 6 Navigation | DONE | Logo in the middle, panels with pictures, a full drawer on phones, bottom bar |
-| 7 Product cards | DONE | Lean with light, second picture, colours, quick view, heart, add |
+| 7 Product cards | DONE | A box in space that turns to the mouse and with the page, light, second picture, colours, quick view, heart, add |
 | 8 Product page | PART | Everything asked except a video: there are none |
 | 9 Home page | DONE | 11 sections, each from the shop's own data. Two more, what is ordered most and picks for this shopper, appear when there are enough orders and something was looked at |
 | 10 Lists | DONE | A band in the department's colour, filters, sorting, links to what is near |
@@ -31,6 +31,8 @@ On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027. 
 
 | Before and after | |
 |---|---|
+| Product cards in 3D, on a computer: at rest, turning, turned | ![3D cards](screens/cards-3d-computer.jpg) |
+| Product cards in 3D, on a phone: scrolling and swiping | ![3D cards](screens/cards-3d-phone.jpg) |
 | Real photographs, on a computer | ![Before and after](screens/photos-computer.jpg) |
 | Real photographs, on a phone | ![Before and after](screens/photos-phone.jpg) |
 | The other photos of the first screen, and the campaigns | ![New](screens/photos-more.jpg) |

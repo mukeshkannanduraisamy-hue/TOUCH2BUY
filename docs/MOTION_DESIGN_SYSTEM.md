@@ -35,7 +35,9 @@ GSAP, Motion, Three.js and React Three Fiber were looked at again for this versi
 | Large words | Rise into place as they come onto the screen | Scroll | `styles/home.css` `rise-in` |
 | Cloth section | Silk, cotton and linen, each uncovering the one before | Scroll, mouse, finger | `ClothStory.tsx` |
 | Band above a list | The three photos rise at different speeds | Scroll | `styles/list.css` `print-rise` |
-| Card | Leans up to a few degrees in perspective, with light on it. The second picture appears | Mouse. Swipe on touch | `lib/motion.ts` `tilt` |
+| Card | A box that stands at an angle. It turns to the pointer, up to 15 degrees, with light on it | Mouse | `styles/card.css`, `lib/motion.ts` `tilt` |
+| Card | The front turns on to the second picture like a cube, after 160 ms, in 640 ms | Mouse. With a finger the swipe itself turns it | `styles/card.css` `side` |
+| Card | Leans back when it comes up from below, stands upright in the middle of the screen, leans on at the top | Scroll | `styles/card.css` `lean` |
 | Card to page | The photo grows into the product page | Opening a piece | React `ViewTransition` |
 | Product page | The photo comes closer where the mouse is | Mouse. The viewer on touch | `ProductView.tsx` |
 | Product page | The piece's own cloth, plain, in its own colour, to touch | Mouse, finger | `FabricBand.tsx` |

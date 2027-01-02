@@ -35,8 +35,9 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
       <div className="card-media">
         <div className="card-tilt">
           <i className={`card-box dot-${shade}`} aria-hidden="true" />
-          {/* On a touch screen this row lies above the link of the card, so it can be swiped. A tap still opens the product. */}
-          <div className="card-pics" onScroll={(e) => { const row = e.currentTarget; setAt(Math.round(row.scrollLeft / row.clientWidth)); }} onClick={(e) => e.currentTarget.closest(".card")?.querySelector<HTMLElement>("h3 a")?.click()}>
+          {/* Its pictures are made ready to turn when a finger comes down on it, and not before: a long page has many cards.
+              On a touch screen this row lies above the link of the card, so it can be swiped. A tap still opens the product. */}
+          <div className={front && more.length > 0 ? "card-pics has-more" : "card-pics"} onPointerDown={(e) => e.currentTarget.classList.add("is-held")} onScroll={(e) => { const row = e.currentTarget; setAt(Math.round(row.scrollLeft / row.clientWidth)); }} onClick={(e) => e.currentTarget.closest(".card")?.querySelector<HTMLElement>("h3 a")?.click()}>
             <ViewTransition name={opened ? `photo-${p.id}` : undefined} share="morph" default="none">
               <Photo key={`${colour}-front`} label="Photo: front" alt={`${p.name} in ${shade}, front view`} photo={front} sizes={sizes} className={picked ? "is-new" : ""} />
             </ViewTransition>

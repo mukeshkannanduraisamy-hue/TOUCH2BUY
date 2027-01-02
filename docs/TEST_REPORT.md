@@ -1,6 +1,6 @@
 # Test report
 
-1 January 2027, real photographs, merged with pull request #3, on the finished code, built for production. Chromium only. This version was on the live site for a short time on 1 January 2027. The owner then asked for the version before it, which is live again.
+2 January 2027, product cards in 3D on top of the real photographs, built for production. Chromium only. This version is not on the live site. Live is the version before the photographs.
 
 ## Results
 
@@ -10,9 +10,9 @@
 | layout, layout3 | 844 | 0 | Home, list, product, bag, wishlist and checkout at 320, 360, 375, 390, 430, 768, 1024, 1280, 1440 and 1920: fits, one main heading, touch size, one bottom bar, contrast, names for controls, red only on sale prices |
 | layout2, layout4 | 1,404 | 0 | The same for tracking, outfit, categories, account, help, About and policy pages |
 | reads | 82 | 0 | Nothing lies over a link or button, at four sizes. Every word on each of the six photos of the first screen measured against what is really under it, at eight sizes |
-| home | 186 | 0 | Order of the sections, categories, saree strips, best sellers, shop the photo, at eleven widths from 360 to 1920. Every section is there without scripts |
+| home | 189 | 0 | Order of the sections, categories, saree strips, best sellers, shop the photo, at eleven widths from 360 to 1920. Every section is there without scripts |
 | hero | 64 | 0 | The six photos at thirteen sizes: words and buttons inside the screen, nothing over them, the photo fills it. Counted lines, changing by itself, stop, swipe, less motion, no scripts |
-| cards | 40 | 0 | Lean, zoom, second picture, heart, quick view, flight to the bag, photo into the product page. The same by touch at 360, 390 and 768 |
+| cards | 56 | 0 | The box: angle, depth, side in the colour of the garment, turning to the mouse, pictures turning like a cube, standing flat when it is opened. Heart, quick view, flight to the bag, photo into the product page. By touch at 360, 390 and 768: swipe, leaning with the page, size of the buttons. Less motion: flat |
 | menu | 78 | 0 | The phone menu at four widths: every link, keyboard, focus. The cloth section |
 | loader | 31 | 0 | The loading screen at seven widths, the logo landing in the header, leaving early and only once |
 | extras | 35 | 0 | The strip and its pause button, the two buttons, the moving cloth: drawn, at rest, touched, after Back, without WebGL, with less motion. Offers |
@@ -32,17 +32,28 @@
 | office: orders | 48 | 0 | Who may enter, orders, returns, refunds |
 | office: customers, settings | 20 | 0 | Counts against the database, search, who may see them, no key on the page |
 | office: goods | 34 | 0 | Products, photos, stock |
-| office: money | 733 | 0 | Reports against the database, files, every office page at seven widths, with the longest words and a large total on phones |
+| office: money | 777 | 0 | Reports against the database, files, every office page at seven widths, with the longest words and a large total on phones |
 | office: phone | 19 | 0 | A day's work with a finger, at 390 and 768 |
 | office: team | 68 | 0 | Someone with one permission: menu, closed pages, files, the owner's actions sent by hand. Coupons in the bag. A review from the order page to the shop |
-| **Total** | **4,563** | **0** | |
+| **Total** | **4,626** | **0** | |
 
-Every set with a browser ran on one and the same version, after the last change to the code of the shop. The three without a browser ran before the last two repairs, which touched only the checkout page and one style, nothing these sets use. Two things to know about that run:
+Every set with a browser ran on one and the same version, after the last change to the code of the shop. The three without a browser ran before the last change to the cards, which they do not use. Two things to know about that run:
 
-- "list" failed once in it: the office test had its own kurta on sale for a moment, and the list rightly showed it. On its own it passes. The test now counts only the samples.
+- "office: orders" failed once in it: a piece came back to the stock while another test, at the same moment, cancelled an order for the same size. The shop's own record of the stock shows both steps, and both are right. The check looks at its own step now, and passes.
 - The set `home` also checks that every file in `public/images` is listed in `IMAGE_LIBRARY.md` and is used, and that no photo stands for two products or two colours.
 
-## Found in this version, and repaired
+## Found in the 3D cards, and repaired
+
+| What | How it was found |
+|---|---|
+| The photo twisted on its way from a turned card into the product page | Looking at single pictures of the movement. The tests had passed. There is one for it now |
+| A strip of the second picture showed through at the right edge | Looking at it |
+| The buttons covered the first line of the name when the box leaned | Looking at it |
+| The home page was blocked 0.15 s longer on a slow phone | Both versions measured in turns. The swipe is prepared only when a finger comes down. After that 0.35 s, against 0.38 s without 3D, which is the same within the spread |
+
+Scrolling and pointing run at 60 pictures a second with and without 3D, on a computer without a graphics chip. At a processor four times slower, scrolling the list keeps it 28% busy instead of 17%.
+
+## Found with the photographs, and repaired
 
 | What | How it was found |
 |---|---|

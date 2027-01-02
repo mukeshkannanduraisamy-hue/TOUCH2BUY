@@ -60,7 +60,7 @@ On a photo there is no single ground to count with. A shade lies under the words
 | Button | One filled rani button for each decision, with the turned corner. Jamun or white on coloured ground | `styles/base.css` `.btn` |
 | Touch size | At least 44 by 44px, also when the drawing inside is smaller | `.tap` |
 | Header | Search, logo in the middle, menu below it. On the first screen it lies on the photo, after that on white | `components/Header.tsx`, `lib/stage.ts` |
-| Product card | Picture 3:4, name, price, colours. On the picture: quick view and add | `components/ProductCard.tsx` |
+| Product card | A box in space: picture 3:4 in front, side in the colour of the garment, shadow on the page. Before the picture: label, quick view and add. Below it, flat and still: name, price, colours | `components/ProductCard.tsx`, `styles/card.css` |
 | Band above a list | The department's colour, the name very large, up to three photos, links to what is near | `lib/band.ts`, `styles/list.css` |
 | Product page | The first photo whole on the first screen, then the facts in three parts, then the cloth across the page | `components/ProductView.tsx`, `FabricBand.tsx` |
 | Quick view, sheets | One component. It keeps the focus inside, closes with Escape or a tap beside it, and gives the focus back | `components/Sheet.tsx` |
@@ -77,7 +77,7 @@ Drawn for 360 to 1920px. The layout changes at 768 and 1024. Two more links in t
 | Products in a row | 2 | 3 | 3 beside the filters, 4 from 1280 |
 | Menu | Bottom bar and drawer | Bottom bar and drawer | Bar with panels |
 | Filters | Sheet | Sheet | Column |
-| Second picture on a card | Swipe | Swipe | Point at it |
+| Second picture on a card | Swipe, it turns like a cube | The same | Point at it, it turns like a cube |
 | Categories | Row to swipe | Row to swipe | Panels that open |
 
 ## Pictures
