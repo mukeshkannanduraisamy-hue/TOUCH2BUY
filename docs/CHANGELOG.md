@@ -1,5 +1,19 @@
 # Changes
 
+## 2 January 2027: a review of every page, for the version that is live
+
+Commit `cb86635`. **Not on the live site yet:** that waits for the owner. It is the live version (`6b9a940`) with the faults repaired that were found when every page was looked at on a computer, a laptop, a tablet and a phone.
+
+- No text in [brackets] for shoppers. Each page says in a sentence what is added before the shop opens.
+- "Add to Bag" on the first screen of a laptop. Photos that stay beside a long column of choices.
+- On computers the row of departments folds away while someone reads on, and is back at the first move up.
+- "Build an outfit" on one screen of a laptop. Empty bag, empty wishlist and missing pages show four pieces that are in stock.
+- The home page no longer repeats its photos, apart from two. Categories stand level.
+- Lists and categories show their first photos sooner: about 1.2 s instead of 2.3 s on a slow phone.
+- It now has the fixes made on this branch that it lacked: the pincode check in the bag, the coupon fixes in the checkout, crossed-out colours that are sold out.
+- That version has its own full list in its `docs/CHANGELOG.md` and its results in `docs/TEST_REPORT.md`.
+- Joined without changing another file here: this branch has other photos and another first screen. **The layout repairs are not in the version with the real photographs.**
+
 ## 2 January 2027: no letter on the saree in the first screen
 
 Commit `6b9a940`. **This is what the live site shows now.** It is the version below with this one repair, asked for by the owner.
