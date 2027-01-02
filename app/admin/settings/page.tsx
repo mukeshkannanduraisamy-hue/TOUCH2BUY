@@ -6,7 +6,8 @@ import { sampleIn, getProducts } from "@/lib/catalogue";
 import { DEPARTMENTS, store } from "@/lib/config";
 import { departmentOf } from "@/lib/departments";
 import { inr, plural } from "@/lib/format";
-import { connections, missingDetails, UNWRITTEN } from "@/lib/setup";
+import { connections, missingDetails } from "@/lib/setup";
+import { UNWRITTEN } from "@/lib/unwritten";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -32,8 +33,8 @@ export default function SettingsPage() {
         </section>
         <div className="office-two">
           <section className="office-part" aria-labelledby="set-write"><h2 id="set-write">Still to fill in</h2>
-            {missing.length > 0 && <><p>Shoppers see these in [brackets] until they are written in lib/config.ts:</p><ul className="setup-list">{missing.map((m) => <li key={m}>{m}</li>)}</ul></>}
-            <p>These pages each wait for a sentence only you can write:</p>
+            {missing.length > 0 && <><p>Shoppers are told that these come before the shop opens. Write them in lib/config.ts, in place of the [brackets]:</p><ul className="setup-list">{missing.map((m) => <li key={m}>{m}</li>)}</ul></>}
+            <p>These pages each wait for a sentence only you can write. Until then they say what will be there:</p>
             <ul className="setup-list">{UNWRITTEN.map((u) => <li key={u.href}><Link className="link" href={u.href}>{u.name}</Link><span className="note block">{u.what}</span></li>)}</ul>
             <p className="note">Have someone who knows the law read the privacy, returns and terms pages before the shop opens, and an accountant confirm the GST rates.</p>
           </section>

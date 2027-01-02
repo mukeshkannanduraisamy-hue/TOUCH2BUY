@@ -47,5 +47,5 @@ Prices, sums and codes are always in Anek Latin. Kalnia's figures are made to be
 ## Not decided here
 
 - A short line under the name. The owner may want one. None was made up.
-- Who started the shop and why. The About page keeps the place in [brackets].
+- Who started the shop and why. The About page says that this is written before the shop opens.
 - The name has not been searched in the trade mark register. Do this before printing anything.

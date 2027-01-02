@@ -54,7 +54,7 @@ async function Results({ searchParams }: Pick<PageProps<"/shop">, "searchParams"
   const crumbs = <nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li>{title !== above.title && <li><Link href={above.href}>{above.name}</Link></li>}<li aria-current="page">{title}</li></ol></nav>;
   return (
     <FilterableList title={title} total={items.length} samples={items.some((p) => p.sample)} band={bandOf(products, selection)} crumbs={crumbs} selection={selection} groups={groups} chips={chips} instead={<Popular products={products} />}>
-      {items.slice(0, selection.show).map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 50vw" />)}
+      {items.slice(0, selection.show).map((p, i) => <ProductCard key={p.id} product={p} eager={i < 2} sizes="(min-width: 1280px) 20vw, (min-width: 768px) 30vw, 50vw" />)}
     </FilterableList>
   );
 }

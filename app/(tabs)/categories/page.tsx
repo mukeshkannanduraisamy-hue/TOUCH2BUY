@@ -19,12 +19,12 @@ export default async function CategoriesPage() {
     <div className="wrap page cat-page">
       <h1>Categories</h1>
       {parts.length > 1 && <ul className="cat-jump">{parts.map((d) => <li key={d.name}><a href={`#${slugify(d.name)}`}>{d.name}</a></li>)}</ul>}
-      <div className="cat-parts">{parts.map((d) => (
+      <div className="cat-parts">{parts.map((d, n) => (
         <section key={d.name} id={slugify(d.name)} className={d.categories.length > 2 ? "cat-part" : "cat-part is-small"} aria-label={d.title}>
           {parts.length > 1 && <div className="head-row"><h2>{d.name}</h2><Link className="link" href={d.href}>All {d.title.toLowerCase()}</Link></div>}
           <ul className="cat-grid">
-            {d.categories.map((c) => (
-              <li key={c.name}><Link href={c.href}><Photo label={c.name} alt="" photo={c.photo} sizes="(min-width: 1024px) 25vw, 50vw" />{parts.length > 1 ? <h3>{c.name}</h3> : <h2>{c.name}</h2>}<p className="note">{plural(c.count, "style", "styles")} from {c.from}</p></Link></li>
+            {d.categories.map((c, i) => (
+              <li key={c.name}><Link href={c.href}><Photo label={c.name} alt="" photo={c.photo} eager={n === 0 && i < 2} sizes="(min-width: 1024px) 25vw, 50vw" />{parts.length > 1 ? <h3>{c.name}</h3> : <h2>{c.name}</h2>}<p className="note">{plural(c.count, "style", "styles")} from {c.from}</p></Link></li>
             ))}
           </ul>
         </section>

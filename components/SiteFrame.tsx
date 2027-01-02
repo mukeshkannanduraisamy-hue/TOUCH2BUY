@@ -5,6 +5,7 @@ import { GUIDES } from "@/lib/sizes";
 import { inr, plural } from "@/lib/format";
 import { menuOf, plainMenu, type Menu } from "@/lib/menu";
 import { offersIn } from "@/lib/similar";
+import { known } from "@/lib/unwritten";
 import { Brand } from "./Brand";
 import { Header } from "./Header";
 import { SizeGuideButton } from "./SizeGuide";
@@ -41,6 +42,8 @@ export async function SiteFrame({ tabs, children }: { tabs?: boolean; children: 
 
 function Footer({ menu: { parts, sale } }: { menu: Menu }) {
   const b = store.business, social = Object.entries(store.social).filter(([, href]) => href.startsWith("https://"));
+  const phone = known(b.phone), email = known(b.email), officer = known(b.grievance);
+  const lines = [known(b.name), ...(known(b.address) ?? []), phone && `Phone: ${phone}`, email && `Email: ${email}`].filter((line) => line !== null);
   /* A shop with one department lists its categories instead. */
   const shop = parts.length === 1 ? parts[0].categories : [...parts, { name: "New in", href: "/shop?sort=new" }, ...(sale ? [{ name: "Sale", href: "/shop?discount=10" }] : []), ...(parts.some((p) => p.outfits) ? [{ name: "Outfits", href: "/outfit" }] : [])];
   return (
@@ -61,12 +64,13 @@ function Footer({ menu: { parts, sale } }: { menu: Menu }) {
           <li><Link href="/terms">Terms</Link></li>
         </ul></nav>
         <div className="foot-id">
-          <address>{[b.name, ...b.address, `Phone: ${b.phone}`, `Email: ${b.email}`].map((line) => <span key={line} className="block">{line}</span>)}</address>
+          {lines.length > 0 && <address>{lines.map((line) => <span key={line} className="block">{line}</span>)}</address>}
           {social.length > 0 && <ul className="foot-social" aria-label={`${store.name} elsewhere`}>{social.map(([name, href]) => <li key={name}><a href={href} rel="noopener">{name}</a></li>)}</ul>}
-          <p><b className="block">Grievance officer</b>{b.grievance.map((line) => <span key={line} className="block">{line}</span>)}</p>
+          {officer && <p><b className="block">Grievance officer</b>{officer.map((line) => <span key={line} className="block">{line}</span>)}</p>}
+          {(!lines.length || !officer) && <p>{lines.length ? "The name of our grievance officer is" : "Our business name, address and contact details are"} added here before the shop opens.</p>}
         </div>
       </div>
-      <div className="wrap foot-end"><p>© {store.name}. Text in [brackets] is a placeholder.</p><p>UPI, cards, net banking and Cash on Delivery</p></div>
+      <div className="wrap foot-end"><p>© {store.name}</p><p>UPI, cards, net banking and Cash on Delivery</p></div>
       <p className="logo foot-logo"><Brand /></p>
     </footer>
   );

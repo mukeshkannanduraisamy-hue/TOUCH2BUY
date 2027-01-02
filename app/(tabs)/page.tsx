@@ -22,10 +22,11 @@ import { departmentMenu, lowest } from "@/lib/menu";
 import { BLOCK_PRINT, pictureOf, picturesOf } from "@/lib/pictures";
 import { sareeRail } from "@/lib/rail";
 import { offersIn, onOffer } from "@/lib/similar";
+import { spread } from "@/lib/spread";
 
 /* One outfit for each occasion. If it is no longer sold, the first piece for that occasion takes its place. */
 const LOOKS: Record<string, [id: string, colour: string]> = {
-  Wedding: ["p12", "Ivory"], Festive: ["p01", "Rust"], Office: ["p14", "Olive"], Casual: ["p04", "Sage"], Party: ["p31", "Black"],
+  Wedding: ["p32", "Gold"], Festive: ["p28", "Mustard"], Office: ["p22", "Grey"], Casual: ["p13", "White"], Party: ["p10", "Teal"],
 };
 
 export default async function Home() {
@@ -43,6 +44,17 @@ export default async function Home() {
   const offers = onOffer(products).filter((p) => !p.newRank).slice(0, 8), { count, most } = offersIn(products);
   const prints = products.filter((p) => /block-print/i.test(p.name));
   const inPhoto = BLOCK_PRINT.spots.flatMap(({ id, ...spot }) => { const p = prints.find((x) => x.id === id && x.sample); return p ? [{ p, ...spot }] : []; });
+
+  const occasions = OCCASIONS.flatMap((name) => {
+    const list = products.filter((p) => p.occasions.includes(name));
+    if (!list.length) return [];
+    const [id, colour] = LOOKS[name] ?? [], look = list.find((p) => p.id === id && p.colours.includes(colour)), piece = look ?? list[0];
+    return [{ name, href: `/shop?occasion=${slugify(name)}`, summary: `${plural(list.length, "style", "styles")} from ${lowest(list)}`, look: `${piece.name}, ${inr(piece.price)}`, photo: pictureOf(piece, look ? colour : leadColour(piece)) }];
+  });
+  /* The pictures that are always the same come first, then every row of cards in the order of the page */
+  const shade = spread([...panels.map((c) => c.photo), ...occasions.map((o) => o.photo), ...inPhoto.map(({ p, colour }) => pictureOf(p, colour))]);
+  const inRow = (list: typeof products) => list.map((p) => ({ p, first: shade(p) }));
+  const rows = { fresh: inRow(fresh), offers: inRow(offers), trending: trending.length > 3 ? inRow(trending) : [], best: inRow(best) };
 
   /* The first screen and the rail are pictures of sample sarees. A shop with its own products opens with its newest piece. */
   const hero = heroOf(products), lead = leadPiece(products), rail = sareeRail(products);
@@ -63,7 +75,7 @@ export default async function Home() {
 
       {fresh.length > 0 && <section className="section arrivals flow" id="arrivals">
         <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added most recently{fresh.some((p) => p.sample) && ", mostly cotton and linen"}. <Link className="link" href="/shop?sort=new">See all new in</Link></p></>}>
-          {fresh.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 360px, 62vw" />)}
+          {rows.fresh.map(({ p, first }) => <ProductCard key={p.id} product={p} first={first} sizes="(min-width: 1024px) 360px, 62vw" />)}
         </Rail>
       </section>}
 
@@ -77,24 +89,14 @@ export default async function Home() {
         <SareeRail sarees={rail} />
       </section>}
 
-      {new Set(products.flatMap((p) => p.occasions)).size > 2 && <section className="wrap section occasions" id="occasions">
+      {occasions.length > 2 && <section className="wrap section occasions" id="occasions">
         <h2>Shop by occasion</h2>
-        <Occasions rows={OCCASIONS.flatMap((name) => {
-          const list = products.filter((p) => p.occasions.includes(name));
-          if (!list.length) return [];
-          const [id, colour] = LOOKS[name] ?? [];
-          const look = list.find((p) => p.id === id && p.colours.includes(colour));
-          const piece = look ?? list[0];
-          return [{
-            name, href: `/shop?occasion=${slugify(name)}`, summary: `${plural(list.length, "style", "styles")} from ${lowest(list)}`,
-            look: `${piece.name}, ${inr(piece.price)}`, photo: pictureOf(piece, look ? colour : leadColour(piece)),
-          }];
-        })} />
+        <Occasions rows={occasions} />
       </section>}
 
       {offers.length > 3 && <section className="section arrivals offers" id="offers">
         <Rail label="On sale" head={<><h2><span className="offers-most">Up to {most}% off</span></h2><p>{plural(count, "piece", "pieces")} on sale. The price you see is the price you pay, without a code.</p><Link className="btn btn-light" href="/shop?discount=10">See everything on sale</Link></>}>
-          {offers.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 304px, 62vw" />)}
+          {rows.offers.map(({ p, first }) => <ProductCard key={p.id} product={p} first={first} sizes="(min-width: 1024px) 304px, 62vw" />)}
         </Rail>
       </section>}
 
@@ -116,9 +118,9 @@ export default async function Home() {
         </div>
       </section>}
 
-      {trending.length > 3 && <section className="section arrivals ranked" id="trending">
+      {rows.trending.length > 0 && <section className="section arrivals ranked" id="trending">
         <Rail label="Trending now" head={<><h2>Trending now</h2><p>Ordered most in the last 30 days.</p></>}>
-          {trending.map((p, i) => <div key={p.id} className="rank"><b aria-hidden="true">{i + 1}</b><ProductCard product={p} sizes="(min-width: 1024px) 272px, 52vw" /></div>)}
+          {rows.trending.map(({ p, first }, i) => <div key={p.id} className="rank"><b aria-hidden="true">{i + 1}</b><ProductCard product={p} first={first} sizes="(min-width: 1024px) 272px, 52vw" /></div>)}
         </Rail>
       </section>}
 
@@ -126,7 +128,7 @@ export default async function Home() {
 
       {best.length > 0 && <section className="wrap section" id="best">
         <div className="head-row"><h2>Best sellers</h2><Link className="link" href="/shop">See all products</Link></div>
-        <div className="best-grid">{best.map((p, i) => <ProductCard key={p.id} product={p} big={i === 0} sizes={i === 0 ? "(min-width: 1024px) 50vw, 100vw" : undefined} />)}</div>
+        <div className="best-grid">{rows.best.map(({ p, first }, i) => <ProductCard key={p.id} product={p} first={first} big={i === 0} sizes={i === 0 ? "(min-width: 1024px) 50vw, 100vw" : undefined} />)}</div>
       </section>}
 
       <Picked />

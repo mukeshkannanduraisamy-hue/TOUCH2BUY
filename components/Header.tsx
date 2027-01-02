@@ -38,6 +38,14 @@ export function Header({ tabs, menu }: { tabs?: boolean; menu: Menu }) {
   const [searching, setSearching] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => { if (searching) row.current?.querySelector("input")?.focus(); }, [searching]);
+  /* On a computer the row of departments makes way while someone reads on, and is back at the first move up. styles/base.css */
+  useEffect(() => {
+    const root = document.documentElement;
+    let was = scrollY;
+    const check = () => { const now = scrollY, far = now > 480; if (far && Math.abs(now - was) < 8) return; root.toggleAttribute("data-less", far && now > was); was = now; };
+    addEventListener("scroll", check, { passive: true });
+    return () => { removeEventListener("scroll", check); root.removeAttribute("data-less"); };
+  }, []);
   /* The first department's categories, then the other departments: enough to start from, and it fits above a phone's keyboard */
   const [first, ...others] = menu.parts;
   const shortcuts = (first ? [...first.categories.slice(0, others.length ? 3 : 5), ...others] : []).map(({ href, name, count, photo }) => ({ href, name, note: count ? plural(count, "style", "styles") : "", photo }));

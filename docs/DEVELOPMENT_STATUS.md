@@ -73,7 +73,7 @@ The database starts empty. With `SAMPLE_PRODUCTS=yes` it is filled with the samp
 - The delivery charge is not returned with a refund, even when a piece arrives damaged.
 - GST at 5% up to ₹2,500 and 18% above. Jewellery at 3% and bags at 18%. An accountant must confirm these before anything is filed.
 - Whether men's and children's clothing, jewellery and bags are really going to be sold. Their pieces are samples.
-- Business details, grievance officer, policy texts. They are in [brackets] on the site.
+- Business details, grievance officer, policy texts. The pages say that they are added before the shop opens.
 
 ## Not built
 

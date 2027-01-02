@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Later } from "@/components/Later";
 import { store } from "@/lib/config";
 import { inr } from "@/lib/format";
 
@@ -20,7 +21,7 @@ export default function ShippingPage() {
         <p>Available for orders up to {inr(store.codLimit)} in most pincodes. The delivery check tells you whether yours is one of them.</p>
       </section>
       <section><h2>Courier and packing</h2>
-        <p>[Courier partners, working days before dispatch, and what to do if a parcel arrives open or damaged]</p>
+        <Later>which couriers we use, how many working days pass before a parcel leaves, and what to do when one arrives open or damaged</Later>
       </section>
     </>
   );

@@ -1,5 +1,21 @@
 # Changes
 
+## 2 January 2027: a review of every page
+
+Every page was looked at on a computer, a laptop, a tablet and a phone, and measured on a slow phone. These are the faults that were found and repaired. Nothing was added to the database, no package is new, and payment and sign-in are as before.
+
+- **No more text in [brackets].** Shoppers saw "[Registered business name]" at the foot of every page, and more on Help, Shipping, Returns, Privacy, Terms, About and every product. Now each page says in a sentence what it will say before the shop opens. Nothing was invented. The office still lists what the owner has to write (`lib/unwritten.ts`).
+- **Product page:** "Add to Bag" is on the first screen of a laptop. The photos stay beside a long column of choices, so there is no hole under them. Only the first sentence of the description is large.
+- **Header:** on computers the row of departments folds away while someone reads on, and is back at the first move up. It stays while its panel is open and for someone who uses the keyboard in the header.
+- **Build an outfit:** on computers one large photo with two beside it, and the choices in the rest of the page. All of it, with the button, fits on one screen of a laptop.
+- **Empty bag, empty wishlist, pages that do not exist:** a few words on what is missing, and four pieces that are in stock.
+- **Home page:** twelve photos were in two or three sections each. Now it is two, both of pieces without another colour in stock. (With “Trending now”, which needs orders, it was sixteen and is four.) A piece that is shown again stands there in another of its colours (`lib/spread.ts`). The occasions have five photos of their own.
+- **Categories:** Kids and Accessories stand level, each in its own half.
+- **Tracking and account:** use both halves of the page on a computer. The footer has one column for each heading.
+- **Brought over from the version with the real photographs:** a pincode check for the whole bag, a coupon in the payment step on phones that cannot send the order by mistake, an order that a coupon pays in full can be finished, "Change" works after a reload, and colours that are sold out are crossed out.
+- **Faster:** the first two photos of a list and of the categories are fetched first. The third photo of a card waits until someone swipes.
+- New checks: `node tests/store-check.js <address> review`, 134 of them. They fail on the version before.
+
 ## 1 January 2027: ready for production
 
 - **Lighter pictures:** AVIF for browsers that know it, fewer widths, kept for 31 days. The first screen of the home page downloads 38% less picture, a product page 45% less.

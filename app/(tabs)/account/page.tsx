@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import { AccountBones, AccountFrame, OrderList } from "@/components/Account";
 import { AccountView } from "@/components/AccountView";
 import { AddOrders } from "@/components/AccountForms";
-import { Icon } from "@/components/Icon";
-import type { IconName } from "@/components/icons";
+import { Row } from "@/components/Row";
 import { SignIn } from "@/components/SignIn";
 import { countLoose, listAddresses, listOrders } from "@/lib/accounts";
 import { accountsReady, me } from "@/lib/auth";
@@ -20,7 +19,7 @@ export default function AccountPage() {
 
 async function Account() {
   const customer = accountsReady ? await me() : null;
-  if (!db || !customer) return accountsReady ? <div className="account-out"><SignIn /><section><h2>On this device</h2><AccountView /></section></div> : <><p className="lead">You can order without an account. Signing in, with all your orders and addresses in one place, is not open yet.</p><AccountView /></>;
+  if (!db || !customer) return accountsReady ? <div className="account-out"><SignIn /><section><h2>On this device</h2><AccountView /></section></div> : <><p className="lead">{db ? "You can order without an account. Signing in, with all your orders and addresses in one place, is not open yet." : "Ordering and signing in are not open yet. What you put in your bag and your wishlist is kept on this device."}</p><AccountView /></>;
   const [{ orders, total }, addresses, loose] = await Promise.all([listOrders(db, customer.id, 1, 2), listAddresses(db, customer), countLoose(db, customer.email)]);
   return (
     <AccountFrame here="/account" customer={customer}>
@@ -39,4 +38,3 @@ async function Account() {
     </AccountFrame>
   );
 }
-const Row = ({ icon, href, title, note }: { icon: IconName; href: string; title: string; note: string }) => <li><Link href={href}><Icon name={icon} /><span><b>{title}</b><span className="note">{note}</span></span><Icon name="chevron-right" /></Link></li>;

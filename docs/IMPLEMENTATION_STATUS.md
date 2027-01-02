@@ -105,8 +105,8 @@ The round before:
 ## Open
 
 1. The live site has no database, email or payment keys. Checkout, accounts and the office are closed there.
-2. 27 of 45 sample pieces are drawings. No product has real photos.
-3. Business name, address, GSTIN and grievance officer are still in [brackets].
+2. No product has photos of its own. Of the 45 samples, 27 show stock photographs and 18 show pictures made with AI.
+3. Business name, address, GSTIN and grievance officer are not known yet. The pages say that they are added before the shop opens, and the office's Settings page lists them.
 4. An accountant must confirm the GST rates.
 5. Social links, and the owner's own words for the About page.
 6. Not tried: Safari, Firefox, real phones, real payments, real emails.

@@ -4,7 +4,7 @@
 .page > h1, .info-text > h1 { font-size: clamp(44px, 12.4vw, 64px); line-height: 1; letter-spacing: -0.02em; padding-bottom: var(--s1); }
 .page > [role="status"]:empty { display: none; }
 /* Nothing here yet: a length of satin with what to do next */
-.page > .empty { display: grid; align-content: end; justify-items: start; gap: var(--s2); min-height: min(460px, 62vh); margin-bottom: var(--s8); padding: var(--s4) var(--s3); background: var(--blush) url("/brand/satin-blush.webp") 60% 50% / cover; color: var(--ink); border-radius: var(--turn-l); }
+.page > .empty { display: grid; align-content: end; justify-items: start; gap: var(--s2); min-height: min(380px, 52vh); margin-bottom: var(--s6); padding: var(--s4) var(--s3); background: var(--blush) url("/brand/satin-blush.webp") 60% 50% / cover; color: var(--ink); border-radius: var(--turn-l); }
 .page > .empty > :is(h1, p:first-child) { font: 400 clamp(32px, 6vw, 64px)/1.06 var(--font-heading); letter-spacing: -0.02em; max-width: 14ch; }
 .page > .empty .link { color: inherit; }
 :is(.account, .account section) > .empty { padding-block: 0 var(--s2); }
@@ -60,6 +60,12 @@
 .coupon summary .icon, .peek summary .icon { width: 20px; height: 20px; transition: transform var(--ease); }
 :is(.coupon, .peek)[open] summary .icon { transform: rotate(180deg); }
 .coupon .field { padding-bottom: var(--s2); }
+/* The delivery date for everything in the bag */
+.pin-bag { display: grid; gap: var(--s1); padding-block: var(--s1) var(--s2); border-bottom: 1px solid var(--line-deep); }
+.pin-bag label { font-size: var(--text-s); font-weight: 600; }
+.pin-bag .pin-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s1); margin-block: 0; }
+.pin-bag input { width: 100%; height: 48px; border: 1px solid var(--ink-secondary); border-radius: var(--turn-s); background: var(--white); padding: 0 var(--s2); }
+.pin-bag .btn { min-height: 48px; padding-inline: var(--s2); }
 
 .field { display: grid; gap: var(--s1); align-content: start; }
 .field label { font-weight: 600; }
@@ -119,7 +125,12 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 .progress .is-done b { font-weight: 600; }
 .progress .note { display: block; line-height: 16px; }
 
-.track { max-width: 720px; margin-inline: 0; }
+.track { display: grid; gap: var(--s6); }
+.track > div { display: grid; gap: var(--s3); align-content: start; }
+.track h2 { font-size: 24px; line-height: 32px; }
+.track .rows { margin-top: var(--s2); max-width: none; }
+/* Under a page with nothing to show */
+.ideas h2 { font-size: clamp(32px, 4vw, 56px); line-height: 1.06; }
 .track-form { display: grid; gap: var(--s3); }
 .tracked { display: grid; gap: var(--s2); padding-top: var(--s3); }
 .tracked h2 { font-size: 24px; line-height: 32px; }
@@ -247,7 +258,7 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
 
 /* Help and policies */
 .info-nav ul { display: flex; gap: var(--s3); overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--margin)); padding-inline: var(--margin); border-bottom: 1px solid var(--line); }
-.info-nav a { display: flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; border-bottom: 2px solid var(--white); }
+.info-nav a { display: flex; align-items: center; white-space: nowrap; min-height: 44px; min-width: 44px; justify-content: center; border-bottom: 2px solid var(--white); }
 .info-nav [aria-current] { border-color: var(--rani); color: var(--rani); font-weight: 600; }
 .info { display: grid; grid-template-columns: minmax(0, 1fr); }
 .info > * { min-width: 0; }
@@ -287,11 +298,18 @@ main:has(.checkout-page) + .footer .foot-grid { display: none; }
   .cat-part { grid-column: span 2; }
   .cat-part.is-small { grid-column: span 1; }
   .is-small .cat-grid { grid-template-columns: 1fr 1fr; }
+  .cat-part.is-small .head-row h2 { font-size: clamp(44px, 4.4vw, 68px); line-height: 1.05; }
   /* The search box is narrow here, so the list under it is wider than the box */
   .suggest { left: auto; width: max(100%, 360px); }
   .cat-more { grid-template-columns: 1fr 1fr; padding-top: var(--s6); }
   .account { padding-top: 0; }
   .sign-in { padding: var(--s6) var(--s5); }
+  /* The form where the eye lands, other answers beside it */
+  .track { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s10); }
+  .track-form { grid-template-columns: 1fr 1fr; padding: var(--s4); background: var(--soft); border-radius: var(--turn); }
+  .track-form .btn { grid-column: 1 / -1; justify-self: start; }
+  .rows.is-wide { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gutter); max-width: none; }
+  .account-out .rows.is-wide { grid-template-columns: 1fr; }
   .account-out { grid-template-columns: 1fr 1fr; gap: var(--s10); padding-top: var(--s2); }
   .sheet-wide { width: 720px; }
   .info { grid-template-columns: 3fr 9fr; gap: var(--gutter); }

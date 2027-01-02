@@ -38,6 +38,9 @@
   /* Under the mouse, on jamun */
   --ink-hover: #47213F;
 
+  /* The line through a colour that is sold out */
+  --struck: linear-gradient(135deg, transparent 43%, var(--ink) 43%, var(--ink) 57%, transparent 57%);
+
   /* Sale prices */
   --sale: var(--rani);
   /* The gold thread in the moving silk. Nowhere else */

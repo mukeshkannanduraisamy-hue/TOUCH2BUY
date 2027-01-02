@@ -1,6 +1,6 @@
 /* Checks the store against the brief, using the sample data.
    npm run build && npm start, then: npm test
-   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, layout2, layout3, layout4, home, hero, cards, menu, loader, extras, finds, list, dept, product, play, play2, states. The parts do not depend on each other.
+   Or: node tests/store-check.js http://localhost:3000 [part]. Parts: layout, layout2, layout3, layout4, home, hero, cards, menu, loader, extras, finds, list, dept, product, play, play2, states, review. The parts do not depend on each other.
    For a site behind a login, set STORAGE_STATE to a saved Playwright session file (never commit that file). */
 const { chromium } = require("playwright");
 const fs = require("fs");
@@ -147,8 +147,9 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await p.click('[data-move="1"]'); await p.waitForTimeout(600);
   ok("arrivals arrow scrolls", await p.$eval(".rail", (e) => e.scrollLeft > 200));
   await p.hover('[data-occ="Office"]');
-  ok("occasion photo follows pointer", (await p.textContent(".occ-photo")).includes("Linen shirt dress"));
-  /* A menu for each department */
+  ok("occasion photo follows pointer", (await p.textContent(".occ-photo")).includes("Straight tailored trousers"));
+  /* A menu for each department. The row with them has folded away on the way down here, and is back at the first move up. */
+  await p.mouse.wheel(0, -120); await p.waitForSelector("[data-menu]");
   await p.click("[data-menu]");
   eq("a menu for each department", await p.$$eval("[data-menu]", (x) => x.map((e) => e.dataset.menu)), ["Women", "Men", "Kids", "Accessories"]);
   eq("the women’s menu lists every women’s category", await p.$$eval(".menu-names a", (x) => x.map((e) => e.textContent)), DEPARTMENTS[0].categories);
@@ -862,6 +863,77 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     await p.setViewportSize({ width: 1024, height: 900 }); ok("but not where there is none", await p.$$eval(".nav-wide", (x) => x.every((e) => !e.checkVisibility()))); await done(p);
   }
 
+  /* What the review of the whole site found, and what was done about it */
+  if (part("review")) {
+    /* A page that is not there answers 404, which open() takes for a fault */
+    const lost = async (at, w = 1366, h = 768) => { const c = await b.newContext({ viewport: { width: w, height: h }, storageState: process.env.STORAGE_STATE }); await c.addInitScript(() => localStorage.setItem("t2b-loader", String(Date.now()))); const q = await c.newPage(); await go(q, at); return q; };
+    const laptop = (at) => open(at, 1366, 768), box = (page, s) => page.$eval(s, (e) => { const r = e.getBoundingClientRect(); return { top: r.top, left: r.left, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; });
+    const down = async (page, y) => { for (let k = 1; k <= 4; k++) { await page.evaluate((to) => scrollTo({ top: to, behavior: "instant" }), y * k / 4); await page.waitForTimeout(60); } await page.waitForTimeout(400); };
+    const folded = (page) => page.$eval(".nav", (e) => getComputedStyle(e).visibility === "hidden");
+
+    /* Blanks are for the owner. A shopper reads what is coming, and never sees a [placeholder]. */
+    await sideBySide(Object.values({ ...PAGES, ...INFO, ...MORE, lost: "/nothing-here" }).map((at) => [at]), async (at) => {
+      const q = at === "/nothing-here" ? await lost(at, 1280, 800) : await open(at, 1280, 800, {}, true); const words = await q.evaluate(() => document.body.innerText);
+      ok(`${at}: no placeholder in [brackets]`, !/\[[A-Z+]/i.test(words), words.match(/.{0,40}\[[A-Z+].{0,40}/i)?.[0]); /* The checkout has no long footer */ if (at !== "/checkout") ok(`${at}: and it says what is still to come`, words.includes("before the shop opens")); await q.context().close();
+    });
+
+    /* On a laptop the button to buy is in sight when the page opens, whatever the piece is called */
+    await sideBySide([["p01"], ["p07"], ["p02"], ["p28"], ["p32"]], async (id) => {
+      const q = await laptop(productPath(id)); await q.waitForSelector("[data-add]");
+      ok(`${id}: “Add to Bag” is on the first screen of a laptop`, (await box(q, "[data-add]")).bottom <= 768, JSON.stringify(await box(q, "[data-add]")));
+      /* Beside a long column of choices the photos stay, so there is no hole under them */
+      const end = await q.$eval(".pdp", (e) => e.getBoundingClientRect().bottom + scrollY); await down(q, end - 768);
+      ok(`${id}: no hole beside the choices`, Math.abs((await box(q, ".gallery-box")).bottom - (await box(q, ".details")).bottom) < 768 && (await box(q, ".gallery-box")).bottom > 400, JSON.stringify([await box(q, ".gallery-box"), await box(q, ".details")]));
+      await q.context().close();
+    });
+    p = await laptop(productPath("p01"));
+    { const size = (s) => p.$eval(s, (e) => parseFloat(getComputedStyle(e).fontSize)); ok("only the first sentence of a description is large", await size(".facts-lead") >= 24 && await size(".facts-lead + p") <= 18); }
+
+    /* The departments fold away while someone reads on */
+    ok("the departments are there when a page opens", !(await folded(p))); await down(p, 1200); ok("and fold away on the way down", await folded(p));
+    eq("what lies under the folded row can be used", await p.evaluate(() => Boolean(document.elementFromPoint(innerWidth / 2, 90)?.closest(".header"))), false);
+    await p.focus("#q-desk"); await p.waitForTimeout(350); ok("they come back for someone in the header with the keyboard", !(await folded(p))); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(350);
+    await p.mouse.move(700, 500); await p.mouse.wheel(0, -60); await p.waitForTimeout(500); ok("and at the first move up", !(await folded(p)));
+    await p.click("[data-menu='Men']"); await p.waitForSelector("#menu"); await p.evaluate(() => document.activeElement.blur()); await p.mouse.wheel(0, 120); await p.waitForTimeout(500); ok("they stay while a panel is open", !(await folded(p)) && await p.isVisible("#menu")); await done(p);
+
+    /* A page with nothing to show offers something to go on with */
+    await sideBySide([["/bag", 1366], ["/wishlist", 1366], ["/nothing-here", 1366], [`/product/nope-${Date.now()}`, 1366], ["/bag", 390], ["/wishlist", 390]], async (at, w) => {
+      const q = await (/noth|nope/.test(at) ? lost : open)(at, w, 780); await q.waitForSelector(".ideas .card");
+      const ids = await q.$$eval(".ideas .card", (x) => x.map((e) => e.dataset.id)); ok(`${at} at ${w}: four pieces that are in stock`, ids.length === 4 && ids.every((id) => { const x = products.find((y) => y.id === id); return !x || totalStock(x) > 0; }), ids.join());
+      ok(`${at} at ${w}: says in a few words what is missing`, (await q.$eval(".empty > :is(h1, p)", (e) => e.textContent)).length < 40); await q.context().close();
+    });
+
+    /* One photo does not come back again and again on the way down the home page */
+    p = await laptop("/"); { const H = await p.evaluate(() => document.documentElement.scrollHeight); for (let y = 0; y < H; y += 650) { await p.evaluate((to) => scrollTo({ top: to, behavior: "instant" }), y); await p.waitForTimeout(70); } }
+    { const where = await p.$$eval("main > section", (x) => x.map((e) => [e.id, [...new Set([...e.querySelectorAll("img")].filter((i) => !i.closest(".photo-alt")).map((i) => new URL(i.currentSrc || i.src).searchParams.get("url")).filter(Boolean))]])), times = {}; for (const [id, list] of where) for (const src of list) (times[src] ??= []).push(id);
+      const again = Object.entries(times).filter(([, l]) => l.length > 1); ok("hardly a photo is in two sections of the home page, and none in three", again.length < 5 && again.every(([, l]) => l.length < 3), JSON.stringify(again)); }
+    await done(p);
+
+    /* The outfit builder fills its page: one large photo with two beside it, all on the first screen */
+    for (const [w, h] of [[1366, 768], [1440, 900], [1920, 1080], [1024, 768]]) {
+      const q = await open("/outfit", w, h); await q.waitForSelector(".reel-top"); const [top, low, side, head, say, mix, board] = await Promise.all([".reel-top", ".reel-bottom", ".reel-dupatta", ".outfit-head h1", ".outfit-head p", ".shuffle", ".board"].map((s) => box(q, s)));
+      ok(`outfit at ${w}: the photos are one block, on one screen`, Math.abs(top.top - low.top) < 2 && Math.abs(top.bottom - side.bottom) < 2 && top.bottom <= h, JSON.stringify([top, low, side]));
+      ok(`outfit at ${w}: photos and choices share the width`, head.left - board.right < 80 && board.width > (Math.min(w, 1440) - 96) * 0.44, JSON.stringify([board, head])); if (w > 1279) ok(`outfit at ${w}: the button to add it all is on the first screen`, (await box(q, ".outfit-side .btn")).bottom <= h, JSON.stringify(await box(q, ".outfit-side .btn"))); ok(`outfit at ${w}: Shuffle stands clear of the words`, mix.top >= head.bottom - 1 && (await q.$eval(".outfit-head p", (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; })) <= mix.left, JSON.stringify([say, mix])); await q.context().close();
+    }
+    for (const [w, h] of [[390, 780], [820, 1180]]) { const q = await open("/outfit", w, h); await q.waitForSelector(".shuffle"); const [board, low, mix] = await Promise.all([".board", ".reel-bottom", ".shuffle"].map((s) => box(q, s))); ok(`outfit at ${w}: Shuffle is in the free corner of the board`, mix.left >= low.right && mix.right <= board.right + 1 && mix.bottom <= board.bottom + 1, JSON.stringify([board, low, mix])); await q.context().close(); }
+
+    /* Two small departments side by side keep to their own half, with their pictures on one line */
+    for (const w of [1100, 1366, 1920]) { const q = await open("/categories", w, 800); const r = await q.$$eval(".cat-part.is-small", (x) => x.map((e) => { const h = e.querySelector("h2"), at = (n) => n.getBoundingClientRect(), d = document.createRange(); d.selectNodeContents(h); return [Math.round(at(e.querySelector(".cat-grid")).top), d.getBoundingClientRect().right <= at(e).right && at(e.querySelector(".head-row .link")).top < at(h).bottom]; })); ok(`categories at ${w}: small departments are level`, r.length < 2 || (r[0][0] === r[1][0] && r.every((x) => x[1])), JSON.stringify(r)); await q.context().close(); }
+
+    /* Tracking and the account use the page on a computer */
+    for (const at of ["/track", "/account"]) { const q = await laptop(at); await q.waitForSelector(".rows"); ok(`${at}: both halves of the page are used`, (await q.$$eval("main form, main .rows li", (x) => Math.max(...x.map((e) => e.getBoundingClientRect().right)))) > 1200); await q.context().close(); }
+
+    /* A list shows its first pictures first, and fetches the third picture of a card only for someone who swipes */
+    p = await open("/shop", 390, 780); await p.waitForFunction(() => document.querySelector(".card .photo-alt img")); eq("the first two pictures of a list do not wait", await p.$$eval(".product-grid .card", (x) => x.slice(0, 3).map((e) => e.querySelector(".card-pics img").loading === "lazy")), [false, false, true]);
+    { const deep = products.find((x) => picturesOf({ ...x, sample: x.colours }, x.colours[0]).length > 2).id, card = `.card[data-id="${deep}"]`; await p.locator(card).scrollIntoViewIfNeeded(); const third = () => p.$eval(`${card} .photo-more`, (e) => Boolean(e.querySelector("img"))); ok("the third picture waits", !(await third())); await p.$eval(`${card} .card-pics`, (e) => e.scrollTo({ left: e.clientWidth, behavior: "instant" })); await p.waitForFunction((s) => document.querySelector(s), `${card} .photo-more img`); ok("until someone swipes", await third()); }
+    await done(p);
+
+    /* A colour that is sold out is crossed out, on the card and on the page of the piece, and the card opens in one that is not */
+    { const some = products.find((x) => x.colours.length > 1 && totalStock(x) > 0 && x.colours.some((c) => Object.values(x.stock[c]).every((n) => !n))); const gone = some.colours.find((c) => Object.values(some.stock[c]).every((n) => !n));
+      p = await open(`/shop?q=${encodeURIComponent(some.name)}`, 1280, 800); const dot = `.card[data-id="${some.id}"] [data-colour="${gone}"]`; await p.waitForSelector(dot); ok("card: the sold-out colour is crossed out, and says so", (await p.$eval(dot, (e) => e.classList.contains("is-out") && e.textContent.includes("sold out")))); ok("card: it opens in a colour there is", (await p.$eval(`.card[data-id="${some.id}"] .dots input:checked`, (e) => e.value)) !== gone); await done(p);
+      p = await open(productPath(some.id), 1280, 800); ok("product: the same there", (await p.$$eval(".swatch.is-out", (x) => x.map((e) => e.textContent))).some((t) => t.includes(gone) && t.includes("sold out"))); await done(p); }
+  }
+
   if (part("finds")) {
     const by = (id) => products.find((x) => x.id === id), same = (x, y) => departmentOf(x.category).name === departmentOf(y.category).name;
     const slugs = (p, s) => p.$$eval(`${s} .card`, (x) => x.map((e) => e.querySelector("a").getAttribute("href").split("?")[0].split("/").pop())), find = (s) => products.find((x) => x.slug === s);
@@ -883,7 +955,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     eq("the product code of this colour and size", await code(), "SAMPLE-" + skuOf({ productId: x.id, colour: pickedColour, size: name })); await done(p);
 
     /* About: only what the shop can show */
-    p = await open("/"); await p.locator(".footer a[href='/about']").click(); await p.waitForURL(/about/); await p.waitForSelector(".info-text h1"); const told = await p.textContent(".info-text"); ok("about says what is not filled in yet", /\[Who started/.test(told)); eq("and names the real departments", await p.$$eval(".about-parts .link", (x) => x.length), new Set(products.map((x) => departmentOf(x.category).name)).size); eq("the footer has no links to accounts nobody gave", await p.$$eval(".foot-social a", (x) => x.length), 0); await done(p);
+    p = await open("/"); await p.locator(".footer a[href='/about']").click(); await p.waitForURL(/about/); await p.waitForSelector(".info-text h1"); const told = await p.textContent(".info-text"); ok("about says what is not filled in yet", told.includes("Before the shop opens, this page will say who started")); eq("and names the real departments", await p.$$eval(".about-parts .link", (x) => x.length), new Set(products.map((x) => departmentOf(x.category).name)).size); eq("the footer has no links to accounts nobody gave", await p.$$eval(".foot-social a", (x) => x.length), 0); await done(p);
   }
 
   await b.close();

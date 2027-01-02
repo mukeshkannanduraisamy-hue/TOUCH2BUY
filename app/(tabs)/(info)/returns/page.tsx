@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Later } from "@/components/Later";
 import { store } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Returns and exchanges" };
@@ -18,13 +19,15 @@ export default function ReturnsPage() {
         </ol>
       </section>
       <section><h2>Refunds</h2>
-        <p>If you paid online, the money goes back to the account or card you paid with. If you paid in cash, we send it to the UPI ID you give us. You get back what you paid for the pieces you return, with any coupon shared across the order. The delivery charge is not refunded. [Number of working days a refund takes]</p>
+        <p>If you paid online, the money goes back to the account or card you paid with. If you paid in cash, we send it to the UPI ID you give us. You get back what you paid for the pieces you return, with any coupon shared across the order. The delivery charge is not refunded.</p>
+        <Later>how many working days a refund takes</Later>
       </section>
       <section><h2>What cannot be returned</h2>
-        <p>Anything worn, washed or altered, or without its tags. [Other items you do not take back, such as stitched blouses]</p>
+        <p>Anything worn, washed or altered, or without its tags.</p>
+        <Later>whether there is anything else we do not take back</Later>
       </section>
       <section><h2>Wrong or damaged item</h2>
-        <p>[What to send you, and how quickly you replace or refund it]</p>
+        <Later>what to send us, and how quickly we replace or refund it</Later>
       </section>
     </>
   );

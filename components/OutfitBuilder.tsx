@@ -84,8 +84,8 @@ export function OutfitBuilder({ slots }: { slots: Slot[] }) {
       <div className="outfit-head"><h1>Build an outfit</h1><p>Swipe or use the arrows to change each piece.</p></div>
       <div className="board">
         {slots.map((slot) => <Reel key={slot.key} slot={slot} at={picks[slot.key]} colourOf={colourOf} onPick={(id) => pick(slot.key, id)} />)}
-        <button className="btn btn-line shuffle" type="button" onClick={shuffle}><Icon name="shuffle" />Shuffle</button>
       </div>
+      <button className="btn btn-line shuffle" type="button" onClick={shuffle}><Icon name="shuffle" />Shuffle</button>
       <div className="outfit-side">
         <ul ref={list}>
           {chosen.map((p) => (
@@ -141,7 +141,7 @@ function Reel({ slot, at, colourOf, onPick }: { slot: Slot; at: string | null; c
       <div ref={row} className="reel-row">
         {items.map((p) => (
           <div key={p?.id ?? "none"} className="reel-item" aria-hidden={(p?.id ?? null) !== at}>
-            {p ? <Photo alt={`${p.name} in ${colourOf(p).toLowerCase()}`} label={p.name} photo={pictureOf(p, colourOf(p))} sizes="(min-width: 1024px) 320px, 58vw" /> : <div className="photo no-piece"><span>No {name}</span></div>}
+            {p ? <Photo alt={`${p.name} in ${colourOf(p).toLowerCase()}`} label={p.name} photo={pictureOf(p, colourOf(p))} sizes={slot.key === "top" ? "(min-width: 1024px) 42vw, 58vw" : "(min-width: 1024px) 21vw, 58vw"} /> : <div className="photo no-piece"><span>No {name}</span></div>}
           </div>
         ))}
       </div>

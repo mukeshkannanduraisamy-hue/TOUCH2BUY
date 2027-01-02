@@ -21,7 +21,7 @@ const mail = async (to) => (await fetch(`http://localhost:4193/_last?to=${encode
     p.on("console", (m) => { if (m.type() === "error" && !/Failed to (load resource|fetch)/.test(m.text())) ok(`no console error at ${p.url()}`, false, m.text().slice(0, 300)); });
     await p.goto(BASE + "/help"); await p.evaluate((w) => { localStorage.setItem("t2b-loader", String(Date.now())); if (w) localStorage.setItem("wishlist", JSON.stringify(w)); }, wishes); await p.goto(BASE + path); return p;
   };
-  const signIn = async (p, email) => { await p.goto(BASE + "/account"); await p.fill("#sign-email", email); await p.click("text=Send me a code"); await p.waitForSelector("#sign-code"); await p.fill("#sign-code", (await mail(email)).subject.slice(0, 6)); await p.click(".sign-in button.btn"); await p.waitForSelector(".account"); };
+  const signIn = async (p, email) => { await p.goto(BASE + "/account"); await p.fill("#sign-email", email); await p.click("text=Send me a code"); /* account-check.js, which may run beside this, switches the emails off for a moment */ if (!(await p.waitForSelector("#sign-code", { timeout: 3000 }).catch(() => null))) await p.click("text=Send me a code"); await p.waitForSelector("#sign-code"); await p.fill("#sign-code", (await mail(email)).subject.slice(0, 6)); await p.click(".sign-in button.btn"); await p.waitForSelector(".account"); };
   const inDb = async (email) => (await pool.query("select product_id from wishes w join customers c on c.id = w.customer_id where email = $1 order by added_at, product_id", [email])).rows.map((r) => r.product_id);
   const here = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("wishlist") ?? "[]"));
   /** Waits for what should become true, and gives the last answer when it does not */

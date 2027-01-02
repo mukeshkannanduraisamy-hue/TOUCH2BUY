@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { bagStore, orderStore, useDeviceStore, wishStore } from "@/lib/device-store";
 import { plural } from "@/lib/format";
-import { Icon } from "./Icon";
 import type { IconName } from "./icons";
+import { Row } from "./Row";
 
 /** What is kept on this device, for someone who is not signed in. */
 export function AccountView() {
@@ -18,9 +17,5 @@ export function AccountView() {
     ["rotate-ccw", "Returns and exchanges", "How to send something back", "/returns"],
     ["circle-help", "Help", "Delivery, payment, sizes and contact", "/help"],
   ];
-  return (
-      <ul className="rows">{rows.map(([icon, title, note, href]) => (
-        <li key={title}><Link href={href}><Icon name={icon} /><span><b>{title}</b><span className="note">{note}</span></span><Icon name="chevron-right" /></Link></li>
-      ))}</ul>
-  );
+  return <ul className="rows is-wide">{rows.map(([icon, title, note, href]) => <Row key={title} icon={icon} title={title} note={note} href={href} />)}</ul>;
 }

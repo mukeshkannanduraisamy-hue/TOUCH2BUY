@@ -6,8 +6,8 @@ import type { Product, ProductPhoto } from "./types.ts";
 
 /* The cloths the home page tells about: what is true of the cloth itself, not of one product. */
 const CLOTHS: { fabric: Kind; says: string; face: [id: string, colour: string, picture: number] }[] = [
-  { fabric: "Silk", says: "Holds a pleat, and catches the light on every fold. Made for the days people take photos.", face: ["p05", "Maroon", 2] },
-  { fabric: "Cotton", says: "Lets air through when it is hot, and gets softer with every wash. Prints and checks sit best on it.", face: ["p01", "Indigo", 2] },
+  { fabric: "Silk", says: "Holds a pleat, and catches the light on every fold. Made for the days people take photos.", face: ["p05", "Mustard", 2] },
+  { fabric: "Cotton", says: "Lets air through when it is hot, and gets softer with every wash. Prints and checks sit best on it.", face: ["p06", "Rust", 2] },
   { fabric: "Linen", says: "Spun from flax. It dries fast and stays cool, and its creases are part of how it looks.", face: ["p14", "Olive", 1] },
 ];
 

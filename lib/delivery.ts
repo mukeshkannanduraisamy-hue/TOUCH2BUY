@@ -7,6 +7,8 @@ export type DeliveryResult =
   | { status: "not-served"; to: string }
   | { status: "ok"; to: string; by: string; day: number; cod: boolean };
 
+export const PINCODE = /^[1-9]\d{5}$/;
+
 const DAY = 86_400_000;
 
 /** There are no Sunday deliveries. */
@@ -16,7 +18,7 @@ export function deliveryDay(now: number, days: number) {
 }
 
 export function checkPincode(pincode: string, orderValue: number, now = Date.now()): DeliveryResult {
-  if (!/^[1-9]\d{5}$/.test(pincode)) return { status: "invalid" };
+  if (!PINCODE.test(pincode)) return { status: "invalid" };
   const place = delivery.places[pincode.slice(0, 3)];
   const to = place ? `${place} ${pincode}` : pincode;
   const days = delivery.zoneDays[pincode[0]];

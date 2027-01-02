@@ -7,13 +7,15 @@ import { getProducts } from "@/lib/catalogue";
 import { store } from "@/lib/config";
 import { departmentsIn } from "@/lib/departments";
 import { inr } from "@/lib/format";
+import { known } from "@/lib/unwritten";
 
 export const metadata: Metadata = { title: "Help" };
 
 export default async function HelpPage() {
   /* The page must open even when the products cannot be read. */
   const guides = departmentsIn(await getProducts().catch(() => [])).map((d) => d.name);
-  const b = store.business;
+  const b = store.business, name = known(b.name), address = known(b.address);
+  const contact = ([["Phone", known(b.phone)], ["Email", known(b.email)], ["Address", name && address && `${name}, ${address.join(", ")}`], ["Grievance officer", known(b.grievance)?.join(". ")]] as const).filter(([, says]) => says);
   return (
     <>
       <h1>Help</h1>
@@ -32,7 +34,8 @@ export default async function HelpPage() {
         <Question q="My payment went through, but the order did not"><p>Open the order page again after a minute. It changes as soon as the bank confirms. If the items sold out before the payment reached us, we send the full amount back to the account you paid from.</p></Question>
       </section>
       <section id="contact"><h2>Contact us</h2>
-        <dl className="info-dl"><div><dt>Phone</dt><dd>{b.phone}</dd></div><div><dt>Email</dt><dd>{b.email}</dd></div><div><dt>Address</dt><dd>{b.name}, {b.address.join(", ")}</dd></div><div><dt>Grievance officer</dt><dd>{b.grievance.join(". ")}</dd></div></dl>
+        {contact.length > 0 && <dl className="info-dl">{contact.map(([what, says]) => <div key={what}><dt>{what}</dt><dd>{says}</dd></div>)}</dl>}
+        {contact.length < 4 && <p className="later">{contact.length ? "The rest of our contact details are" : "Our phone number, email address and postal address are"} added here before the shop opens.</p>}
       </section>
     </>
   );

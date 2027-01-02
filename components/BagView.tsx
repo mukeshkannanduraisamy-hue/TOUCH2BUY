@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { store } from "@/lib/config";
+import { PINCODE } from "@/lib/delivery";
 import { orderStore, pinStore, sameLine, setQty, useDeviceStore, wishStore } from "@/lib/device-store";
 import { wishesChanged } from "@/lib/wish-sync";
 import { inr, plural, sizeText } from "@/lib/format";
-import type { QuoteLine } from "@/lib/pricing";
+import type { Quote, QuoteLine } from "@/lib/pricing";
 import { useQuote } from "@/lib/use-quote";
 import { stickyColumn } from "@/lib/sticky-column";
 import { Photo, Price } from "./bits";
@@ -16,7 +17,8 @@ import { Recent } from "./Recent";
 import { CouponBox, FreeDeliveryHint, Notes, Totals } from "./Summary";
 import { useStore } from "./StoreProvider";
 
-export function BagView() {
+/** `ideas`: what to show under an empty bag. */
+export function BagView({ ideas }: { ideas: React.ReactNode }) {
   const pincode = useDeviceStore(pinStore);
   const { hydrated, lines, code, quote: q, notes, failed, pending, reload } = useQuote(pincode);
   const lastOrder = useDeviceStore(orderStore);
@@ -24,7 +26,7 @@ export function BagView() {
   const pieces = lines.reduce((a, l) => a + l.qty, 0);
   const head = <h1 ref={heading} tabIndex={-1}>Bag</h1>;
 
-  if (hydrated && !lines.length) return <>{head}<Notes notes={notes} /><div className="empty"><p>Your bag is empty.</p>{lastOrder && <p>Your last order was <Link className="link" href={`/order/${lastOrder}`}>{lastOrder}</Link>.</p>}<Link className="btn" href="/shop">See all products</Link></div><Recent /></>;
+  if (hydrated && !lines.length) return <>{head}<Notes notes={notes} /><div className="empty"><p>Your bag is empty</p>{lastOrder && <p>Your last order was <Link className="link" href={`/order/${lastOrder}`}>{lastOrder}</Link>.</p>}<Link className="btn" href="/shop">See all products</Link></div><Recent />{ideas}</>;
   if (failed && !q) return <>{head}<div className="empty" role="alert"><p>Your bag did not load. Everything in it is safe.</p><button className="btn" type="button" onClick={reload}>Try again</button></div></>;
   if (!q) return <>{head}<BagSkeleton /></>;
 
@@ -49,9 +51,9 @@ export function BagView() {
           <Saved lines={shown} quote={q} />
           <FreeDeliveryHint quote={q} />
           <CouponBox quote={q} code={code} pending={pending} />
+          <BagPinCheck pincode={pincode} quote={q} pending={pending} />
           <div className="only-desktop">{action}</div>
           <ul className="short">
-            {q.delivery?.status === "ok" && <li><Icon name="truck" /><span>Delivery by {q.delivery.by} to {q.delivery.to}</span></li>}
             <li><Icon name="rotate-ccw" /><span>Return or exchange within {store.returnDays} days of delivery</span></li>
           </ul>
         </div></div>
@@ -96,6 +98,33 @@ function Line({ line: l, asked, after }: { line: QuoteLine; asked: number; after
 function Saved({ lines, quote: q }: { lines: QuoteLine[]; quote: { coupon: { discount: number } | null } }) {
   const saved = lines.reduce((a, l) => a + ((l.mrp ?? l.price) - l.price) * l.qty, 0) + (q.coupon?.discount ?? 0);
   return saved > 0 ? <p className="saving">You save {inr(saved)} on this order</p> : null;
+}
+
+/** The pincode is kept on the device, and the bag is priced again with it. So the date and Cash on Delivery are about the whole bag, not about one item. */
+function BagPinCheck({ pincode, quote: q, pending }: { pincode: string; quote: Quote; pending: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [state, setState] = useState<"kept" | "typing" | "wrong">("kept");
+  const d = state === "kept" ? q.delivery : null;
+  useEffect(() => { if (input.current && !input.current.value) input.current.value = pincode; }, [pincode]);
+  const check = () => {
+    const pin = input.current?.value.trim() ?? "";
+    if (!PINCODE.test(pin)) return setState("wrong");
+    setState("kept"); pinStore.set(pin);
+  };
+  return (
+    <form className="pin-bag" noValidate onSubmit={(e) => { e.preventDefault(); check(); }}>
+      <label htmlFor="bag-pincode">Check delivery date</label>
+      <div className="pin-row">
+        <input ref={input} id="bag-pincode" name="pincode" defaultValue={pincode} inputMode="numeric" autoComplete="postal-code" maxLength={6} placeholder="6-digit pincode" aria-describedby="bag-pin-result" aria-invalid={state === "wrong"} onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, ""); setState("typing"); }} />
+        <button className="btn btn-line" type="submit" aria-busy={pending}>Check</button>
+      </div>
+      <div id="bag-pin-result" role="status" aria-busy={pending}>
+        {state === "wrong" && <p className="error"><Icon name="circle-alert" />Enter a 6-digit pincode, such as 600001</p>}
+        {d?.status === "not-served" && <p><b>Not delivered here yet</b><br />We do not reach {d.to}. Try another pincode.</p>}
+        {d?.status === "ok" && <p><b>Delivery by {d.by}</b> to {d.to}<br />{q.codBlocked ? "Cash on Delivery not available for this order" : "Cash on Delivery available"}</p>}
+      </div>
+    </form>
+  );
 }
 
 function BagSkeleton() {

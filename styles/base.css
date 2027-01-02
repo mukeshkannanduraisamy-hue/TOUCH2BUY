@@ -33,6 +33,8 @@ main:focus, h1:focus { outline: none; }
 .wrap { max-width: 1440px; margin-inline: auto; padding-inline: var(--margin); }
 .section { padding-block: calc(var(--section) / 2); }
 .lead { font-size: var(--text-l); line-height: 32px; max-width: 60ch; }
+/* What is still to be written by the owner */
+.later { padding-left: var(--s2); border-left: 2px solid var(--blush); color: var(--ink-secondary); max-width: 64ch; }
 .note, .sample, .count { font-size: var(--text-s); line-height: 24px; color: var(--ink-secondary); }
 .head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s1) var(--s3); margin-bottom: var(--s3); }
 .link { color: var(--rani); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
@@ -176,6 +178,9 @@ html[data-stage="Rani"]:not([data-solid]) .header .tap em { background: var(--wh
 .dots label .dot { pointer-events: none; }
 .dots :checked + .dot { outline: 1.5px solid var(--ink); outline-offset: 3px; }
 .dots :focus-visible + .dot { outline: 2px solid var(--rani); outline-offset: 3px; }
+/* Sold out: fainter, and struck through */
+.dots label.is-out .dot { opacity: 0.45; position: relative; }
+.dots label.is-out .dot::after { content: ""; position: absolute; inset: -1px; background: var(--struck); border-radius: inherit; }
 @media (hover: hover) and (pointer: fine) { .dots:not(.dots-one) { margin: -4px 0 -4px -8px; } .dots label { width: 32px; height: 32px; } }
 .photo.is-new { animation: fade 160ms ease-out; }
 /* A snippet of the cloth, cut like the logo */
@@ -281,7 +286,7 @@ tbody .note { font-weight: 400; }
 /* Phones have the Categories tab, so the footer needs only one link to them */
 .foot-shop { display: none; }
 .foot-nav-shop .link { display: inline-flex; align-items: center; min-height: 44px; }
-@media (min-width: 1024px) { .foot-shop { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gutter); } }
+@media (min-width: 1024px) { .foot-shop { display: block; } }
 .foot-id { grid-column: 1 / -1; display: grid; gap: var(--s2); overflow-wrap: anywhere; align-content: start; }
 .footer h2 { font: 600 var(--text-m)/24px var(--font-body); margin-bottom: var(--s1); }
 .footer li :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
@@ -328,6 +333,13 @@ tbody .note { font-weight: 400; }
   .header .logo svg { width: 232px; }
   .tools { justify-self: end; margin-left: 0; }
   .nav { grid-column: 1 / -1; }
+  /* While someone reads on, the row of departments folds away under the one above it. Not while it is used, or its panel is open. */
+  .header { --hid: 0px; pointer-events: none; }
+  .header-in > * { pointer-events: auto; }
+  .header::before { bottom: var(--hid); transition: opacity 240ms ease-out, translate 320ms var(--glide), bottom 260ms var(--glide); }
+  .nav { transition: translate 260ms var(--glide), opacity 160ms ease-out, visibility 260ms; }
+  html[data-less] .header:not(:focus-within, :has([aria-expanded="true"])) { --hid: 44px; }
+  html[data-less] .header:not(:focus-within, :has([aria-expanded="true"])) .nav { translate: 0 -24px; opacity: 0; visibility: hidden; }
   .nav-row { position: relative; display: flex; justify-content: center; gap: clamp(14px, 2.1vw, 34px); }
   .nav-row > :is(a, button) { line-height: 43px; white-space: nowrap; display: inline-flex; align-items: center; font-weight: 500; }
   .nav-row > button .icon { width: 14px; height: 14px; margin-left: 4px; stroke-width: 1.75; transition: rotate var(--ease); }
@@ -355,7 +367,7 @@ tbody .note { font-weight: 400; }
   /* Under the bag it went into */
   .toast.has-item { inset: calc(var(--header) + var(--s1)) max(var(--margin), (100vw - 1600px) / 2 + var(--margin)) auto auto; width: 336px; }
   .footer { padding-top: var(--s12); }
-  .foot-grid { grid-template-columns: 4fr 2fr 3fr 4fr; }
+  .foot-grid { grid-template-columns: 1fr 1fr 1fr 1.4fr; }
   .foot-id { grid-column: auto; }
   .footer li :is(a, button) { min-height: 32px; }
 }

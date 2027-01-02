@@ -10,12 +10,12 @@ import { accountWishes } from "@/lib/wish-sync";
 import { ProductCard } from "./ProductCard";
 import { WishSync } from "./WishSync";
 
-/** `accounts`: signing in is open. */
-export function WishlistView({ accounts }: { accounts: boolean }) {
-  return <><WishSync /><Saved accounts={accounts} /></>;
+/** `accounts`: signing in is open. `ideas`: what to show under an empty wishlist. */
+export function WishlistView({ accounts, ideas }: { accounts: boolean; ideas: React.ReactNode }) {
+  return <><WishSync /><Saved accounts={accounts} ideas={ideas} /></>;
 }
 
-function Saved({ accounts }: { accounts: boolean }) {
+function Saved({ accounts, ideas }: { accounts: boolean; ideas: React.ReactNode }) {
   const inAccount = useDeviceStore(accountWishes) !== null;
   const saved = useDeviceStore(wishStore);
   const hydrated = useHydrated();
@@ -32,13 +32,15 @@ function Saved({ accounts }: { accounts: boolean }) {
     return () => { live = false; };
   }, [hydrated, known, saved, tries]);
 
-  if (hydrated && !saved.length) return (
+  if (hydrated && !saved.length) return (<>
     <div className="empty">
-      <p>Nothing saved yet. Tap the heart on anything you like and it will be kept here, {inAccount ? "in your account" : "on this device"}.</p>
+      <p>Nothing saved yet</p>
+      <p>Tap the heart on anything you like and it will be kept here, {inAccount ? "in your account" : "on this device"}.</p>
       {accounts && !inAccount && <p>Saved something while signed in? <Link className="link" href="/account">Sign in</Link> to see it here.</p>}
       <Link className="btn" href="/shop">See all products</Link>
     </div>
-  );
+    {ideas}
+  </>);
   if (failed) return (
     <div className="empty" role="alert">
       <p>Your wishlist did not load. The things you saved are safe.</p>

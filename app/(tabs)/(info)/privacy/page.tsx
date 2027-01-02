@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Later } from "@/components/Later";
 import { store } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Privacy" };
@@ -26,7 +27,8 @@ export default function PrivacyPage() {
         <p>With each order and each sign-in code we keep a code made from your internet connection, to stop anyone placing large numbers of orders they never pay for, or asking for codes again and again. The internet address itself is not stored, and the code cannot be turned back into it.</p>
       </section>
       <section><h2>How long we keep it, and your choices</h2>
-        <p>[How long order records are kept, and how customers can ask to see, correct or delete their details.] For anything about your data, <Link className="link" href="/help#contact">contact {store.name}</Link>.</p>
+        <Later>how long order records are kept, and how you can see, correct or delete your details</Later>
+        <p>For anything about your data, <Link className="link" href="/help#contact">contact {store.name}</Link>.</p>
       </section>
     </>
   );

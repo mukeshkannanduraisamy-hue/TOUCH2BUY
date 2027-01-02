@@ -17,7 +17,7 @@ The samples are added by themselves, and only there.
 ## 2. What only you can supply
 
 - Photos of the real products, and their names, prices, sizes and stock. They are entered in the office. `ASSET_GUIDE.md` says how the photos should be.
-- Registered name, address, phone, email, GSTIN and grievance officer, in `lib/config.ts`, and the sentences in [brackets] on About, Shipping, Returns, Privacy and Terms. The office's Settings page lists what is missing.
+- Registered name, address, phone, email, GSTIN and grievance officer, in `lib/config.ts`, and the sentences in [brackets] in the code of About, Shipping, Returns, Privacy and Terms. Shoppers never see the brackets: until they are filled in, each page says what it will say before the shop opens. The office's Settings page lists what is missing.
 - An accountant's word on the GST rates, and a lawyer's on the policy pages.
 - Razorpay: the business check, then `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`. Until then checkout offers Cash on Delivery only.
 - A web address of your own. It is also needed before emails can go to customers: Resend checks that the address is yours.

@@ -15,6 +15,7 @@ import { inr, reviewCount, sizeText, slugify, totalStock } from "@/lib/format";
 import { canBuild, outfitHref, slots } from "@/lib/outfit";
 import { picturesOf } from "@/lib/pictures";
 import { similarTo } from "@/lib/similar";
+import { known } from "@/lib/unwritten";
 import type { Product, ReviewSummary } from "@/lib/types";
 import ProductSkeleton from "./skeleton";
 
@@ -78,6 +79,9 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
   const look = picked.length ? picked : products.filter((x) => x.id !== p.id && GOES_WITH[p.category]?.includes(x.category) && totalStock(x) > 0).slice(0, 3);
   const more = similarTo(products.filter((x) => !look.includes(x)), [p], 4);
   const department = departmentsIn(products).length > 1 ? departmentOf(p.category) : undefined;
+  /* The first sentence is set large, the rest to be read */
+  const [, lead, rest] = (about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`).match(/^([^]+?[.!?])(?:\s+([^]+))?$/) ?? ["", about.description];
+  const maker = known(store.business.manufacturer);
   const tryOut = canBuild(slots(products)) && outfitHref(p);
 
   return (
@@ -86,8 +90,8 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
       <div className="wrap"><nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li><li><Link href={department ? departmentHref(department) : "/shop"}>{department?.name ?? "Clothing"}</Link></li><li><Link href={`/shop?category=${slugify(p.category)}`}>{p.category}</Link></li><li aria-current="page">{p.name}</li></ol></nav></div>
       <ProductView product={p} rating={reviews} care={about.care ?? CARE_FOR[p.category] ?? CARE[p.fabric] ?? DRY_CLEAN} cloth={!CARE_FOR[p.category]}>
         <section className="wrap facts" aria-label="Product information">
-          <div><h2 className="sr">Description</h2><p>{about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
-          <div><h2>Details</h2><dl>{p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Style code</dt><dd>{p.sample && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
+          <div><h2 className="sr">Description</h2><p className="facts-lead">{lead}</p>{rest && <p>{rest}</p>}</div>
+          <div><h2>Details</h2><dl>{p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Style code</dt><dd>{p.sample && "SAMPLE-"}{p.id.toUpperCase()}</dd>{maker && <><dt>Made by</dt><dd>{maker}</dd></>}</dl></div>
           <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
         </section>
       </ProductView>

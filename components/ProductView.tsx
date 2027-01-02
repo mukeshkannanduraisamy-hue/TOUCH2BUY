@@ -130,7 +130,7 @@ function Gallery({ product: p, colour }: { product: Product; colour: string }) {
     return () => eye.disconnect();
   }, []);
   return (
-    <div className="gallery-box">
+    <div ref={stickyColumn} className="gallery-box">
       <div ref={row} className="gallery" tabIndex={0} role="region" aria-label="Product photos">
         {shots.map((s, i) => "src" in s
           ? <button key={s.src} type="button" className="shot" data-shot={i} aria-label={`Open photo ${i + 1} full screen`} onClick={() => setOpen(i)} onPointerMove={lens}>{i === 0

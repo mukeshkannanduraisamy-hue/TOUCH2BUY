@@ -1,5 +1,34 @@
 # Test report
 
+## 2 January 2027: the review of every page
+
+Chromium only, built for production. Not on the live site yet. The tables further down are from the day before.
+
+| What | Checks | Failed |
+|---|---|---|
+| The new set `review`: no [brackets], "Add to Bag" on the first screen of a laptop, the header that folds away, the outfit page, empty pages, repeated photos | 134 | 0 |
+| Layout, four sets, ten widths | 2,248 | 0 |
+| Home 180, first screen 44, cards 56, list 46, product 32, departments 66, menu 72, introduction 31, extras 43, finds 19, states 15, quick view 28 and 37, search 27, reading 65 | 761 | 0 |
+| Bag 41, Cash on Delivery 54, online payment 42, account 44, wishlist 14 | 195 | 0 |
+| Office: orders 48, people 20, goods 34, money 777, phone 19, team 68 | 966 | 0 |
+| Against the database itself: orders 86, payments 19, team 84. A shop that starts with nothing: 183 | 372 | 0 |
+
+- After the last change, the width of two boxes on the outfit page, these were run again: review, the four layout sets, quick view, finds and reading. The others ran just before it.
+- The wishlist set stopped once while it ran beside the account set, which switches the emails off for a moment. The test now asks for the code a second time. The shop was not at fault.
+
+Speed, measured like the table below, this version on the test computer and the live version over the internet. That flatters the new one a little.
+
+| Page | Main picture appears | Live version |
+|---|---|---|
+| Home | 1.4 s | 1.5 s |
+| Product list | 1.2 s | 2.3 s |
+| Categories | 1.2 s | 2.3 s |
+| Product | 1.3 s | not measured again |
+
+Known and left: at exactly 1024 x 768 the two buttons to buy lie just under the first screen of a product with a long name.
+
+# The new brand, 1 January 2027
+
 1 January 2027, the new brand, on the finished code, built for production. Chromium only. This version is not on the live site yet.
 
 ## Results
