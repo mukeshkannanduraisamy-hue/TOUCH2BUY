@@ -2,21 +2,22 @@
 
 ## 2 January 2027: a review of every page, for the version that is live
 
-Commit `cb86635`. **Not on the live site yet:** that waits for the owner. It is the live version (`6b9a940`) with the faults repaired that were found when every page was looked at on a computer, a laptop, a tablet and a phone.
+Commit `cb86635`. **This is what the live site shows now.** It is the version that was live before (`6b9a940`) with the faults repaired that were found when every page was looked at on a computer, a laptop, a tablet and a phone.
 
 - No text in [brackets] for shoppers. Each page says in a sentence what is added before the shop opens.
 - "Add to Bag" on the first screen of a laptop. Photos that stay beside a long column of choices.
 - On computers the row of departments folds away while someone reads on, and is back at the first move up.
 - "Build an outfit" on one screen of a laptop. Empty bag, empty wishlist and missing pages show four pieces that are in stock.
 - The home page no longer repeats its photos, apart from two. Categories stand level.
-- Lists and categories show their first photos sooner: about 1.2 s instead of 2.3 s on a slow phone.
+- First photos on a slow phone, measured on the live site before and after: categories 1.3 s instead of 2.3 s, product list 1.9 s (1.7 to 2.1 s) instead of 2.3 s, home page 1.5 s as before. The 1.2 s for the product list in that version's `docs/TEST_REPORT.md` was measured on the test computer and is not reached over the internet.
+- All browsing checks were run again on the live site. One check of the message strip failed once, because the next message came before the test pressed pause, and passed twice after that.
 - It now has the fixes made on this branch that it lacked: the pincode check in the bag, the coupon fixes in the checkout, crossed-out colours that are sold out.
 - That version has its own full list in its `docs/CHANGELOG.md` and its results in `docs/TEST_REPORT.md`.
 - Joined without changing another file here: this branch has other photos and another first screen. **The layout repairs are not in the version with the real photographs.**
 
 ## 2 January 2027: no letter on the saree in the first screen
 
-Commit `6b9a940`. **This is what the live site shows now.** It is the version below with this one repair, asked for by the owner.
+Commit `6b9a940`. Live for a part of 2 January 2027, until the version above. It is the version below with this one repair, asked for by the owner.
 
 - In the first screen the first letters of the product name and the price lay on the cloth on computers of 1024 to 1440 pixels. In maroon they could hardly be read. On phones of 390 and 430 pixels a last letter touched the sleeve.
 - She now stands a little further from the words, and the words take a little less width. On small laptops the headline is up to 8 % smaller to make room.
