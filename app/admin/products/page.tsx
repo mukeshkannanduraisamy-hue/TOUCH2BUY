@@ -5,7 +5,7 @@ import { Pages } from "@/components/Pages";
 import { Filters } from "@/components/office/Filters";
 import { hrefWith, Office, one, PageHead, pageOf, pick } from "@/components/office/Office";
 import { ProductTable } from "@/components/office/ProductTable";
-import { drawnIn } from "@/lib/catalogue";
+import { sampleIn } from "@/lib/catalogue";
 import { CATEGORIES } from "@/lib/config";
 import { plural } from "@/lib/format";
 import { PAGE, PRODUCT_SHOW, PRODUCT_SORT, productList } from "@/lib/office";
@@ -19,7 +19,7 @@ export default function ProductsPage({ searchParams }: PageProps<"/admin/product
     const p = await searchParams;
     const q = one(p.q), category = pick(KINDS, p.category), shows = PRODUCT_SHOW.filter((x) => x.key !== "nocost" || may("money")), show = pick(shows, p.show), sort = pick(PRODUCT_SORT, p.sort), page = pageOf(p.page);
     const { rows, total } = await productList(db, { q, category, show, sort, page });
-    const products = rows.map((r) => ({ ...r, picture: r.photo ? { src: `/photos/${r.photo}`, alt: "" } : pictureOf({ id: r.id, name: r.name, category: r.category, drawn: drawnIn(r.id) }, r.firstColour) }));
+    const products = rows.map((r) => ({ ...r, picture: r.photo ? { src: `/photos/${r.photo}`, alt: "" } : pictureOf({ id: r.id, name: r.name, sample: sampleIn(r.id) }, r.firstColour) }));
     return (
       <>
         <PageHead title="Products" note={plural(total, "product", "products")}><Link className="btn" href="/admin/products/new"><Icon name="plus" />Add a product</Link></PageHead>

@@ -18,7 +18,7 @@ export type Hanging = { key: string; tag: string; from: number; to: number; dot:
 
 /** Only sarees that are still sold can be picked. */
 export const sareeRail = (products: Product[]): Hanging[] => RAIL.flatMap(([id, colour, tag, from, to, dot]) => {
-  const p = products.find((x) => x.id === id && x.drawn && x.colours.includes(colour));
+  const p = products.find((x) => x.id === id && x.sample && x.colours.includes(colour));
   const shade = colour.toLowerCase();
   return p ? [{ key: `${id}-${shade}`, tag, from, to, dot, href: productHref(p, colour), label: `${p.name}, ${shade}, ${inr(p.price)}`, price: inr(p.price) }] : [];
 });

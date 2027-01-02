@@ -14,14 +14,14 @@ import type { HomeReview, Product, ProductPhoto, ReviewSummary } from "./types.t
 
 /* The only place pages get product data from. Without a database, it is the sample data. */
 
-const drawn = new Map(sample.products.map((p) => [p.id, p.colours]));
-/** The colours scripts/draw-samples.ts drew this product in. */
-export const drawnIn = (id: string) => drawn.get(id);
+const samples = new Map(sample.products.map((p) => [p.id, p.colours]));
+/** The colours of a sample product, which have pictures. Undefined for a real one. */
+export const sampleIn = (id: string) => samples.get(id);
 /** Adds what is not in the product's own row. The made-up reviews of a sample product are gone as soon as it has a real one. */
 function complete(list: Product[], real?: Awaited<ReturnType<typeof ratings>>) {
   return list.map((p): Product => {
     const own = real?.get(p.id);
-    return { ...p, drawn: drawnIn(p.id), ...(own ? { rating: { ...own, sample: false } } : sample.reviews[p.id] && { rating: { ...rate(p.id), sample: true } }) };
+    return { ...p, sample: sampleIn(p.id), ...(own ? { rating: { ...own, sample: false } } : sample.reviews[p.id] && { rating: { ...rate(p.id), sample: true } }) };
   });
 }
 
@@ -85,7 +85,7 @@ export async function getAbout(id: string): Promise<{ description: string | null
 export async function orderPictures(items: { productId: string; name: string; colour: string }[]): Promise<(ProductPhoto | undefined)[]> {
   const ids = [...new Set(items.map((i) => i.productId))];
   const own = db && ids.length ? await db.select({ id: photos.id, productId: photos.productId, colour: photos.colour }).from(photos).where(inArray(photos.productId, ids)).orderBy(photos.place, photos.id) : [];
-  return items.map((i) => pictureOf({ id: i.productId, name: i.name, category: "", drawn: drawnIn(i.productId), photos: own.filter((x) => x.productId === i.productId).map((x) => ({ src: `/photos/${x.id}`, alt: `${i.name} in ${i.colour.toLowerCase()}`, ...(x.colour && { colour: x.colour }) })) }, i.colour));
+  return items.map((i) => pictureOf({ id: i.productId, name: i.name, sample: sampleIn(i.productId), photos: own.filter((x) => x.productId === i.productId).map((x) => ({ src: `/photos/${x.id}`, alt: `${i.name} in ${i.colour.toLowerCase()}`, ...(x.colour && { colour: x.colour }) })) }, i.colour));
 }
 
 /** Reviews by people who bought it. Without any, a sample product has its made-up ones, which say that they are samples. */

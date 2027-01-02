@@ -184,6 +184,8 @@ html[data-stage="Rani"]:not([data-solid]) .header .tap em { background: var(--wh
 .dot-beige { background: var(--dot-beige); } .dot-mustard { background: var(--dot-mustard); } .dot-rust { background: var(--dot-rust); }
 .dot-rose { background: var(--dot-rose); } .dot-maroon { background: var(--dot-maroon); } .dot-olive { background: var(--dot-olive); }
 .dot-sage { background: var(--dot-sage); } .dot-teal { background: var(--dot-teal); } .dot-indigo { background: var(--dot-indigo); }
+.dot-grey { background: var(--dot-grey); } .dot-red { background: var(--dot-red); } .dot-green { background: var(--dot-green); } .dot-blue { background: var(--dot-blue); }
+.dot-lilac { background: var(--dot-lilac); } .dot-gold { background: var(--dot-gold); } .dot-silver { background: var(--dot-silver); }
 
 /* A small product row: thumbnail, name and price, quick add */
 .row-item { position: relative; display: grid; grid-template-columns: 1fr auto; gap: var(--s2); align-items: center; border-bottom: 1px solid var(--line); padding-block: var(--s2); }

@@ -20,7 +20,7 @@ export default async function AboutPage() {
       </section>
       {parts.length > 0 && <section><h2>What we sell</h2>
         <ul className="about-parts">{parts.map((d) => <li key={d.name}><Link className="link" href={d.href}>{d.title}</Link><p>{d.categories.map((c) => c.name.replace(/^(Men|Kids)’s? /, "")).join(", ").replace(/^./, (l) => l.toUpperCase())}. From {d.from}.</p></li>)}</ul>
-        {products.some((p) => p.drawn) && <p className="note">This is a test store. The products, pictures, prices and reviews are samples until the real ones take their place.</p>}
+        {products.some((p) => p.sample) && <p className="note">This is a test store. The products, pictures, prices and reviews are samples until the real ones take their place.</p>}
       </section>}
       <section><h2>How we work</h2>
         <ul className="about-ways">

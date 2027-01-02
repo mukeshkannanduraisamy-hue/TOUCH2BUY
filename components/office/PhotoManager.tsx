@@ -33,11 +33,11 @@ async function prepare(file: File): Promise<Blob> {
 
 type Photo = { id: number; colour: string | null };
 
-export function PhotoManager({ productId, name, colours, photos, drawn }: { productId: string; name: string; colours: string[]; photos: Photo[]; drawn: string[] }) {
+export function PhotoManager({ productId, name, colours, photos, sampled }: { productId: string; name: string; colours: string[]; photos: Photo[]; sampled: string[] }) {
   const { say } = useStore();
   const [busy, setBusy] = useState<{ colour: string | null; done: number; of: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const sketched = drawn.some((c) => colours.includes(c) && !photos.some((p) => p.colour === c || p.colour === null));
+  const sketched = sampled.some((c) => colours.includes(c) && !photos.some((p) => p.colour === c || p.colour === null));
   const rest = [...new Set(photos.map((p) => p.colour).filter((c): c is string => c !== null && !colours.includes(c)))];
 
   async function add(colour: string | null, files: File[]) {
@@ -61,7 +61,7 @@ export function PhotoManager({ productId, name, colours, photos, drawn }: { prod
 
   return (
     <>
-      <p className="note">The first photo of a colour is the one on cards, the second appears when someone points at a card. We keep the middle of each photo, at 3:4. Use only photos you took or have the right to use.{sketched && " Colours without a photo show a sample drawing."}</p>
+      <p className="note">The first photo of a colour is the one on cards, the second appears when someone points at a card. We keep the middle of each photo, at 3:4. Use only photos you took or have the right to use.{sketched && " Colours without a photo show a sample picture."}</p>
       <Problem>{problem}</Problem>
       <div className="photo-groups">{[...colours, ...rest, null].map((colour) => {
         const mine = photos.filter((p) => p.colour === colour);

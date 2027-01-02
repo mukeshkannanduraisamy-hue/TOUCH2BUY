@@ -105,7 +105,6 @@
 .spot { position: absolute; margin: -22px; }
 .spot i { width: 30px; height: 30px; border-width: 9px; }
 .spot span { top: 44px; width: 184px; margin-left: -92px; }
-.spot[data-spot="p30"] span { top: auto; bottom: 44px; }
 .spot:focus-visible { z-index: 2; }
 .spot:focus-visible span { opacity: 1; visibility: visible; }
 .featured .actions { align-items: center; }
@@ -281,6 +280,6 @@
   .spot:hover { z-index: 2; }
   .spot:hover span { opacity: 1; visibility: visible; }
   /* The list and the photo point at each other. */
-  .featured:has([data-row="p25"]:hover) [data-spot="p25"] i, .featured:has([data-row="p15"]:hover) [data-spot="p15"] i, .featured:has([data-row="p30"]:hover) [data-spot="p30"] i, .spot:hover i { background: var(--ink); scale: 1.15; }
-  .featured:has([data-spot="p25"]:hover) [data-row="p25"] .row-text > span, .featured:has([data-spot="p15"]:hover) [data-row="p15"] .row-text > span, .featured:has([data-spot="p30"]:hover) [data-row="p30"] .row-text > span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .featured:has([data-row="p25"]:hover) [data-spot="p25"] i, .featured:has([data-row="p15"]:hover) [data-spot="p15"] i, .spot:hover i { background: var(--ink); scale: 1.15; }
+  .featured:has([data-spot="p25"]:hover) [data-row="p25"] .row-text > span, .featured:has([data-spot="p15"]:hover) [data-row="p15"] .row-text > span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 }

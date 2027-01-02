@@ -8,7 +8,7 @@ import { addDays, dayOf, startOf } from "@/lib/dates";
 import { plural } from "@/lib/format";
 import { productDetail } from "@/lib/office";
 import { soldSince } from "@/lib/reports";
-import { drawnIn } from "@/lib/catalogue";
+import { sampleIn } from "@/lib/catalogue";
 
 export const metadata: Metadata = { title: "Edit product" };
 const text = (n: number | null) => (n === null ? "" : String(n));
@@ -28,7 +28,7 @@ export default function EditProductPage({ params }: PageProps<"/admin/products/[
           <Link className="btn btn-line" href={`/admin/stock?q=${p.id}`}><Icon name="boxes" />Change stock</Link>
           {p.active && <Link className="btn btn-line" href={`/product/${p.slug}`}><Icon name="external-link" />See it in the shop</Link>}
         </PageHead>
-        <section className="office-part" aria-labelledby="photos"><h2 id="photos">Photos</h2><PhotoManager productId={p.id} name={p.name} colours={colours} photos={photos} drawn={drawnIn(p.id) ?? []} /></section>
+        <section className="office-part" aria-labelledby="photos"><h2 id="photos">Photos</h2><PhotoManager productId={p.id} name={p.name} colours={colours} photos={photos} sampled={sampleIn(p.id) ?? []} /></section>
         <section className="office-part" aria-labelledby="about"><h2 id="about">Details</h2>
           <ProductForm key={+p.updatedAt} id={p.id} sold={sold.get(id) ?? 0} start={{ name: p.name, category: p.category, fabric: p.fabric, brand: p.brand ?? "", hsn: p.hsn ?? "", price: text(p.price), mrp: text(p.mrp), ...(may("money") && { cost: text(p.cost) }), description: p.description ?? "", care: p.care ?? "", occasions: p.occasions, colours, sizes, active: p.active, isNew: p.newRank !== null, isBest: p.bestRank !== null }} />
         </section>

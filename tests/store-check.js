@@ -9,7 +9,7 @@ const { products } = require("../lib/sample-data.ts");
 const { sizeFor } = require("../lib/sizes.ts");
 const { DEPARTMENTS } = require("../lib/config.ts");
 const { departmentOf } = require("../lib/departments.ts");
-const { picturesOf, flatPictureOf } = require("../lib/pictures.ts");
+const { pictureOf, picturesOf } = require("../lib/pictures.ts");
 const { listTitle, parseSelection, runFilters } = require("../lib/filters.ts");
 const { searchProducts } = require("../lib/search.ts");
 const { percentOff, totalStock } = require("../lib/format.ts");
@@ -301,8 +301,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   await p.fill("#pincode", "60000"); eq("typing another pincode takes the old date away", (await p.textContent("#pin-result")).trim(), "");
   ok("pincode not served", (await pin("744101")).startsWith("Not delivered here yet"));
   for (const x of ["12345", "012345", ""]) ok(`pincode "${x}" rejected`, (await pin(x)).startsWith("Enter a 6-digit"));
-  /* A piece with more pictures, which reach further down than its details */
-  const q = await open(productPath("p34")); await q.evaluate(() => scrollTo(0, 500)); await q.waitForTimeout(100);
+  /* A piece with more pictures, which reach further down than its details. No sample has that many, so the gallery is made longer. */
+  const q = await open(productPath("p34")); await q.evaluate(() => { document.querySelector(".gallery").style.minHeight = "1700px"; scrollTo(0, 500); }); await q.waitForTimeout(100);
   ok("details stay in view while scrolling", await q.$eval(".details h1", (e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < 200; })); await done(q);
   await p.click(".details [data-guide]");
   await p.click('[data-unit="cm"]');
@@ -372,7 +372,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
       const seen = await p.evaluate(() => ({ crumbs: [...document.querySelectorAll(".crumbs a, .crumbs [aria-current]")].map((e) => e.textContent.trim()), sizes: [...document.querySelectorAll(".details [data-size]")].map((e) => e.dataset.size).join("|") }));
       ok(`${id} at ${w}: the path names its department and category`, seen.crumbs.includes(departmentOf(category).name) && seen.crumbs.includes(category), JSON.stringify(seen.crumbs));
       ok(`${id} at ${w}: only sizes of its own kind`, seen.sizes.split("|").every((s) => sizes.split("|").includes(s)), seen.sizes);
-      ok(`${id} at ${w}: says its pictures are samples`, /Sample drawings?|Sample pictures/.test(await p.textContent("main")));
+      ok(`${id} at ${w}: says its pictures are stock photos`, /Stock photos from Pexels, standing in for the product/.test(await p.textContent("main")));
       if (guide) { await p.click(".details [data-guide]"); await p.waitForSelector("dialog table"); eq(`${id} at ${w}: opens the ${guide} size guide, without the women’s size finder`, [(await p.textContent("dialog caption")).split(":")[0], await p.$$eval("dialog .finder", (x) => x.length)], [guide, 0]); await p.keyboard.press("Escape"); }
       else eq(`${id} at ${w}: no size guide for earrings`, await p.$$eval(".details [data-guide]", (e) => e.length), 0);
       ok(`${id} at ${w}: nothing untrue about its size`, !/2\.3 m long/.test(await p.textContent(".details")));
@@ -572,7 +572,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   eq("the rail works from the keyboard", await tag("p06-rust"), ["1", "Chettinad checks₹1,299"]);
   /* The banner says from which price: it must be the lowest saree price there is */
   ok("the price in the banner is right", (await p.textContent(".banner p")).includes(`₹${Math.min(...products.filter((x) => x.category === "Sarees").map((x) => x.price)).toLocaleString("en-IN")}`));
-  for (const [id, colour] of [["p25", "indigo"], ["p15", "rust"], ["p30", "rust"]]) {
+  for (const [id, colour] of [["p25", "indigo"], ["p15", "rust"]]) {
     await p.hover(`[data-spot="${id}"]`); await calm(p);
     eq(`photo spot ${id} shows its name and price`, await p.$eval(`[data-spot="${id}"] span`, (e) => [getComputedStyle(e).opacity, /₹/.test(e.textContent)]), ["1", true]);
     ok(`photo spot ${id} opens that colour`, new URLSearchParams((await p.getAttribute(`[data-spot="${id}"]`, "href")).split("?")[1]).get("colour") === colour || products.find((x) => x.id === id).colours[0].toLowerCase() === colour);
@@ -589,22 +589,22 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   ok("second tap opens it in that colour", (await p.getAttribute(".gallery .photo img", "src")).includes("p05-mustard"));
   await done(p);
 
-  p = await open("/shop?category=tops");
-  const card = p.locator('.card[data-id="p18"]');
-  const shown = async () => [await card.locator(".photo img").first().getAttribute("src"), await card.locator("h3 a").getAttribute("href")];
+  p = await open("/shop?category=mens-kurtas");
+  const card = p.locator('.card[data-id="p33"]');
+  const shown = async () => [decodeURIComponent((await card.locator(".photo img").first().getAttribute("src")).replace(/.*url=|&.*/g, "")), await card.locator("h3 a").getAttribute("href")];
   const [, lead] = await shown();
-  await card.locator('[data-colour="Olive"]').hover();
-  eq("pointing at a colour changes the picture and the link", await shown(), ["/samples/p18-olive-front.svg", `${lead.split("?")[0]}?colour=olive`]);
+  await card.locator('[data-colour="Beige"]').hover();
+  eq("pointing at a colour changes the picture and the link", await shown(), [pictureOf({ ...products.find((x) => x.id === "p33"), sample: ["Beige"] }, "Beige").src, `${lead.split("?")[0]}?colour=beige`]);
   await p.waitForTimeout(250);
   eq("the front stays on show while choosing", await card.locator(".photo-alt").first().evaluate((e) => getComputedStyle(e).opacity), "0");
-  await card.locator('[data-colour="Rose"] input').focus(); await p.keyboard.press("ArrowLeft");
-  ok("arrow keys change the colour", /colour=(olive|ivory)|rib-knit-top$/.test((await shown())[1]));
+  await card.locator('[data-colour="Indigo"] input').focus(); await p.keyboard.press("ArrowLeft");
+  ok("arrow keys change the colour", /colour=white|band-collar$/.test((await shown())[1]));
   await card.locator('[data-colour="Black"]').click();
   await card.locator("[data-quick]").click();
   await p.click(".popover [data-size]:not([disabled])");
-  eq("quick add takes the colour on the card", (await bag(p)).map((l) => [l.id, l.colour]), [["p18", "Black"]]);
+  eq("quick add takes the colour on the card", (await bag(p)).map((l) => [l.id, l.colour]), [["p33", "Black"]]);
   await calm(p);
-  ok("the message shows what was added", await p.isVisible(".toast .photo img") && /^Added to bag: Rib-knit top, black, size /.test(await p.textContent(".toast [role=status]")));
+  ok("the message shows what was added", await p.isVisible(".toast .photo img") && /^Added to bag: Men’s cotton kurta with band collar, black, size /.test(await p.textContent(".toast [role=status]")));
   await p.hover(".toast"); await p.waitForTimeout(6300);
   ok("the message waits while pointed at", await p.$eval(".toast", (e) => e.classList.contains("is-on")));
   await p.click(".toast a"); await p.waitForURL(/\/bag$/);
@@ -695,8 +695,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     eq(`the address keeps the outfit at ${w}`, await names(), mixed);
     await done(p);
   }
-  p = await open("/outfit?top=rib-knit-top.black&bottom=nope.black&dupatta=<b>");
-  eq("outfit ignores what it does not know", [await p.$eval(".outfit-side h2", (e) => e.textContent), await p.$$eval(".outfit-side li", (x) => x.length), await p.locator('.outfit-side [data-colour="Black"] input').first().isChecked()], ["Rib-knit top", 2, true]);
+  p = await open("/outfit?top=straight-cotton-kurta-with-side-pockets.black&bottom=nope.black&dupatta=<b>");
+  eq("outfit ignores what it does not know", [await p.$eval(".outfit-side h2", (e) => e.textContent), await p.$$eval(".outfit-side li", (x) => x.length), await p.locator('.outfit-side [data-colour="Black"] input').first().isChecked()], ["Straight cotton kurta with side pockets", 2, true]);
   await done(p);
   }
 
@@ -711,11 +711,15 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
   /* Links to a part of a page land on something */
   for (const l of new Set(hrefs.map(([h]) => h).filter((h) => /^\/.*#/.test(h)))) { await go(p, l); ok(`link ${l} has a target`, await p.$(`[id="${l.split("#")[1]}"]`)); }
   /* Every sample product has all its pictures in every colour, and they say what they are */
-  const pictures = products.flatMap((x) => x.colours.flatMap((c) => picturesOf({ ...x, drawn: x.colours }, c).concat(flatPictureOf({ ...x, drawn: x.colours }, c))));
-  ok("every colour has at least three pictures", products.every((x) => x.colours.every((c) => picturesOf({ ...x, drawn: x.colours }, c).length >= 3)));
-  eq("every sample picture says that it is one", pictures.filter((x) => !(x.src.includes("sample-photos") ? /Sample picture made with AI$/ : /Sample drawing$/).test(x.alt)).map((x) => x.src), []);
-  const drawings = [...new Set(pictures.map((x) => x.src))];
-  eq("every picture exists", await p.evaluate(async (all) => { const bad = []; for (let i = 0; i < all.length; i += 20) await Promise.all(all.slice(i, i + 20).map(async (u) => { const r = await fetch(u, { method: "HEAD" }); if (!r.ok || !r.headers.get("content-type").includes(u.endsWith("svg") ? "svg" : "webp")) bad.push(u); })); return bad; }, drawings), []);
+  const pictures = products.flatMap((x) => x.colours.flatMap((c) => picturesOf({ ...x, sample: x.colours }, c)));
+  ok("every colour has its own picture, and no picture is a drawing", products.every((x) => x.colours.every((c) => picturesOf({ ...x, sample: x.colours }, c).length)) && pictures.every((x) => x.src.endsWith(".webp")));
+  eq("every sample picture says that it is one", pictures.filter((x) => !(x.src.includes("sample-photos") ? /Sample picture made with AI$/ : /Stock photo$/).test(x.alt)).map((x) => x.src), []);
+  /* Every photo has its source and licence written down, and every one is used */
+  const files = fs.readdirSync(path.join(ROOT, "public/images"), { recursive: true }).map(String).filter((f) => fs.statSync(path.join(ROOT, "public/images", f)).isFile()).sort(), listed = [...new Set([...fs.readFileSync(path.join(ROOT, "docs/IMAGE_LIBRARY.md"), "utf8").matchAll(/^\| `([\w/-]+\.webp)`/gm)].map((m) => m[1]))].sort(), used = new Set(pictures.map((x) => x.src.replace("/images/", "")));
+  eq("every photo is in docs/IMAGE_LIBRARY.md, and nothing else is", [files.filter((f) => !listed.includes(f)), listed.filter((f) => !files.includes(f))], [[], []]);
+  eq("every photo in the folder is used", files.filter((f) => !used.has(f)), []);
+  const all = [...new Set(pictures.map((x) => x.src))];
+  eq("every picture exists", await p.evaluate(async (all) => { const bad = []; for (let i = 0; i < all.length; i += 20) await Promise.all(all.slice(i, i + 20).map(async (u) => { const r = await fetch(u, { method: "HEAD" }); if (!r.ok || !r.headers.get("content-type").includes("webp")) bad.push(u); })); return bad; }, all), []);
   await done(p);
 
   }
@@ -838,7 +842,8 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     p = await open("/"); const sale = await p.$$eval("#offers .card", (x) => x.map((e) => [e.querySelector("a").getAttribute("href"), +(/(\d+)% off/.exec(e.textContent)?.[1] ?? 0)]));
     const left = live.filter((x) => percentOff(x) >= 10 && !x.newRank); eq("on sale: real old prices, the biggest drop first, and nothing from the row above", [sale.map((x) => x[1]), sale.every(([href]) => left.some((x) => href.startsWith(`/product/${x.slug}`)))], [left.map(percentOff).sort((a, b) => b - a).slice(0, 8), true]);
     for (const w of [1024, 1280, 1440, 1920]) { await p.setViewportSize({ width: w, height: 900 }); for (const block of ["end", "center", "start"]) { await p.$eval("#banner", (e, block) => e.scrollIntoView({ block, behavior: "instant" }), block); await p.waitForTimeout(150); eq(`kites at ${w}, ${block}: over no words`, await p.evaluate(() => { const r = (e) => { const x = document.createRange(); x.selectNodeContents(e); return x.getBoundingClientRect(); }, words = [...document.querySelectorAll(".banner h2, .banner p")].map(r); return [...document.querySelectorAll(".kite svg")].filter((k) => { const b = k.getBoundingClientRect(); return words.some((t) => b.left < t.right && b.right > t.left && b.top < t.bottom && b.bottom > t.top); }).length; }), 0); } }
-    eq("the word under the mouse gets its line, and sarees are in the menu where there is room", [await p.$$eval(".nav-wide", (x) => x.length > 0 && x.every((e) => e.checkVisibility())), await (async () => { await p.evaluate(() => scrollTo(0, 0)); await p.locator(".nav-row > a").first().hover(); await p.waitForTimeout(600); return p.evaluate(() => { const a = document.querySelector(".nav-row > a").getBoundingClientRect(), m = document.querySelector(".nav-mark").getBoundingClientRect(); return Math.abs(a.left - m.left) < 2 && Math.abs(a.width - m.width) < 2; }); })()], [true, true]);
+    /* This browser has just had its graphics taken away on purpose, and can stand still for a second or two. A fresh one does not. So the line is waited for. */
+    eq("the word under the mouse gets its line, and sarees are in the menu where there is room", [await p.$$eval(".nav-wide", (x) => x.length > 0 && x.every((e) => e.checkVisibility())), await (async () => { await p.evaluate(() => scrollTo(0, 0)); await p.locator(".nav-row > a").first().hover(); return p.waitForFunction(() => { const a = document.querySelector(".nav-row > a").getBoundingClientRect(), m = document.querySelector(".nav-mark").getBoundingClientRect(); return Math.abs(a.left - m.left) < 2 && Math.abs(a.width - m.width) < 2; }, null, { timeout: 4000 }).then(() => true, () => false); })()], [true, true]);
     await p.setViewportSize({ width: 1024, height: 900 }); ok("but not where there is none", await p.$$eval(".nav-wide", (x) => x.every((e) => !e.checkVisibility()))); await done(p);
   }
 

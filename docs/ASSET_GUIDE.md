@@ -10,7 +10,7 @@ A product photo must show the real piece. Its colour, pattern, border and stitch
 |---|---|---|---|
 | Product photos | Database, added in the office | The real piece | Nothing needed |
 | Sample pictures, 18 pieces | `public/sample-photos/p…webp` | Made with AI | "Sample picture made with AI" |
-| Sample drawings, 27 pieces | `public/samples/*.svg` | Drawn by `scripts/draw-samples.ts` | "Sample drawing" |
+| Stock photos, 27 pieces | `public/images/products/*.webp` | Real photographs from Pexels. Each one with its source in [IMAGE_LIBRARY.md](IMAGE_LIBRARY.md) | "Stock photos from Pexels, standing in for the product" |
 | Mood pictures | `hero-…`, `banner.webp`, `block-print.webp` in `public/sample-photos` | Made with AI, or cut out of a sample picture | In the description of the picture |
 | Moving cloth | `lib/cloth-gl.ts` | A drawing the browser makes. No file | "It is a drawing" |
 | Satin of the first screen and of empty pages | `public/brand/satin-….webp` | The same drawing as the moving cloth, as a still picture | |

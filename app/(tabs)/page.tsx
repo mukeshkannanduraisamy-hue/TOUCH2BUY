@@ -42,7 +42,7 @@ export default async function Home() {
   /* New arrivals have a row of their own just above. */
   const offers = onOffer(products).filter((p) => !p.newRank).slice(0, 8), { count, most } = offersIn(products);
   const prints = products.filter((p) => /block-print/i.test(p.name));
-  const inPhoto = BLOCK_PRINT.spots.flatMap(({ id, ...spot }) => { const p = prints.find((x) => x.id === id && x.drawn); return p ? [{ p, ...spot }] : []; });
+  const inPhoto = BLOCK_PRINT.spots.flatMap(({ id, ...spot }) => { const p = prints.find((x) => x.id === id && x.sample); return p ? [{ p, ...spot }] : []; });
 
   /* The first screen and the rail are pictures of sample sarees. A shop with its own products opens with its newest piece. */
   const hero = heroOf(products), lead = leadPiece(products), rail = sareeRail(products);
@@ -62,7 +62,7 @@ export default async function Home() {
       </section>
 
       {fresh.length > 0 && <section className="section arrivals flow" id="arrivals">
-        <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added most recently{fresh.some((p) => p.drawn) && ", mostly cotton and linen"}. <Link className="link" href="/shop?sort=new">See all new in</Link></p></>}>
+        <Rail label="New arrivals" head={<><h2>New arrivals</h2><p>{plural(fresh.length, "piece", "pieces")} added most recently{fresh.some((p) => p.sample) && ", mostly cotton and linen"}. <Link className="link" href="/shop?sort=new">See all new in</Link></p></>}>
           {fresh.map((p) => <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 360px, 62vw" />)}
         </Rail>
       </section>}
@@ -105,7 +105,7 @@ export default async function Home() {
         </div>
         <div className="featured-text">
           <h2>The <span className="whitespace-nowrap">block-print</span> edit</h2>
-          <p>Washed cotton in indigo and rust. The dupatta comes in both, to go with the shirt or the wrap dress.</p>
+          <p>Washed cotton in indigo and rust: a shirt and trousers that belong together, and a dress that wraps.</p>
           <ul>{inPhoto.map(({ p, colour }) => (
             <li key={p.id} className="row-item" data-row={p.id}>
               <Link href={productHref(p, colour)}><Photo alt="" photo={pictureOf(p, colour)} sizes="72px" /><div className="row-text"><span>{p.name}</span><Price product={p} /></div></Link>

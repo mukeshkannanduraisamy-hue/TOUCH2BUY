@@ -69,5 +69,5 @@ const ADULT = ["XS", "S", "M", "L", "XL", "XXL"], AGES = ["2-3 years", "4-5 year
 export const SIZES = [...ADULT, ...AGES, FREE_SIZE];
 /** The sizes that make sense in a department. */
 export const sizesOf = (department?: string) => (department === "Kids" ? [...AGES, FREE_SIZE] : department === "Accessories" ? [FREE_SIZE] : department ? [...ADULT, FREE_SIZE] : SIZES);
-export const COLOURS = ["Black", "White", "Ivory", "Beige", "Mustard", "Rust", "Rose", "Maroon", "Olive", "Sage", "Teal", "Indigo"];
+export const COLOURS = ["Black", "Grey", "White", "Ivory", "Beige", "Mustard", "Rust", "Red", "Rose", "Maroon", "Olive", "Green", "Sage", "Teal", "Blue", "Indigo", "Lilac", "Gold", "Silver"];
 export const STATES = ["Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];

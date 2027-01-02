@@ -71,7 +71,7 @@ export async function saveProduct(db: Db, id: string | null, input: ProductInput
       slug = base;
       for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
       const [{ last }] = await tx.select({ last: max(sql<number>`substring(${t.products.id} from '^p(\\d+)$')::int`) }).from(t.products);
-      /* The first numbers belong to the sample products, which have made-up reviews and drawings. A real product must never get one of them, even in a shop that never had samples. */
+      /* The first numbers belong to the sample products, which have made-up reviews and pictures. A real product must never get one of them, even in a shop that never had samples. */
       id = `p${Math.max(Number(last) || 0, samples.length) + 1}`;
       await tx.insert(t.products).values({ ...own, id, slug });
     }

@@ -6,7 +6,7 @@ import { store } from "@/lib/config";
 import { departmentOf } from "@/lib/departments";
 import { useMySize } from "@/lib/device-store";
 import { inr, isFreeSize, leadColour, LOW_STOCK, productHref, reviewCount, sizeText, slugify, totalStock } from "@/lib/format";
-import { isDrawing, isMade, picturesOf } from "@/lib/pictures";
+import { isMade, isStock, picturesOf, STOCK_NOTE } from "@/lib/pictures";
 import { skuOf } from "@/lib/stock-code";
 import type { Product } from "@/lib/types";
 import { stickyColumn } from "@/lib/sticky-column";
@@ -66,7 +66,7 @@ export function ProductView({ product: p, rating, care, cloth, children }: { pro
         <div ref={details} className="details-col"><div ref={stickyColumn} className="details">
           <div className="title-row"><h1>{p.name}</h1><WishButton id={p.id} name={p.name} /></div>
           {rating ? <a className="rate" href="#reviews"><Icon name="star" full />{rating.average} from {reviewCount(rating)}</a> : <p className="rate">No reviews yet</p>}
-          <div className="price-row"><Price product={p} /><p className="note">Inclusive of all taxes.{p.drawn && " Sample price."}</p></div>
+          <div className="price-row"><Price product={p} /><p className="note">Inclusive of all taxes.{p.sample && " Sample price."}</p></div>
 
           <div className="pick"><p className="pick-label">Colour: <b>{colour}</b></p><Swatches product={p} colour={colour} onPick={choose} /></div>
 
@@ -76,7 +76,7 @@ export function ProductView({ product: p, rating, care, cloth, children }: { pro
             <div className="stock note" role="status">{picked && size ? left <= LOW_STOCK && `Only ${left} left in ${sizeText(size)}` : <LowStock stock={stock} />}</div>
             {!free && mine && <p className="note mine">Your size is {mine}, from the size guide.{stock[mine] === 0 && ` It is sold out in ${colour.toLowerCase()}.`}</p>}
             {missing && <p className="error" id="size-error" role="alert"><Icon name="circle-alert" />Choose a size first</p>}
-            {size && <p className="note">Product code <span data-sku>{p.drawn && "SAMPLE-"}{skuOf({ productId: p.id, colour, size })}</span></p>}
+            {size && <p className="note">Product code <span data-sku>{p.sample && "SAMPLE-"}{skuOf({ productId: p.id, colour, size })}</span></p>}
             {free && MEASURES[p.category] && <p className="note">{MEASURES[p.category]}</p>}
           </div>
 
@@ -141,8 +141,8 @@ function Gallery({ product: p, colour }: { product: Product; colour: string }) {
       </div>
       <p className="pos only-mobile"><span className="sr">Photo {at + 1} of {shots.length}</span>{shots.map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>
       {open !== null && <PhotoViewer photos={photos} start={open} name={p.name} onClose={() => setOpen(null)} />}
-      {isMade(photos[0]) ? <p className="note drawn">Sample pictures made with AI. Photos of the real product will take their place.</p>
-        : isDrawing(photos[0]) && <p className="note drawn">Sample drawings. Product photos will take their place.</p>}
+      {isMade(photos[0]) ? <p className="note sample-note">Sample pictures made with AI. Photos of the real product will take their place.</p>
+        : isStock(photos[0]) && <p className="note sample-note">{STOCK_NOTE}</p>}
     </div>
   );
 }

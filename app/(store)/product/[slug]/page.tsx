@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   const path = `/product/${p.slug}`, picture = sharedPicture(p);
   /* A sample never belongs in a search engine, and says what it is wherever its link is shared. */
   return {
-    title: p.name, description: `${p.drawn ? "A sample product. " : ""}${p.fabric}, in ${p.colours.join(", ").toLowerCase()}. ${inr(p.price)}.`, alternates: { canonical: path },
-    ...(picture && { openGraph: shared({ url: path, images: [picture] }) }), ...(p.drawn && { robots: { index: false, follow: true } }),
+    title: p.name, description: `${p.sample ? "A sample product. " : ""}${p.fabric}, in ${p.colours.join(", ").toLowerCase()}. ${inr(p.price)}.`, alternates: { canonical: path },
+    ...(picture && { openGraph: shared({ url: path, images: [picture] }) }), ...(p.sample && { robots: { index: false, follow: true } }),
   };
 }
 
@@ -52,17 +52,17 @@ const GOES_WITH: Record<string, string[]> = { Kurtas: ["Trousers", "Dupattas"], 
   "Kids’ festive wear": ["Kids’ festive wear"], "Kids’ everyday wear": ["Kids’ everyday wear"], Jewellery: ["Sarees", "Kurtas"], Bags: ["Jewellery", "Kurtas"] };
 const LOOK: Record<string, { ids: string[]; text: string }> = {
   Kurtas: { ids: ["p23", "p21", "p30", "p29"], text: "The palazzo or the wide-leg trousers sit well under a kurta. Add the dupatta for contrast." },
-  Sarees: { ids: ["p18", "p17", "p43"], text: "A rib-knit top or a pintucked shirt in place of a stitched blouse, and jhumkas to finish." },
+  Sarees: { ids: ["p18", "p17", "p43"], text: "A rib-knit top or a poplin shirt in place of a stitched blouse, and jhumkas to finish." },
   Lehengas: { ids: ["p29", "p30", "p18"], text: "Change the dupatta, or wear the skirt with a plain top." },
   Dresses: { ids: ["p20", "p30", "p29"], text: "A linen shirt worn open, or a dupatta as a scarf." },
   Tops: { ids: ["p21", "p24", "p22"], text: "Three trousers that work with it tucked in." },
-  Trousers: { ids: ["p17", "p20", "p18", "p02"], text: "Tops short enough to show the waistband." },
+  Trousers: { ids: ["p17", "p20", "p18", "p02"], text: "Three tops to tuck in, and a kurta to wear over them." },
   "Co-ord sets": { ids: ["p18", "p30", "p29"], text: "A plain top for the days you split the set, and a dupatta to dress it up." },
   Dupattas: { ids: ["p02", "p04", "p03"], text: "Plain kurtas that let the dupatta do the work." },
 };
 
 const quantity = (p: Product) =>
-  p.category === "Jewellery" ? "1 pair" : /with dupatta/i.test(p.name) ? "1 kurta, 1 dupatta" : p.category === "Sarees" ? "1 saree with blouse piece" : / set|lehenga/i.test(p.name) ? "1 set" : "1 piece";
+  p.category === "Jewellery" ? "1 pair" : / set\b|lehenga/i.test(p.name) ? "1 set" : /with dupatta/i.test(p.name) ? "1 kurta, 1 dupatta" : p.category === "Sarees" ? "1 saree with blouse piece" : "1 piece";
 
 /* The address is read inside the boundary. Without it, this page cannot be rebuilt after a stock change. */
 export default function ProductPage({ params }: PageProps<"/product/[slug]">) {
@@ -82,12 +82,12 @@ async function ProductBody({ params }: Pick<PageProps<"/product/[slug]">, "param
 
   return (
     <>
-      {searchOpen && !p.drawn && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: factsOf(p, about.description, reviews) }} />}
+      {searchOpen && !p.sample && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: factsOf(p, about.description, reviews) }} />}
       <div className="wrap"><nav className="crumbs" aria-label="Breadcrumb"><ol><li><Link href="/">Home</Link></li><li><Link href={department ? departmentHref(department) : "/shop"}>{department?.name ?? "Clothing"}</Link></li><li><Link href={`/shop?category=${slugify(p.category)}`}>{p.category}</Link></li><li aria-current="page">{p.name}</li></ol></nav></div>
       <ProductView product={p} rating={reviews} care={about.care ?? CARE_FOR[p.category] ?? CARE[p.fabric] ?? DRY_CLEAN} cloth={!CARE_FOR[p.category]}>
         <section className="wrap facts" aria-label="Product information">
           <div><h2 className="sr">Description</h2><p>{about.description ?? `${p.name}, in ${p.fabric.toLowerCase()}.`}</p></div>
-          <div><h2>Details</h2><dl>{p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Style code</dt><dd>{p.drawn && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
+          <div><h2>Details</h2><dl>{p.brand && <><dt>Brand</dt><dd>{p.brand}</dd></>}<dt>Country of origin</dt><dd>India</dd><dt>Net quantity</dt><dd>{quantity(p)}</dd><dt>Style code</dt><dd>{p.sample && "SAMPLE-"}{p.id.toUpperCase()}</dd><dt>Made by</dt><dd>{store.business.manufacturer}</dd></dl></div>
           <div id="returns"><h2>Returns</h2><p>Unworn, with tags, within {store.returnDays} days. We collect it from your address. Refunds go back to the way you paid; Cash on Delivery orders are refunded to your UPI ID. <Link className="link" href="/returns">Full returns policy</Link></p></div>
         </section>
       </ProductView>

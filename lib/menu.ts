@@ -17,8 +17,8 @@ const QUICK = ["Sarees", "Kurtas", "Dresses"];
 const FACE: Record<string, [id: string, colour: string]> = {
   Kurtas: ["p01", "Rust"], Sarees: ["p08", "Indigo"], Lehengas: ["p12", "Ivory"], Dresses: ["p14", "Olive"],
   Tops: ["p20", "Beige"], Trousers: ["p23", "Mustard"], "Co-ord sets": ["p25", "Indigo"], Dupattas: ["p29", "Rose"],
-  "Men’s kurtas": ["p34", "Maroon"], "Men’s shirts": ["p35", "Indigo"], "Men’s T-shirts": ["p37", "Olive"], "Men’s trousers": ["p38", "Beige"],
-  "Kids’ festive wear": ["p40", "Rose"], "Kids’ everyday wear": ["p42", "Mustard"], Jewellery: ["p43", "Teal"], Bags: ["p44", "Indigo"],
+  "Men’s kurtas": ["p34", "Mustard"], "Men’s shirts": ["p35", "White"], "Men’s T-shirts": ["p37", "Black"], "Men’s trousers": ["p38", "Beige"],
+  "Kids’ festive wear": ["p40", "Rose"], "Kids’ everyday wear": ["p41", "Red"], Jewellery: ["p43", "Gold"], Bags: ["p44", "Maroon"],
 };
 /* The category whose picture stands for the whole department. */
 const LEAD: Record<string, string> = { Women: "Kurtas", Men: "Men’s shirts", Kids: "Kids’ festive wear", Accessories: "Bags" };

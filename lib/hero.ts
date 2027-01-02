@@ -18,7 +18,7 @@ export type HeroData = { words: string[]; line: string; name: string; price: str
 /** Only while that saree is still sold, and only in the colours that can be bought now. Sold out in all of them, it makes room for the newest piece. */
 export function heroOf(products: Product[]): HeroData | null {
   const p = products.find((x) => x.id === STAR.id);
-  const looks = STAR.looks.filter(([c]) => p?.colours.includes(c) && inStockIn(p, c) && p.drawn?.includes(c) && !p.photos?.length);
+  const looks = STAR.looks.filter(([c]) => p?.colours.includes(c) && inStockIn(p, c) && p.sample?.includes(c) && !p.photos?.length);
   if (!p || !looks.length) return null;
   return {
     words: STAR.words, name: p.name, price: inr(p.price),

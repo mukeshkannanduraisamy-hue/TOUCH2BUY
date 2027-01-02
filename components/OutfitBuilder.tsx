@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMySize } from "@/lib/device-store";
 import { inr, inStockIn, isFreeSize, leadColour, plural, productHref, slugify } from "@/lib/format";
 import { choiceText, type Slot, type SlotKey } from "@/lib/outfit";
-import { flatPictureOf } from "@/lib/pictures";
+import { pictureOf } from "@/lib/pictures";
 import type { Product } from "@/lib/types";
 import { Photo, Price } from "./bits";
 import { ColourDots } from "./ColourDots";
@@ -17,7 +17,7 @@ import { useStore } from "./StoreProvider";
 type Picks = Record<SlotKey, string | null>;
 
 /* The outfit shown to someone who has not chosen anything yet. If a piece is gone, the first one in its row takes its place. */
-const FIRST: Record<SlotKey, string> = { top: "straight-cotton-kurta-with-side-pockets.indigo", bottom: "wide-leg-cotton-trousers.ivory", dupatta: "block-print-cotton-dupatta.rust" };
+const FIRST: Record<SlotKey, string> = { top: "straight-cotton-kurta-with-side-pockets.indigo", bottom: "wide-leg-cotton-trousers.ivory", dupatta: "embroidered-phulkari-dupatta.indigo" };
 
 /** Three rows of pictures that swipe on their own: a top over its trousers, and a dupatta beside them. */
 export function OutfitBuilder({ slots }: { slots: Slot[] }) {
@@ -104,7 +104,7 @@ export function OutfitBuilder({ slots }: { slots: Slot[] }) {
         </ul>
         {missing && <p className="error" role="alert"><Icon name="circle-alert" />Choose a size for each piece first</p>}
         <SizeGuideButton icon departments={["Women"]} />
-        <div className="outfit-total"><p aria-live="polite">{plural(chosen.length, "piece", "pieces")}, <b>{inr(total)}</b></p><p className="note">Inclusive of all taxes.{chosen.some((x) => x.drawn) && " Sample prices."}</p></div>
+        <div className="outfit-total"><p aria-live="polite">{plural(chosen.length, "piece", "pieces")}, <b>{inr(total)}</b></p><p className="note">Inclusive of all taxes.{chosen.some((x) => x.sample) && " Sample prices."}</p></div>
         <button className="btn btn-full only-desktop-flex" type="button" onClick={add}>Add outfit to bag</button>
       </div>
       <div className="bottom-bar buy only-mobile"><p><b>{inr(total)}</b> <span className="note">{plural(chosen.length, "piece", "pieces")}</span></p><button className="btn" type="button" onClick={add}>Add outfit to bag</button></div>
@@ -141,7 +141,7 @@ function Reel({ slot, at, colourOf, onPick }: { slot: Slot; at: string | null; c
       <div ref={row} className="reel-row">
         {items.map((p) => (
           <div key={p?.id ?? "none"} className="reel-item" aria-hidden={(p?.id ?? null) !== at}>
-            {p ? <Photo alt={`${p.name} in ${colourOf(p).toLowerCase()}`} label={p.name} photo={flatPictureOf(p, colourOf(p))} sizes="(min-width: 1024px) 320px, 58vw" /> : <div className="photo no-piece"><span>No {name}</span></div>}
+            {p ? <Photo alt={`${p.name} in ${colourOf(p).toLowerCase()}`} label={p.name} photo={pictureOf(p, colourOf(p))} sizes="(min-width: 1024px) 320px, 58vw" /> : <div className="photo no-piece"><span>No {name}</span></div>}
           </div>
         ))}
       </div>

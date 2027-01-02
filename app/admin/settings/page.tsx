@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { hrefWith, Office, PageHead } from "@/components/office/Office";
-import { drawnIn, getProducts } from "@/lib/catalogue";
+import { sampleIn, getProducts } from "@/lib/catalogue";
 import { DEPARTMENTS, store } from "@/lib/config";
 import { departmentOf } from "@/lib/departments";
 import { inr, plural } from "@/lib/format";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Settings" };
 /** Only to look at. Connections and rules are set where the shop is hosted and in its code, so nobody changes them by a slip of the finger. */
 export default function SettingsPage() {
   return <Office need="owner">{async () => {
-    const products = await getProducts(), samples = products.filter((p) => drawnIn(p.id)).length, missing = missingDetails();
+    const products = await getProducts(), samples = products.filter((p) => sampleIn(p.id)).length, missing = missingDetails();
     const links = Object.entries(store.social).filter(([, href]) => href);
     const rules: [string, string][] = [
       ["Free delivery", `Over ${inr(store.freeDeliveryOver)}. Below that it costs ${inr(store.deliveryFee)}`], ["Cash on Delivery", `Up to ${inr(store.codLimit)} an order`], ["Returns and exchanges", `Within ${store.returnDays} days of delivery`],

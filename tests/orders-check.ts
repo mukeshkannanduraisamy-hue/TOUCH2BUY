@@ -232,7 +232,7 @@ const child = { name: "Test frock", category: "Kids’ everyday wear", fabric: "
 eqv("a child’s piece can be saved in ages", Boolean(checkProduct({ ...child, sizes: ["2-3 years", "10-11 years"] }).value), true);
 eqv("sizes of another department cannot", [checkProduct({ ...child, sizes: ["2-3 years", "M"] }), checkProduct({ ...child, category: "Kurtas", sizes: ["2-3 years"] }), checkProduct({ ...child, category: "Jewellery", sizes: ["M"] })].map((x) => x.errors?.sizes), ["M is not a size for kids’ everyday wear. Take it off.", "2-3 years is not a size for kurtas. Take it off.", "M is not a size for jewellery. Take it off."]);
 eqv("an unknown size or category cannot", [checkProduct({ ...child, sizes: ["12-13 years"] }).value, checkProduct({ ...child, category: "Shoes", sizes: ["2-3 years"] }).value].map(Boolean), [false, false]);
-eqv("stock codes stay different for each age", new Set(["2-3 years", "4-5 years", "10-11 years"].map((size) => skuOf({ productId: "p39", colour: "Teal", size } as never))).size, 3);
+eqv("stock codes stay different for each age", new Set(["2-3 years", "4-5 years", "10-11 years"].map((size) => skuOf({ productId: "p39", colour: "Mustard", size } as never))).size, 3);
 
 console.log(`orders: ${pass} passed, ${fails.length} failed`);
 await pool.end();
