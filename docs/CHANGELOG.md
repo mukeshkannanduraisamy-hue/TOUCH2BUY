@@ -2,7 +2,7 @@
 
 ## 2 January 2027: real photographs for the 27 drawn samples, in the earlier look
 
-Asked for by the owner. Commit `42f4bf8`, **finished and tested, not live yet**. It is the version that is live now (`ac560ca`), with 27 drawings replaced.
+Asked for by the owner. Commit `42f4bf8`. **This is what the live site shows now.** It is the version that was live before (`ac560ca`), with 27 drawings replaced.
 
 - 27 of its 45 samples were drawings. They now have the stock photographs from the library on this branch: 89 files cut from 51 Pexels photos. That version has its own `docs/IMAGE_LIBRARY.md` with the source of each.
 - The pieces changed with their photos: 26 of the 27 have other colours than before, 14 have another name, and all have a description that fits. Prices, sizes and stock per size are as before.
@@ -13,7 +13,7 @@ Asked for by the owner. Commit `42f4bf8`, **finished and tested, not live yet**.
 
 ## 2 January 2027: the look before the photographs, with the 3D cards
 
-**This is what the live site shows now.** Asked for by the owner. It is commit `ac560ca`: the look of `6312d6a`, with the satin first screen, and with the 3D cards below. Nothing else was changed in it.
+Live for a part of 2 January 2027, until the version above. Asked for by the owner. It is commit `ac560ca`: the look of `6312d6a`, with the satin first screen, and with the 3D cards below. Nothing else was changed in it.
 
 - It is kept in the history of the branch and was joined without changing a file here. The files on the branch are still the version with the real photographs, which is ready to go live again.
 - It does not have what came after `6312d6a`: the photographs, and the fixes made together with them, such as crossed-out colours that are sold out and the pincode check in the bag. Before the shop takes orders, those have to come with it.

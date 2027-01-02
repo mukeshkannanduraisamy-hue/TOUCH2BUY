@@ -4,7 +4,7 @@ Three briefs so far, the newest first. Marks: DONE built, tested and looked at i
 
 # The new brand and the complete new look, January 2027
 
-On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, with the 3D cards since 2 January 2027. The live site shows commit `ac560ca`: the look before the real photographs. The photographs are finished on the branch, but not live: the owner asked for the look before them. That look with real photographs in place of its 27 drawings is commit `42f4bf8`: tested, not live yet.
+On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, with the 3D cards since 2 January 2027. The live site shows commit `42f4bf8`: the look before the real photographs, with photographs in place of its 27 drawings. The version with photographs everywhere is finished on the branch, but not live: the owner asked for the look before it.
 
 | Section of the brief | Mark | What is there |
 |---|---|---|
@@ -43,6 +43,7 @@ On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, 
 
 **Known**
 
+- On the live site, in the first screen with the maroon saree, the first letters of the product name and of the price lie on the dark saree and can hardly be read. Seen at 1024 to 1440 pixels wide, not at 1920, and not with the mustard saree. It is older than the version that is live. The version on this branch has another first screen.
 - Very rarely, and only when the computer is overloaded, an office page reports a difference between what the server drew and what the browser expected (React error 418). It repairs itself at once. Seen four times in the whole test period, never in about 1,600 opens made to provoke it. The cause is not known.
 - The photo that glides from a card into its page does so only when the page is ready. Otherwise the page simply opens.
 - From the list of what is open at the end of this page, everything still holds.

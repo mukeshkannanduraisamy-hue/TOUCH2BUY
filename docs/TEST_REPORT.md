@@ -96,14 +96,21 @@ The office's products test adds a product while the browsing tests count them, s
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**The earlier look with photographs in place of its 27 drawings**, version `42f4bf8`, not live yet. All sets ran on it locally: 4,545 checks, all pass. Two things failed once and passed when repeated:
+**The earlier look with photographs in place of its 27 drawings**, version `42f4bf8`. **It is live now**, since 2 January 2027, release `dpl_2bG2KX9kir2dibUa38BFEjPuzNEC`. All sets ran on it locally: 4,545 checks, all pass. Two things failed once and passed when repeated:
 
 - An office page reported React error 418 once, as written above. The same set alone: 777 of 777.
 - "A photo is added in the office" in the empty shop: the test chose the file before the page listened. Measured in 16 loads, the field was not ready at once in 10 of them, and ready within 0.3 s in all. No person is that fast. The test waits for it now, also on this branch (189 checks, 0 failed).
 
 Checks that named a drawing or a colour that is gone name the new ones. "Every colour has at least three pictures" became "every colour has its own picture, and none is a drawing", because some photos exist in one or two views only. Two checks are new: every photo is in the list of sources, and every photo is used. Speed on a slow phone, the middle of three runs on this computer: the main picture is there after 1.3 s on the home page, 1.5 s on a list and 1.2 s on a product.
 
-**What is live now**, since 2 January 2027: version `ac560ca`, release `dpl_229aoUb4FFHRn1QJqBHS4dq34sBv`, the look before the photographs with the 3D cards. All sets ran on it locally: 4,544 checks. On the live site all browsing sets and the search set ran: 2,991 checks. All pass, after this:
+On the live site all browsing sets and the search set ran: 2,990 checks. All pass, after this:
+
+- Four checks of the words on the first screen failed in the joint run right after the release, and passed when the set ran alone. The code of the first screen is the same as before, and pictures of it in both colours at three widths read well. The likely reason is the test's own computer, which draws the silk for several browsers at once: a colour was still changing when it was measured. This was not proven.
+- **Found by looking, not by a test:** with the maroon saree, the first letters of the name and the price lie on the dark saree at 1024 to 1440 pixels wide. The check looks at a whole line, so a few letters do not make it fail. It is older than this version and **not repaired yet**.
+
+Speed there on a slow phone, the middle of three runs: the main picture is there after 1.4 s on the home page, 1.6 s on the list and 1.3 s on a product. Vercel's record showed no errors. Checkout, account and office say that they are not open yet. No page asked for a drawing.
+
+**What was live before that**, on 2 January 2027: version `ac560ca`, release `dpl_229aoUb4FFHRn1QJqBHS4dq34sBv`, the look before the photographs with the 3D cards. All sets ran on it locally: 4,544 checks. On the live site all browsing sets and the search set ran: 2,991 checks. All pass, after this:
 
 - Three checks failed once each while several sets ran at the same moment. "Ticked: back on sale": another test had cancelled an order for the same size half a second before. The record of the stock shows both steps, and both are right. "The picture flies to the bag": only a picture that has arrived can fly, and it had not. The piece was in the bag all the same. Both checks are precise now. "The photo of the card travels to its page": alone it did in 3 of 3 runs of the set and in 8 of 8 tries. When it does not, the product page simply opens.
 - The line under the menu word was late once on the live site, as in the version before. With the test that waits for it, which is newer than this version, it passed twice.
