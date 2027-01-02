@@ -15,11 +15,12 @@ import { AddButton, QuickAdd } from "./QuickAdd";
 import { WishButton } from "./WishButton";
 
 /** The colour chosen on the card changes its pictures, what "Add" adds, and the colour the product page opens in.
-    With a mouse the photo leans towards the pointer, comes closer and shows the second picture. On a touch screen its pictures are swiped. */
+    The photo is the front of a box with sides in the colour of the garment. With a mouse the box turns towards the pointer, and the front turns on
+    to the second picture. On a touch screen it follows the page, and a swipe turns it from picture to picture. All of that is in styles/card.css. */
 export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw, 50vw" }: { product: Product; big?: boolean; sizes?: string }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [at, setAt] = useState(0);
-  /* Only the card that was opened hands its photo to the next page. The same piece can be on one page twice. */
+  /* Only the card that was opened hands its photo to the next page. The same piece can be on one page twice. It faces the front for that, until someone points at it again. */
   const [opened, setOpened] = useState(false);
   const defaultColour = p.colours.find((c) => inStockIn(p, c) && pictureOf(p, c)) ?? leadColour(p);
   const colour = picked && p.colours.includes(picked) ? picked : defaultColour;
@@ -30,9 +31,10 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
   const more = front ? others.slice(0, 2) : [undefined];
   const rest = useAfterLoad();
   return (
-    <article className={big ? "card card-big" : "card"} data-id={p.id} onPointerMove={tilt} onPointerLeave={untilt}>
+    <article className={`card${big ? " card-big" : ""}${opened ? " is-opened" : ""}`} data-id={p.id} onPointerEnter={() => setOpened(false)} onPointerMove={tilt} onPointerLeave={untilt}>
       <div className="card-media">
         <div className="card-tilt">
+          <i className={`card-box dot-${shade}`} aria-hidden="true" />
           {/* On a touch screen this row lies above the link of the card, so it can be swiped. A tap still opens the product. */}
           <div className="card-pics" onScroll={(e) => { const row = e.currentTarget; setAt(Math.round(row.scrollLeft / row.clientWidth)); }} onClick={(e) => e.currentTarget.closest(".card")?.querySelector<HTMLElement>("h3 a")?.click()}>
             <ViewTransition name={opened ? `photo-${p.id}` : undefined} share="morph" default="none">
@@ -40,11 +42,11 @@ export function ProductCard({ product: p, big, sizes = "(min-width: 1024px) 25vw
             </ViewTransition>
             {more.map((photo, i) => { const place = i ? "photo-alt photo-more" : "photo-alt"; return photo && !rest ? <div key={`${colour}-${i}`} className={`photo ${place}`} /> : <Photo key={`${colour}-${i}`} label="Photo: back" alt="" photo={photo} sizes={sizes} className={place} />; })}
           </div>
+          {front && more.length > 0 && <p className="card-at" aria-hidden="true">{[front, ...more].map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>}
           {label && <span className="flag">{label}</span>}
+          <PeekButton product={p} colour={colour} />
+          {canBuy && !big && <AddButton product={p} colour={colour} />}
         </div>
-        {front && more.length > 0 && <p className="card-at" aria-hidden="true">{[front, ...more].map((_, i) => <i key={i} className={i === at ? "is-on" : undefined} />)}</p>}
-        <PeekButton product={p} colour={colour} />
-        {canBuy && !big && <AddButton product={p} colour={colour} />}
       </div>
       <div className="card-text">
         <h3><Link href={productHref(p, colour)} onClick={() => setOpened(true)}>{p.name}</Link></h3>

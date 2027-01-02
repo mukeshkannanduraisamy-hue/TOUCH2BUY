@@ -115,10 +115,10 @@ html[data-stage]:not([data-solid]) .header .tap em { background: var(--white); c
 
 /* Product card. The photo has the turned corner; the heart stands beside the name, so nothing covers the photo until someone asks. */
 .card { position: relative; }
-.card-media { position: relative; }
-.card-tilt { border-radius: var(--turn); overflow: clip; }
-.card-pics { position: relative; overflow: hidden; }
-.card-at { display: none; }
+/* The box it stands on and every movement of it are in card.css */
+.card-media, .card-tilt { position: relative; }
+.card-pics { position: relative; overflow: hidden; border-radius: var(--turn); }
+.card-at, .card-box { display: none; }
 /* Touch: the pictures lie in a row that is swiped, above the link of the card. In a row of cards that is swiped itself, only the first one shows. */
 @media (hover: none) {
   .card-pics { z-index: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -367,13 +367,8 @@ tbody .note { font-weight: 400; }
 }
 @keyframes menu { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 @media (max-width: 1279.98px) { .nav-row > .nav-wide { display: none; } }
-/* With a mouse: the photo leans towards the pointer, comes closer, and the second picture takes over */
+/* With a mouse the photo comes closer */
 @media (hover: hover) and (pointer: fine) {
-  .card-tilt { transition: transform 320ms ease-out; transform: perspective(900px) rotateX(calc(var(--ry, 0) * -4deg)) rotateY(calc(var(--rx, 0) * 5deg)); }
-  /* The light moves over it, opposite to the lean */
-  .card-tilt::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--glint) calc(50% + var(--rx, 0) * 42%) calc(58% + var(--ry, 0) * 42%) / 200% 200% no-repeat; mix-blend-mode: soft-light; opacity: 0; pointer-events: none; transition: opacity 320ms ease-out; }
-  .card:hover .card-tilt::after { opacity: 0.5; }
-  .card:has(.popover) .card-tilt { transform: none; }
   .card-pics .photo img { transition: scale 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
   .card:hover .card-pics .photo img { scale: 1.05; }
 }
@@ -406,7 +401,6 @@ tbody .note { font-weight: 400; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-  .card-tilt { transform: none; }
   .card:hover .card-pics .photo img { scale: none; }
 }
 

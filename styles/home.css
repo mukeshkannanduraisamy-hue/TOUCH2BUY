@@ -280,7 +280,7 @@
 
   .best-grid { grid-template-columns: repeat(4, 1fr); gap: var(--s6) var(--gutter); }
   .card-big { grid-column: 1 / 3; grid-row: 1 / 3; }
-  .card-big .card-tilt { border-radius: var(--turn-l); }
+  .card-big :is(.card-pics, .card-box) { border-radius: var(--turn-l); }
   .card-big h3 { font-size: 36px; line-height: 42px; }
   .card-big .card-text { padding-top: var(--s2); }
   .card-big .heart { top: 14px; }

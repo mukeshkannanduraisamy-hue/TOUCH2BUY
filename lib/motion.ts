@@ -31,14 +31,14 @@ export function useDrift(ref: RefObject<HTMLElement | null>, around = false) {
   }, [ref, around]);
 }
 
-/** The photo of a card leans towards the mouse, at most 4 degrees. --rx and --ry go from -1 to 1. */
+/** The box of a card turns towards the mouse. --rx and --ry go from -1 to 1. Measured on the card, which stands still: the box itself moves under the mouse. */
 export function tilt(e: React.PointerEvent<HTMLElement>) {
   if (e.pointerType !== "mouse" || calm()) return;
-  const media = e.currentTarget.querySelector<HTMLElement>(".card-media"), r = media?.getBoundingClientRect();
-  if (!media || !r) return;
+  const media = e.currentTarget.querySelector<HTMLElement>(".card-media"), r = e.currentTarget.getBoundingClientRect();
+  if (!media) return;
   const within = (n: number) => Math.max(-1, Math.min(1, n)).toFixed(3);
   media.style.setProperty("--rx", within(((e.clientX - r.left) / r.width) * 2 - 1));
-  media.style.setProperty("--ry", within(((e.clientY - r.top) / r.height) * 2 - 1));
+  media.style.setProperty("--ry", within(((e.clientY - r.top) / media.offsetHeight) * 2 - 1));
 }
 export function untilt(e: React.PointerEvent<HTMLElement>) {
   const style = e.currentTarget.querySelector<HTMLElement>(".card-media")?.style;
