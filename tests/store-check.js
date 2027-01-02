@@ -517,6 +517,21 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
       const q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2; if (!q.width || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return null;
       const at = document.elementFromPoint(x, y); return at && !e.contains(at) && !at.contains(e) && !e.closest("label")?.contains(at) && !at.closest(".bottom-bar") ? `${e.textContent.trim().slice(0, 30) || e.getAttribute("aria-label")} under ${at.className?.baseVal ?? at.className}` : null; }).filter(Boolean)), []); await done(p);
   });
+  /* No letter lies on the saree, also not when she has followed the mouse as far as she goes. A few letters are too little for the check of a whole line below. */
+  await sideBySide([[360, 740], [390, 844], [430, 932], [1024, 768], [1280, 720], [1440, 900], [1920, 1080]], async (w, h) => {
+    const p = await open(PAGES.home, w, h); await p.waitForSelector(".hero-look.is-now img");
+    if (w > 800) { await p.mouse.move(w / 2, 400); await p.mouse.move(w - 1, 400, { steps: 4 }); await p.waitForFunction(() => parseFloat(document.querySelector(".hero").style.getPropertyValue("--px")) > 0.98); } else await p.waitForTimeout(1600);
+    const gap = await p.evaluate(async () => {
+      const im = new Image(); im.src = "/sample-photos/hero-saree-maroon.webp"; await im.decode(); const c = new OffscreenCanvas(im.naturalWidth, im.naturalHeight), x = c.getContext("2d"); x.drawImage(im, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data, f = document.querySelector(".hero-figure").getBoundingClientRect(), k = f.width / c.width, all = [];
+      const walk = document.createTreeWalker(document.querySelector(".hero-words"), NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) { const n = walk.currentNode; if (!n.data.trim() || n.parentElement.closest(".sr, .btn") || !n.parentElement.checkVisibility()) continue; const g = document.createRange(); g.selectNodeContents(n);
+        for (const r of g.getClientRects()) { let left = Infinity, right = -Infinity; for (let y = Math.max(0, Math.floor((r.top - f.top) / k)); y < Math.min(c.height, (r.bottom - f.top) / k); y++) for (let q = 0; q < c.width; q++) if (d[(y * c.width + q) * 4 + 3] > 40) { left = Math.min(left, f.left + q * k); right = Math.max(right, f.left + (q + 1) * k); } all.push(Math.round(Math.max(r.left - right, left - r.right))); } }
+      return [all.length, Math.min(...all)];
+    });
+    ok(`first screen at ${w}x${h}: the small words stand free of the saree`, gap[0] > 2 && gap[1] >= 12, `${gap[0]} lines, smallest gap ${gap[1]} px`);
+    await done(p);
+  });
   /* The words lie on a picture that moves, so their contrast is measured on what is really drawn under them */
   const blank = await b.newPage(); /* The shop's own pages may not read a picture from text */
   await sideBySide([[360, 740], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080], [390, 844, "still"], [1440, 900, "still"]], async (w, h, still) => {
@@ -525,7 +540,7 @@ const eq = (name, a, b) => ok(name, JSON.stringify(a) === JSON.stringify(b), `go
     for (const colour of await p.$$eval("[data-hero-colour]", (x) => x.map((e) => e.dataset.heroColour))) {
       await p.$eval(`[data-hero-colour="${colour}"] input`, (e) => e.click()); await p.waitForTimeout(1500);
       const words = await p.evaluate(() => { const list = [], walk = document.createTreeWalker(document.querySelector(".page-top") ?? document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const n = walk.currentNode, e = n.parentElement; if (!n.data.trim() || !e.closest(".hero, .header") || e.closest(".sr, script, svg, [hidden]") || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue; const r = document.createRange(); r.selectNodeContents(n); const s = getComputedStyle(e); for (const b of r.getClientRects()) if (b.width > 2 && b.bottom < innerHeight && b.top > 0) list.push({ t: n.data.trim(), x: b.left, y: b.top, w: b.width, h: b.height, c: s.color, big: parseFloat(s.fontSize) >= 24 }); } return list; });
-      const hide = await p.addStyleTag({ content: ".hero *, .header * { color: transparent !important; }" }); await p.waitForTimeout(250); const shot = (await p.screenshot({ scale: "css" })).toString("base64"); await hide.evaluate((e) => e.remove());
+      const hide = await p.addStyleTag({ content: ".hero *, .header * { color: transparent !important; transition: none !important; }" }); await p.waitForTimeout(250); const shot = (await p.screenshot({ scale: "css" })).toString("base64"); await hide.evaluate((e) => e.remove());
       const faint = await blank.evaluate(async ([shot, words]) => {
         const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob()), c = new OffscreenCanvas(img.width, img.height), x = c.getContext("2d"); x.drawImage(img, 0, 0);
         const lum = (r, g, b) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
