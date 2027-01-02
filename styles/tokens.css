@@ -30,6 +30,11 @@
   --sheen: linear-gradient(90deg, transparent, #FF3D86, transparent);
   /* The light that moves over a leaning card */
   --glint: radial-gradient(circle, #FFFFFF, transparent 58%);
+  /* The box a card stands on: its side is the garment's colour with this over it, and this is its shadow on the page */
+  --box-side: linear-gradient(rgb(46 10 42 / 0.22), rgb(46 10 42 / 0.22));
+  --box-shade: 16px 26px 32px -14px rgb(46 10 42 / 0.34);
+  /* A side of the photo that is turned away gets darker */
+  --turned: #2E0A2A;
   /* Under the mouse, on jamun */
   --ink-hover: #47213F;
 

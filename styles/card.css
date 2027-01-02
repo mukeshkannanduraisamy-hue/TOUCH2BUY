@@ -1,0 +1,95 @@
+/* A product card is a box in space. The photo is its front, its sides have the colour of the garment, the label and the buttons stand in front of it.
+   Real perspective, worked out by the browser. Not a model of the garment: the photo stays a photo.
+
+   .card-media   the eye looks from here (perspective), and the box leans with the page as it scrolls
+   .card-tilt    the box: at rest it stands at an angle, under the mouse it turns to the pointer
+   .card-box     its back and its two side walls
+   .card-pics    the front: a window in which the pictures turn like the sides of a cube
+
+   With "less motion" nothing of this file applies, and the card is flat. */
+
+/* The link of the card lies under the box, so the box lets every click through, except on its buttons */
+.card-media { z-index: 1; pointer-events: none; }
+.card-media :is(button, .popover) { pointer-events: auto; }
+@media (hover: none) { .card-pics { pointer-events: auto; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .card { --deep: 26px; --far: 1000px; --corner: 32px; }
+  .card-media { transform: perspective(var(--far)); transform-style: preserve-3d; }
+  .card-tilt { transform-style: preserve-3d; transform: rotateX(calc(var(--ry, -0.2) * -10deg)) rotateY(calc(var(--rx, 0.86) * 15deg)); transition: transform 420ms var(--glide); }
+
+  /* The back, with the shadow on the page, and two walls from there to the photo. The right one starts under the turned corner. */
+  .card-box { display: block; position: absolute; inset: 0; border-radius: var(--turn); background-image: var(--box-side); box-shadow: var(--box-shade); transform: translateZ(calc(var(--deep) * -1)); transform-style: preserve-3d; pointer-events: none; }
+  .card-box::before, .card-box::after { content: ""; position: absolute; top: 0; bottom: 0; width: calc(var(--deep) + 0.5px); background-color: inherit; background-image: var(--box-side); }
+  .card-box::before { left: 0; transform-origin: 0 50%; transform: rotateY(-90deg); }
+  .card-box::after { right: 0; top: var(--corner); transform-origin: 100% 50%; transform: rotateY(90deg); }
+
+  .card-at { transform: translateZ(1px); }
+  .flag { transform: translateZ(24px); }
+  /* In front of the photo and clear of its edges, so that they never reach the name below */
+  .glance, .quick { transform: translateZ(30px); bottom: 10px; }
+  .glance { left: 8px; }
+  .quick { right: 8px; }
+  .glance, .quick { align-items: flex-end; }
+  .glance b, .quick b { height: 40px; min-width: 40px; align-self: auto; border-radius: var(--turn-s); }
+
+  /* The box leans back as it comes up from below, stands upright in the middle, and leans on at the top */
+  @supports (animation-timeline: view()) {
+    .card-media { animation: lean linear both; animation-timeline: view(); animation-range: cover; }
+    /* In a row that is swiped there is no way up or down, and the row turns its cards itself */
+    .rail .card-media { animation: none; }
+  }
+
+  @media (min-width: 1024px) {
+    .card { --deep: 40px; --far: 1400px; }
+    .card-big { --deep: 56px; --far: 2200px; --corner: clamp(56px, 11vw, 176px); }
+    /* The size choice lies over the photo. For that the box stands still and flat. */
+    .card:has(.popover) :is(.card-media, .card-tilt) { transform: none; transform-style: flat; animation: none; }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    /* Nearer under the mouse, with the light moving over it against the turn */
+    .card:hover .card-tilt { transform: translateZ(26px) rotateX(calc(var(--ry, 0) * -10deg)) rotateY(calc(var(--rx, 0) * 15deg)); }
+    .card-pics::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--glint) calc(50% + var(--rx, 0) * 42%) calc(58% + var(--ry, 0) * 42%) / 200% 200% no-repeat; mix-blend-mode: soft-light; opacity: 0; transition: opacity 320ms ease-out; }
+    .card:hover .card-pics::after { opacity: 0.5; }
+  }
+
+  /* With a mouse: the front turns on to the second picture. It waits a moment, so nothing spins when the mouse only passes. */
+  @media (hover: hover) and (min-width: 1024px) {
+    .card-pics { perspective: 1100px; }
+    .card:hover .has-more { background: var(--turned); }
+    /* A side that is turned away is hidden by the one in front of it */
+    .card-media .card-pics > .photo:not(.photo-more) { backface-visibility: hidden; transition: transform 640ms cubic-bezier(0.5, 0, 0.1, 1), opacity 640ms ease; }
+    .card-pics > .photo:first-child { transform-origin: 100% 50%; }
+    .card-media .photo-alt:not(.photo-more) { opacity: 0.4; transform-origin: 0 50%; transform: translateX(100%) rotateY(90deg); }
+    .card:hover:not(.is-opened, :has(.dots:hover, .popover)) .has-more > .photo { transition-delay: 160ms; }
+    .card:hover:not(.is-opened, :has(.dots:hover, .popover)) .has-more > .photo:first-child { transform: translateX(-100%) rotateY(-90deg); opacity: 0.4; }
+    .card:hover:not(.is-opened, :has(.dots:hover, .popover)) .photo-alt:not(.photo-more) { transform: none; opacity: 1; }
+  }
+
+  /* With a finger: the same turn, moved by the swipe itself */
+  @media (hover: none) {
+    .glance, .quick { min-width: 48px; height: 48px; bottom: 8px; }
+    @supports (animation-timeline: view(inline)) {
+      .is-held { perspective: 460px; background: var(--turned); }
+      .is-held > .photo { backface-visibility: hidden; animation: side linear both; animation-timeline: view(inline); animation-range: cover; }
+      :is(.rail, .card-big) .is-held > .photo { animation: none; }
+    }
+  }
+
+  /* Opened: it stands flat at once and shows its front. The browser takes this picture of it, which then grows into the product page: taken at an angle, it would twist on the way. */
+  .is-opened.card :is(.card-media, .card-tilt, .card-pics > .photo) { transform: none; animation: none; transition: none; }
+  .is-opened.card .card-pics > .photo:first-child { opacity: 1; }
+  .is-opened.card .photo-alt { visibility: hidden; }
+}
+@keyframes lean {
+  from { transform: perspective(var(--far)) rotateX(20deg); }
+  38%, 62% { transform: perspective(var(--far)) rotateX(0deg); }
+  to { transform: perspective(var(--far)) rotateX(-16deg); }
+}
+@keyframes side {
+  from { transform: rotateY(90deg); transform-origin: 0 50%; opacity: 0.4; }
+  50% { transform: none; transform-origin: 0 50%; opacity: 1; }
+  50.01% { transform: none; transform-origin: 100% 50%; opacity: 1; }
+  to { transform: rotateY(-90deg); transform-origin: 100% 50%; opacity: 0.4; }
+}
