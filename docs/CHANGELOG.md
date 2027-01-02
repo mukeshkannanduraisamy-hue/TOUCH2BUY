@@ -2,7 +2,7 @@
 
 ## 2 January 2027: product cards in 3D
 
-Not on the live site yet. Asked for by the owner. Everywhere a product card stands: home page, lists, product page, wishlist.
+On the live site since 2 January 2027, together with the real photographs below. Asked for by the owner. Everywhere a product card stands: home page, lists, product page, wishlist.
 
 - **Each card is a box in space,** also when nobody touches it: it stands at an angle, has depth and a shadow, and its side has the colour of the garment. Another colour changes the side too. The label and the buttons stand in front of the photo.
 - **With a mouse** the box turns to the pointer, up to 15 degrees (5 before), and the front turns on to the second picture like the side of a cube. It waits a moment, so that nothing spins when the mouse only passes.
@@ -13,7 +13,7 @@ Not on the live site yet. Asked for by the owner. Everywhere a product card stan
 
 ## 1 January 2027: real photographs
 
-Finished and tested, but not on the live site: it was there for a short time on 1 January 2027, then the owner asked for the version before it. `IMAGE_LIBRARY.md` lists every photo with its page, photographer, licence and use.
+On the live site since 2 January 2027, with the 3D cards. It was there for a short time on 1 January 2027 too, then the owner asked for the version before it. `IMAGE_LIBRARY.md` lists every photo with its page, photographer, licence and use.
 
 - **No drawing, no picture made with AI.** 238 files cut from 144 free stock photos from Pexels: first screen, categories, occasions, campaigns, list headings, About, Returns and all samples. Each was looked at for brand names, hands and faces.
 - **First screen:** six large photos, each with its own words and its own list. They change by themselves, and can be stopped, swiped or chosen. Phones get their own crop.

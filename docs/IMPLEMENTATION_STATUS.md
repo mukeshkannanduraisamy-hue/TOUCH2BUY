@@ -4,7 +4,7 @@ Three briefs so far, the newest first. Marks: DONE built, tested and looked at i
 
 # The new brand and the complete new look, January 2027
 
-On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027. The real photographs are finished on the branch, but not live: the owner asked for the version before them.
+On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, with the real photographs and the 3D cards since 2 January 2027.
 
 | Section of the brief | Mark | What is there |
 |---|---|---|

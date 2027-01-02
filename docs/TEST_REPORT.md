@@ -1,6 +1,6 @@
 # Test report
 
-2 January 2027, product cards in 3D on top of the real photographs, built for production. Chromium only. This version is not on the live site. Live is the version before the photographs.
+2 January 2027, product cards in 3D on top of the real photographs, built for production. Chromium only. This version is on the live site since 2 January 2027.
 
 ## Results
 
@@ -51,7 +51,7 @@ Every set with a browser ran on one and the same version, after the last change 
 | The buttons covered the first line of the name when the box leaned | Looking at it |
 | The home page was blocked 0.15 s longer on a slow phone | Both versions measured in turns. The swipe is prepared only when a finger comes down. After that 0.35 s, against 0.38 s without 3D, which is the same within the spread |
 
-Scrolling and pointing run at 60 pictures a second with and without 3D, on a computer without a graphics chip. At a processor four times slower, scrolling the list keeps it 28% busy instead of 17%.
+Scrolling and pointing run at 60 pictures a second with and without 3D, on a computer without a graphics chip. At a processor four times slower, scrolling the list keeps it 28% busy instead of 17%. Both were measured before the swipe was made lighter, and not again after it.
 
 ## Found with the photographs, and repaired
 
@@ -96,7 +96,9 @@ The office's products test adds a product while the browsing tests count them, s
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**While it was on the live site**, on 1 January 2027, this version (`3ed07a7`, release `dpl_3Kfy843JzYFmAr3LSAoedcVpCaNb`) was tested there. All browsing sets and the search set ran there: 3,040 checks, 0 failed. All 238 photos were there, and Vercel's record showed no errors. Checkout, account and office said that they are not open yet, and nothing could be paid or ordered. Live now is `6312d6a`, release `dpl_HPgRTRD7Mb4t8mgnaoorUZBmpTKN`, without the photographs. Vercel can switch to either of the two without building it again.
+**On the live site**, 2 January 2027: version `66997ed`, release `dpl_9TSPzS2Pp6K9SXyQHnT4RG6y66Eu`. All browsing sets and the search set ran there: 3,056 checks, 0 failed. Vercel's record showed no errors. Checkout, account and office say that they are not open yet, and nothing can be paid or ordered. Its speed there on a slow phone, the middle of five runs: the main picture is there after 1.8 s on the home page, 1.9 s on the list and 1.7 s on a product. The page is blocked for 0.37, 0.16 and 0.21 s. That is no slower than the photographs without 3D.
+
+**The photographs without the 3D cards**, live for a short time on 1 January 2027 (`3ed07a7`, release `dpl_3Kfy843JzYFmAr3LSAoedcVpCaNb`) was tested there. All browsing sets and the search set ran there: 3,040 checks, 0 failed. All 238 photos were there, and Vercel's record showed no errors. Checkout, account and office said that they are not open yet, and nothing could be paid or ordered. The version before the photographs is `6312d6a`, release `dpl_HPgRTRD7Mb4t8mgnaoorUZBmpTKN`. Vercel can switch back to either of the two without building it again. After a switch back, a new release does not take over the web address by itself: it has to be promoted.
 
 Its speed there on a slow phone, three runs: the main picture is there after 1.8 to 1.9 s on the home page (1.3 s in the version before), 1.8 to 2.0 s on lists and 1.7 s on a product (1.3 s before). Nothing jumps. The page is blocked for 0.4 to 0.5 s on the home page and 0.2 to 0.3 s elsewhere. That is more than the local numbers above. The blocking of the version before was not noted for the live site, so this cannot be compared.
 
