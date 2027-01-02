@@ -80,7 +80,7 @@ Ten pages were also opened at 360, 375, 390, 430, 768, 1024, 1280 and 1440: 80 v
 | The photo did not glide from the card to the product page, once | Four browsers at the same time on one computer. Alone it glided in 6 of 6 tries |
 | One piece more came back on sale than expected, once | Another test bought the same piece at that moment |
 | Three pictures "failed" in two sets | The test had left the page while a picture was being made in the new format for the first time, which takes about half a second once. The test no longer counts what the browser itself gives up |
-| An office page reported a difference between server and browser (React error 418), three times | Not explained. It happened only on an overloaded computer, React repairs it at once, and about 1,600 opens made to provoke it did not show it again. No page for shoppers was affected |
+| An office page reported a difference between server and browser (React error 418), four times | Not explained. It happened only on an overloaded computer, React repairs it at once, and about 1,600 opens made to provoke it did not show it again. No page for shoppers was affected |
 
 **Found by looking, not by a test**
 
@@ -95,6 +95,13 @@ Ten pages were also opened at 360, 375, 390, 430, 768, 1024, 1280 and 1440: 80 v
 The office's products test adds a product while the browsing tests count them, so these two should not run at the same moment.
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
+
+**The earlier look with photographs in place of its 27 drawings**, version `42f4bf8`, not live yet. All sets ran on it locally: 4,545 checks, all pass. Two things failed once and passed when repeated:
+
+- An office page reported React error 418 once, as written above. The same set alone: 777 of 777.
+- "A photo is added in the office" in the empty shop: the test chose the file before the page listened. Measured in 16 loads, the field was not ready at once in 10 of them, and ready within 0.3 s in all. No person is that fast. The test waits for it now, also on this branch (189 checks, 0 failed).
+
+Checks that named a drawing or a colour that is gone name the new ones. "Every colour has at least three pictures" became "every colour has its own picture, and none is a drawing", because some photos exist in one or two views only. Two checks are new: every photo is in the list of sources, and every photo is used. Speed on a slow phone, the middle of three runs on this computer: the main picture is there after 1.3 s on the home page, 1.5 s on a list and 1.2 s on a product.
 
 **What is live now**, since 2 January 2027: version `ac560ca`, release `dpl_229aoUb4FFHRn1QJqBHS4dq34sBv`, the look before the photographs with the 3D cards. All sets ran on it locally: 4,544 checks. On the live site all browsing sets and the search set ran: 2,991 checks. All pass, after this:
 

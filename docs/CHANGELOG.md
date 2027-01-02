@@ -1,5 +1,16 @@
 # Changes
 
+## 2 January 2027: real photographs for the 27 drawn samples, in the earlier look
+
+Asked for by the owner. Commit `42f4bf8`, **finished and tested, not live yet**. It is the version that is live now (`ac560ca`), with 27 drawings replaced.
+
+- 27 of its 45 samples were drawings. They now have the stock photographs from the library on this branch: 89 files cut from 51 Pexels photos. That version has its own `docs/IMAGE_LIBRARY.md` with the source of each.
+- The pieces changed with their photos: 26 of the 27 have other colours than before, 14 have another name, and all have a description that fits. Prices, sizes and stock per size are as before.
+- No drawing of a product is left: also not in the outfit builder, the menu, the category cards, the heads of the lists and the quick view. The program that made them is gone.
+- Seven colours came with the photos: grey, red, green, blue, lilac, gold, silver. Someone who searches for "red" still finds maroon, and "blue" still finds indigo.
+- Unchanged: the first screen, the 18 samples and the mood pictures made with AI, and the 3D cards.
+- Joined like the version before it, without changing a file here.
+
 ## 2 January 2027: the look before the photographs, with the 3D cards
 
 **This is what the live site shows now.** Asked for by the owner. It is commit `ac560ca`: the look of `6312d6a`, with the satin first screen, and with the 3D cards below. Nothing else was changed in it.

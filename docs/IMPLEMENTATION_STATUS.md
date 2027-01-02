@@ -4,7 +4,7 @@ Three briefs so far, the newest first. Marks: DONE built, tested and looked at i
 
 # The new brand and the complete new look, January 2027
 
-On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, with the 3D cards since 2 January 2027. The live site shows commit `ac560ca`: the look before the real photographs. The photographs are finished on the branch, but not live: the owner asked for the look before them.
+On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, with the 3D cards since 2 January 2027. The live site shows commit `ac560ca`: the look before the real photographs. The photographs are finished on the branch, but not live: the owner asked for the look before them. That look with real photographs in place of its 27 drawings is commit `42f4bf8`: tested, not live yet.
 
 | Section of the brief | Mark | What is there |
 |---|---|---|
@@ -43,7 +43,7 @@ On the branch `ccr-52ab18d8-12ggc3`. **On the live site** since 1 January 2027, 
 
 **Known**
 
-- Very rarely, and only when the computer is overloaded, an office page reports a difference between what the server drew and what the browser expected (React error 418). It repairs itself at once. Seen three times in the whole test period, never in about 1,600 opens made to provoke it. The cause is not known.
+- Very rarely, and only when the computer is overloaded, an office page reports a difference between what the server drew and what the browser expected (React error 418). It repairs itself at once. Seen four times in the whole test period, never in about 1,600 opens made to provoke it. The cause is not known.
 - The photo that glides from a card into its page does so only when the page is ready. Otherwise the page simply opens.
 - From the list of what is open at the end of this page, everything still holds.
 
