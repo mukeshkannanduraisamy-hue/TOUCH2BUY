@@ -96,7 +96,15 @@ The office's products test adds a product while the browsing tests count them, s
 
 Also clean: type check, lint, and `npm audit` for what the shop runs on.
 
-**The earlier look with photographs in place of its 27 drawings**, version `42f4bf8`. **It is live now**, since 2 January 2027, release `dpl_2bG2KX9kir2dibUa38BFEjPuzNEC`. All sets ran on it locally: 4,545 checks, all pass. Two things failed once and passed when repeated:
+**The repair of the first screen**, version `6b9a940`. **It is live now**, since 2 January 2027, release `dpl_8DyattSDYXcFCG1E9YDGTCFAh1wa`.
+
+- The new check fails at five of seven screen sizes on the version before, and passes at all seven now. The smallest gap between a letter and the saree is 14 px with the mouse at rest.
+- On the live site all browsing sets and the search set ran: 3,004 checks, all pass. No errors in Vercel's record. Checkout, account and office say that they are not open yet.
+- Locally all browser sets ran, with buying, accounts and the office: 4,158 checks, all pass. Three sets failed once while others ran beside them, and passed alone: the messages in the strip (this set is meant to run alone), one search suggestion (the test waits only 450 ms; the suggestion was right in 12 of 12 tries on a processor six times slower), and the count of the categories (the products test adds a product at that time).
+- The readability check on the first screen now hides the words without their colour change. That change was the likely reason for the four failures noted below.
+- Not repeated, because only the style of the first screen changed: the checks of the program parts, the empty shop and the speed.
+
+**The earlier look with photographs in place of its 27 drawings**, version `42f4bf8`. It was live for a part of 2 January 2027, release `dpl_2bG2KX9kir2dibUa38BFEjPuzNEC`. All sets ran on it locally: 4,545 checks, all pass. Two things failed once and passed when repeated:
 
 - An office page reported React error 418 once, as written above. The same set alone: 777 of 777.
 - "A photo is added in the office" in the empty shop: the test chose the file before the page listened. Measured in 16 loads, the field was not ready at once in 10 of them, and ready within 0.3 s in all. No person is that fast. The test waits for it now, also on this branch (189 checks, 0 failed).
@@ -106,7 +114,7 @@ Checks that named a drawing or a colour that is gone name the new ones. "Every c
 On the live site all browsing sets and the search set ran: 2,990 checks. All pass, after this:
 
 - Four checks of the words on the first screen failed in the joint run right after the release, and passed when the set ran alone. The code of the first screen is the same as before, and pictures of it in both colours at three widths read well. The likely reason is the test's own computer, which draws the silk for several browsers at once: a colour was still changing when it was measured. This was not proven.
-- **Found by looking, not by a test:** with the maroon saree, the first letters of the name and the price lie on the dark saree at 1024 to 1440 pixels wide. The check looks at a whole line, so a few letters do not make it fail. It is older than this version and **not repaired yet**.
+- **Found by looking, not by a test:** with the maroon saree, the first letters of the name and the price lie on the dark saree at 1024 to 1440 pixels wide. The check looks at a whole line, so a few letters do not make it fail. It is older than this version, and repaired in `6b9a940`.
 
 Speed there on a slow phone, the middle of three runs: the main picture is there after 1.4 s on the home page, 1.6 s on the list and 1.3 s on a product. Vercel's record showed no errors. Checkout, account and office say that they are not open yet. No page asked for a drawing.
 

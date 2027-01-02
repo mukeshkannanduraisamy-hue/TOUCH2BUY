@@ -1,8 +1,17 @@
 # Changes
 
+## 2 January 2027: no letter on the saree in the first screen
+
+Commit `6b9a940`. **This is what the live site shows now.** It is the version below with this one repair, asked for by the owner.
+
+- In the first screen the first letters of the product name and the price lay on the cloth on computers of 1024 to 1440 pixels. In maroon they could hardly be read. On phones of 390 and 430 pixels a last letter touched the sleeve.
+- She now stands a little further from the words, and the words take a little less width. On small laptops the headline is up to 8 % smaller to make room.
+- A new check measures the gap at seven screen sizes, also when she has followed the mouse as far as she goes. It fails on the version before.
+- Joined without changing a file here: this branch has another first screen.
+
 ## 2 January 2027: real photographs for the 27 drawn samples, in the earlier look
 
-Asked for by the owner. Commit `42f4bf8`. **This is what the live site shows now.** It is the version that was live before (`ac560ca`), with 27 drawings replaced.
+Asked for by the owner. Commit `42f4bf8`. Live for a part of 2 January 2027, until the version above. It is the version that was live before (`ac560ca`), with 27 drawings replaced.
 
 - 27 of its 45 samples were drawings. They now have the stock photographs from the library on this branch: 89 files cut from 51 Pexels photos. That version has its own `docs/IMAGE_LIBRARY.md` with the source of each.
 - The pieces changed with their photos: 26 of the 27 have other colours than before, 14 have another name, and all have a description that fits. Prices, sizes and stock per size are as before.
