@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>TOUCH2BUY — Animated Brand Loader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500&family=Marcellus&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F7F5F1;
+      --ink: #1A1A1A;
+      --emblem: #0F5B4A;
+      --accent: #B09255;
+      --muted: #5E5D59;
+      --track: rgba(15, 91, 74, 0.14);
+      --sweep: linear-gradient(108deg, transparent 28%, rgba(255, 255, 255, 0.62) 48%, rgba(194, 166, 110, 0.25) 54%, transparent 72%);
+      --ease-couture: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-silk: cubic-bezier(0.65, 0, 0.35, 1);
+    }
+    [data-theme="dark"] {
+      --bg: #0C1412;
+      --ink: #FFFFFF;
+      --emblem: #F7F5F1;
+      --accent: #C2A66E;
+      --muted: #A7B2AE;
+      --track: rgba(247, 245, 241, 0.14);
+      --sweep: linear-gradient(108deg, transparent 28%, rgba(194, 166, 110, 0.34) 48%, rgba(255, 255, 255, 0.28) 54%, transparent 72%);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg); color: var(--ink);
+      font-family: "Figtree", system-ui, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .t2b-loader {
+      position: fixed; inset: 0; z-index: 9999;
+      display: grid; place-items: center;
+      background: var(--bg);
+      transition: opacity 560ms var(--ease-couture), visibility 560ms var(--ease-couture);
+    }
+    .t2b-loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    /* Delicate ambient radial sheen */
+    .t2b-loader::before {
+      content: "";
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 50% 44%, rgba(194, 166, 110, 0.08) 0%, transparent 56%);
+      opacity: 0;
+      animation: t2bAmbient 1400ms var(--ease-couture) 150ms forwards;
+    }
+
+    .t2b-stage {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 24px;
+      overflow: hidden;
+      width: min(92vw, 440px);
+    }
+
+    /* Icon mark */
+    .t2b-mark-wrap {
+      position: relative;
+      width: clamp(82px, 16vw, 108px);
+      height: clamp(82px, 16vw, 108px);
+      margin-bottom: 18px;
+      opacity: 0;
+      transform: scale(0.86) translateY(8px);
+      animation: t2bMarkIn 760ms var(--ease-couture) 80ms forwards;
+    }
+    .t2b-mark { width: 100%; height: 100%; display: block; overflow: visible; }
+
+    .t2b-draw-main {
+      stroke: var(--emblem);
+      stroke-dasharray: 280;
+      stroke-dashoffset: 280;
+      animation: t2bStroke 980ms var(--ease-couture) 220ms forwards;
+    }
+    .t2b-draw-arc {
+      stroke: var(--accent);
+      stroke-dasharray: 64;
+      stroke-dashoffset: 64;
+      animation: t2bArc 680ms var(--ease-couture) 520ms forwards;
+    }
+    .t2b-draw-thread {
+      stroke: var(--accent);
+      opacity: 0;
+      animation: t2bFadeSoft 640ms var(--ease-couture) 760ms forwards;
+    }
+    .t2b-dot {
+      fill: var(--accent);
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(0);
+      opacity: 0;
+      animation: t2bDotIn 520ms var(--ease-couture) 580ms forwards;
+    }
+
+    /* Wordmark reveal mask */
+    .t2b-word-mask {
+      overflow: hidden;
+      padding: 4px 0;
+    }
+    .t2b-word {
+      font-family: "Marcellus", "Georgia", serif;
+      font-size: clamp(26px, 5.5vw, 38px);
+      letter-spacing: 0.22em;
+      padding-left: 0.22em; /* optical balance for trailing tracking */
+      line-height: 1.15;
+      color: var(--ink);
+      display: flex; align-items: baseline; justify-content: center;
+      white-space: nowrap;
+    }
+    .t2b-word > span {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(105%);
+      animation: t2bRise 680ms var(--ease-couture) forwards;
+    }
+    .t2b-word .w-touch { animation-delay: 880ms; }
+    .t2b-word .w-two {
+      color: var(--accent);
+      font-size: 1.12em;
+      margin-inline: 0.08em;
+      animation-delay: 980ms;
+    }
+    .t2b-word .w-buy { animation-delay: 1080ms; }
+
+    /* Divider & descriptor */
+    .t2b-rule {
+      width: 68px; height: 1px;
+      background: var(--accent);
+      opacity: 0.6;
+      margin: 14px 0 11px;
+      transform: scaleX(0);
+      animation: t2bRuleIn 620ms var(--ease-couture) 1180ms forwards;
+    }
+    .t2b-tag {
+      font-size: clamp(9px, 1.8vw, 10.5px);
+      letter-spacing: 0.36em;
+      padding-left: 0.36em;
+      text-transform: uppercase;
+      color: var(--muted);
+      opacity: 0;
+      transform: translateY(6px);
+      animation: t2bTagIn 580ms var(--ease-couture) 1280ms forwards;
+    }
+
+    /* Subtle couture light sweep across lockup */
+    .t2b-sheen {
+      position: absolute;
+      inset: -12px -40px;
+      background: var(--sweep);
+      transform: translateX(-115%);
+      pointer-events: none;
+      animation: t2bSweep 860ms var(--ease-silk) 1420ms forwards;
+      mix-blend-mode: soft-light;
+    }
+    [data-theme="dark"] .t2b-sheen { mix-blend-mode: screen; }
+
+    /* Hairline silk progress bar */
+    .t2b-progress {
+      position: relative;
+      width: min(148px, 44vw);
+      height: 1.5px;
+      background: var(--track);
+      margin-top: 30px;
+      overflow: hidden;
+      opacity: 0;
+      animation: t2bFadeIn 420ms var(--ease-couture) 540ms forwards;
+    }
+    .t2b-progress i {
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, var(--emblem), var(--accent));
+      transform-origin: left center;
+      transform: scaleX(0);
+      animation: t2bLoad 1850ms var(--ease-couture) 520ms forwards;
+    }
+
+    @keyframes t2bAmbient { to { opacity: 1; } }
+    @keyframes t2bMarkIn { to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes t2bStroke { to { stroke-dashoffset: 0; } }
+    @keyframes t2bArc { to { stroke-dashoffset: 0; } }
+    @keyframes t2bFadeSoft { to { opacity: 0.42; } }
+    @keyframes t2bDotIn { to { transform: scale(1); opacity: 1; } }
+    @keyframes t2bRise { to { opacity: 1; transform: translateY(0); } }
+    @keyframes t2bRuleIn { to { transform: scaleX(1); } }
+    @keyframes t2bTagIn { to { opacity: 0.82; transform: translateY(0); } }
+    @keyframes t2bSweep { to { transform: translateX(115%); } }
+    @keyframes t2bFadeIn { to { opacity: 1; } }
+    @keyframes t2bLoad {
+      0% { transform: scaleX(0); }
+      45% { transform: scaleX(0.56); }
+      78% { transform: scaleX(0.84); }
+      100% { transform: scaleX(1); }
+    }
+
+    /* Reduced motion: show complete logo calmly with subtle opacity fade only */
+    @media (prefers-reduced-motion: reduce) {
+      .t2b-loader *, .t2b-loader::before {
+        animation: none !important;
+        transition-duration: 180ms !important;
+      }
+      .t2b-mark-wrap { opacity: 1; transform: none; }
+      .t2b-draw-main, .t2b-draw-arc { stroke-dashoffset: 0; }
+      .t2b-draw-thread { opacity: 0.42; }
+      .t2b-dot { transform: scale(1); opacity: 1; }
+      .t2b-word > span { opacity: 1; transform: none; }
+      .t2b-rule { transform: scaleX(1); }
+      .t2b-tag { opacity: 0.82; transform: none; }
+      .t2b-progress { opacity: 1; }
+      .t2b-progress i { transform: scaleX(1); }
+      .t2b-sheen { display: none; }
+    }
+
+    /* Subtle replay trigger (demo standalone file only) */
+    .replay {
+      position: fixed; bottom: 20px; right: 20px; z-index: 10000;
+      border: 1px solid var(--track); background: transparent; color: var(--muted);
+      font-size: 12px; padding: 8px 14px; border-radius: 4px; cursor: pointer;
+    }
+    .replay:hover { color: var(--ink); border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="t2b-loader" id="loader" role="status" aria-live="polite" aria-label="Loading TOUCH2BUY">
+    <div class="t2b-stage" id="stage">
+      <div class="t2b-mark-wrap">
+        <svg class="t2b-mark" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+          <g stroke-linecap="round" stroke-linejoin="round">
+            <path class="t2b-draw-arc" d="M 16 49 A 40 40 0 0 1 51 14" stroke-width="2.0" />
+            <circle class="t2b-dot" cx="29" cy="27" r="4.0" />
+            <path class="t2b-draw-thread" d="M 45 48 C 48 37, 57 32, 66 34 C 74 36, 77 44, 75 52 C 72 62, 60 72, 46 82" stroke-width="1.35" />
+            <path class="t2b-draw-main" d="M 35 48 C 37 29, 52 21, 69 23 C 85 25, 92 37, 89 52 C 86 67, 67 77, 34 95 L 87 95 C 91.5 95, 95 92, 96 87" stroke-width="7.6" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="t2b-word-mask">
+        <div class="t2b-word">
+          <span class="w-touch">TOUCH</span><span class="w-two">2</span><span class="w-buy">BUY</span>
+        </div>
+      </div>
+
+      <div class="t2b-rule" aria-hidden="true"></div>
+      <div class="t2b-tag">Handloom &amp; Contemporary</div>
+      <div class="t2b-sheen" aria-hidden="true"></div>
+
+      <div class="t2b-progress" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+
+  <button class="replay" id="replay" type="button" onclick="replayLoader()">Replay</button>
+
+  <script>
+    // Allow URL query ?theme=dark or ?controls=0 for embedding / video capture
+    const params = new URLSearchParams(location.search);
+    if (params.get("theme") === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    if (params.get("controls") === "0") document.getElementById("replay").style.display = "none";
+
+    // Deterministic timeline seek helper for frame-accurate GIF/MP4 rendering
+    window.__seek = function (ms) {
+      document.getAnimations({ subtree: true }).forEach((a) => {
+        a.pause();
+        a.currentTime = ms;
+      });
+    };
+
+    function replayLoader() {
+      const stage = document.getElementById("stage");
+      const loader = document.getElementById("loader");
+      loader.classList.remove("is-done");
+      const clone = stage.cloneNode(true);
+      stage.replaceWith(clone);
+    }
+  </script>
+</body>
+</html>

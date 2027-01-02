@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Concept A: The Silk Drape 2">
+  <title>Concept A: The Silk Drape 2</title>
+  
+  
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Delicate fingertip touch ripple arc framing the top-left origin -->
+    <path d="M 16 49 A 40 40 0 0 1 51 14" stroke="#C2A66E" stroke-width="2.0" opacity="0.86"/>
+    <!-- Touch origin jewel dot resting cleanly in negative space (zero stroke overlap) -->
+    <circle cx="29" cy="27" r="4.0" fill="#C2A66E" stroke="none"/>
+    <!-- Graceful inner silk-drape contour thread (cleanly offset inside the curve) -->
+    <path d="M 45 48 C 48 37, 57 32, 66 34 C 74 36, 77 44, 75 52 C 72 62, 60 72, 46 82"
+          stroke="#C2A66E" stroke-width="1.35" opacity="0.34"/>
+    <!-- Primary continuous Silk Drape '2' stroke with subtle tailored serif tail -->
+    <path d="M 35 48 C 37 29, 52 21, 69 23 C 85 25, 92 37, 89 52 C 86 67, 67 77, 34 95 L 87 95 C 91.5 95, 95 92, 96 87"
+          stroke="#0F5B4A" stroke-width="7.6"/>
+  </g>
+</svg>
